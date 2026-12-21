@@ -7,7 +7,7 @@ namespace app::ui::widgets {
 
 namespace {
 
-    // How dark a point is, given its distance to the nearest line boundary (in fractions of a line).
+    // How dark a point is, given its distance to the center of the band (in fractions of a line).
     // halfBand is half the band thickness; edge is the width of the fade on each side of the band edge.
     float BandDarkness(float distance, float halfBand, float edge) {
         if (edge <= 0.0f) {
@@ -54,8 +54,10 @@ void DrawScanlines(ImDrawList *drawList, ImVec2 center, ImVec2 unrotatedSize, Se
     const float along = unrotatedSize.y;
     const float across = unrotatedSize.x;
 
-    // Screen coordinates where the display starts and ends on each axis
-    const float alongStart = horzDisplay ? center.y - along * 0.5f : center.x - along * 0.5f;
+    // Screen coordinates where the display starts and ends on each axis.
+    // The start is snapped to the pixel grid: the display is always drawn at whole-pixel positions, and the center
+    // can lose half a pixel when the display size is odd. Being half a pixel off would blur every band.
+    const float alongStart = std::floor((horzDisplay ? center.y : center.x) - along * 0.5f + 0.5f);
     const float alongEnd = alongStart + along;
     const float acrossStart = horzDisplay ? center.x - across * 0.5f : center.y - across * 0.5f;
     const float acrossEnd = acrossStart + across;
@@ -63,10 +65,13 @@ void DrawScanlines(ImDrawList *drawList, ImVec2 center, ImVec2 unrotatedSize, Se
     // Distance between two Saturn lines on screen
     const float pitch = along / (float)sourceLines;
 
-    // Band shape, in fractions of a line. The band is centered on the boundary between two lines.
+    // Band shape, in fractions of a line. The band sits at the bottom of each line, like the dark gap below each
+    // line on a CRT. (Centering it on the boundary between two lines would split it evenly between two pixels when
+    // each line is two pixels tall, turning the stripes into a flat dark tint.)
     const float thickness = std::clamp(config.thickness, 0.1f, 0.9f);
     const float softness = std::clamp(config.softness, 0.0f, 1.0f);
     const float halfBand = thickness * 0.5f;
+    const float bandCenter = 1.0f - halfBand;
     const float edge = halfBand * softness;
 
     // The overlay is drawn one screen pixel row (or column) at a time. Each row gets the average darkness of the
@@ -91,7 +96,8 @@ void DrawScanlines(ImDrawList *drawList, ImVec2 center, ImVec2 unrotatedSize, Se
             }
             const float linePos = pos / pitch;
             const float frac = linePos - std::floor(linePos);
-            const float distance = std::min(frac, 1.0f - frac); // distance to the nearest line boundary
+            float distance = std::abs(frac - bandCenter); // distance to the band center, wrapping around lines
+            distance = std::min(distance, 1.0f - distance);
             sum += BandDarkness(distance, halfBand, edge);
             ++count;
         }
