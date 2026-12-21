@@ -58,6 +58,53 @@ void VideoSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::SeparatorText("Scanlines (CRT)");
+    ImGui::PopFont();
+
+    {
+        auto &scanlines = settings.scanlines;
+
+        MakeDirty(ImGui::Checkbox("Enable scanlines", &scanlines.enabled));
+        widgets::ExplanationTooltip("Draws dark lines between the Saturn's horizontal lines, like a CRT television.\n"
+                                    "Changes are applied immediately.");
+
+        ImGui::BeginDisabled(!scanlines.enabled);
+
+        // Sliders show percentages; settings store 0.0 to 1.0
+        float intensity = scanlines.intensity * 100.0f;
+        if (MakeDirty(ImGui::SliderFloat("Intensity", &intensity, 0.0f, 100.0f, "%.0f%%",
+                                         ImGuiSliderFlags_AlwaysClamp))) {
+            scanlines.intensity = intensity / 100.0f;
+        }
+        widgets::ExplanationTooltip("How dark the lines are.");
+
+        float thickness = scanlines.thickness * 100.0f;
+        if (MakeDirty(ImGui::SliderFloat("Thickness", &thickness, 10.0f, 90.0f, "%.0f%%",
+                                         ImGuiSliderFlags_AlwaysClamp))) {
+            scanlines.thickness = thickness / 100.0f;
+        }
+        widgets::ExplanationTooltip("How much of each Saturn line is covered by the dark band.");
+
+        float softness = scanlines.softness * 100.0f;
+        if (MakeDirty(ImGui::SliderFloat("Softness", &softness, 0.0f, 100.0f, "%.0f%%",
+                                         ImGuiSliderFlags_AlwaysClamp))) {
+            scanlines.softness = softness / 100.0f;
+        }
+        widgets::ExplanationTooltip("0% gives sharp lines, 100% fades the edges of each line.\n"
+                                    "Has no effect when the window is small.");
+
+        if (MakeDirty(ImGui::Button("Reset to defaults##scanlines"))) {
+            scanlines.intensity = 0.5f;
+            scanlines.thickness = 0.5f;
+            scanlines.softness = 0.5f;
+        }
+
+        ImGui::EndDisabled();
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
     ImGui::SeparatorText("Display");
     ImGui::PopFont();
 

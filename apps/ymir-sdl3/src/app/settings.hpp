@@ -503,6 +503,14 @@ struct Settings {
             util::Observable<bool> deinterlace;
             util::Observable<bool> transparentMeshes;
         } enhancements;
+
+        // CRT-style scanline overlay drawn on top of the display
+        struct Scanlines {
+            bool enabled;
+            float intensity; // darkness of the bands, 0.0 (invisible) to 1.0 (black)
+            float thickness; // fraction of each line covered by the band, 0.1 to 0.9
+            float softness;  // 0.0 = hard edges, 1.0 = fully faded edges
+        } scanlines;
     } video;
 
     struct Audio {

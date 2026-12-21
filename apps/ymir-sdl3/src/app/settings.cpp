@@ -45,6 +45,11 @@ concept arithmetic_type = std::integral<T> || std::floating_point<T>;
 // - Renamed "General.IncludeNightlyBuilds" to "General.IncludeRollingBuilds"
 inline constexpr int kConfigVersion = 7;
 
+// Default scanline overlay settings
+inline constexpr float kDefaultScanlineIntensity = 0.5f;
+inline constexpr float kDefaultScanlineThickness = 0.5f;
+inline constexpr float kDefaultScanlineSoftness = 0.5f;
+
 namespace grp {
 
     // -----------------------------------------------------------------------------
@@ -1141,6 +1146,10 @@ void Settings::ResetToDefaults() {
     video.swRenderer.threadedDeinterlacer = true;
     video.enhancements.deinterlace = false;
     video.enhancements.transparentMeshes = false;
+    video.scanlines.enabled = false;
+    video.scanlines.intensity = kDefaultScanlineIntensity;
+    video.scanlines.thickness = kDefaultScanlineThickness;
+    video.scanlines.softness = kDefaultScanlineSoftness;
 
     audio.volume = 0.8;
     audio.mute = false;
@@ -1671,6 +1680,13 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             Parse(tblVideo, "Deinterlace", video.enhancements.deinterlace);
             Parse(tblVideo, "TransparentMeshes", video.enhancements.transparentMeshes);
         }
+
+        if (auto tblScanlines = tblVideo["Scanlines"]) {
+            Parse(tblScanlines, "Enabled", video.scanlines.enabled);
+            Parse(tblScanlines, "Intensity", video.scanlines.intensity, kDefaultScanlineIntensity, 0.0f, 1.0f);
+            Parse(tblScanlines, "Thickness", video.scanlines.thickness, kDefaultScanlineThickness, 0.1f, 0.9f);
+            Parse(tblScanlines, "Softness", video.scanlines.softness, kDefaultScanlineSoftness, 0.0f, 1.0f);
+        }
     }
 
     if (auto tblAudio = data["Audio"]) {
@@ -2080,6 +2096,12 @@ SettingsSaveResult Settings::Save() {
             {"Enhancements", toml::table{{
                 {"Deinterlace", video.enhancements.deinterlace.Get()},
                 {"TransparentMeshes", video.enhancements.transparentMeshes.Get()},
+            }}},
+            {"Scanlines", toml::table{{
+                {"Enabled", video.scanlines.enabled},
+                {"Intensity", video.scanlines.intensity},
+                {"Thickness", video.scanlines.thickness},
+                {"Softness", video.scanlines.softness},
             }}},
         }}},
 

@@ -106,6 +106,7 @@
 
 #include <app/ui/widgets/cartridge_widgets.hpp>
 #include <app/ui/widgets/savestate_widgets.hpp>
+#include <app/ui/widgets/scanline_overlay.hpp>
 #include <app/ui/widgets/settings_widgets.hpp>
 #include <app/ui/widgets/system_widgets.hpp>
 
@@ -2911,6 +2912,12 @@ void App::RunEmulator() {
                         break;
                     }
 
+                    // CRT scanline overlay, drawn over the image and under the input cursors
+                    ui::widgets::DrawScanlines(drawList, ImVec2(screen.dCenterX, screen.dCenterY),
+                                           ImVec2(screen.dSizeX, screen.dSizeY), videoSettings.rotation,
+                                           screen.doubleResV ? screen.height / 2 : screen.height,
+                                           videoSettings.scanlines);
+
                     m_inputService.DrawInputs(drawList);
 
                     ImGui::Dummy(avail);
@@ -2924,6 +2931,15 @@ void App::RunEmulator() {
             // Draw input cursors on background if not displaying screen in a window
             if (!settings.video.displayVideoOutputInWindow) {
                 auto *drawList = ImGui::GetBackgroundDrawList();
+
+                // CRT scanline overlay over the main display. ImGui is rendered after the display texture, so the
+                // background draw list ends up on top of the image and below every window. The display position
+                // comes from the previous frame, which is unnoticeable.
+                ui::widgets::DrawScanlines(drawList, ImVec2(screen.dCenterX, screen.dCenterY),
+                                       ImVec2(screen.dSizeX, screen.dSizeY), settings.video.rotation,
+                                       screen.doubleResV ? screen.height / 2 : screen.height,
+                                       settings.video.scanlines);
+
                 m_inputService.DrawInputs(drawList);
             }
 
