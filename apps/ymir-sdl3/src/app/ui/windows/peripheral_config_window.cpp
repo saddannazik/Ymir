@@ -31,14 +31,17 @@ void PeripheralConfigWindow::PrepareWindow() {
     auto &periph = port.GetPeripheral(/* TODO: m_slotIndex */);
 
     m_windowConfig.name =
-        fmt::format("Port {} {} configuration###periph_config_window", m_portIndex + 1, periph.GetName());
+        fmt::format("Porta {} - {}###periph_config_window", m_portIndex + 1, periph.GetName());
 
     // TODO: include slot index in title when multi-tap is supported
     // m_windowConfig.name = fmt::format("Port {} slot {} {} configuration###periph_config_window", m_portIndex + 1,
     //                                   m_slotIndex + 1, periph.GetName());
 
-    ImGui::SetNextWindowSizeConstraints(ImVec2(500 * imguiData->displayScale, 300 * imguiData->displayScale),
-                                        ImVec2(1000 * imguiData->displayScale, 900 * imguiData->displayScale));
+    // Visionmir: the control pad page shows a picture of the controller between two columns, so it needs more room
+    const bool isControlPad = periph.GetType() == peripheral::PeripheralType::ControlPad;
+    const float minWidth = isControlPad ? 900.0f : 500.0f;
+    ImGui::SetNextWindowSizeConstraints(ImVec2(minWidth * imguiData->displayScale, 300 * imguiData->displayScale),
+                                        ImVec2(1600 * imguiData->displayScale, 1000 * imguiData->displayScale));
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));

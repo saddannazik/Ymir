@@ -14,7 +14,13 @@ class InputCaptureWidget {
 public:
     InputCaptureWidget(SharedContext &context, UnboundActionsWidget &unboundActionsWidget);
 
-    void DrawInputBindButton(input::InputBind &bind, size_t elementIndex, void *context);
+    /// @brief Draws a button that shows the bound input and starts capturing a new one when clicked.
+    /// @param[in] width the button width; 0 uses all the available width
+    void DrawInputBindButton(input::InputBind &bind, size_t elementIndex, void *context, float width = 0.0f);
+
+    /// @brief Starts capturing an input for the given bind, as if its button had been clicked.
+    /// The capture popup opens the next time DrawCapturePopup() runs.
+    void BeginCapture(input::InputBind &bind, size_t elementIndex, void *context);
 
     void DrawCapturePopup();
 
@@ -24,6 +30,7 @@ private:
     input::Action::Kind m_kind;
     bool m_closePopup = false;
     bool m_capturing = false;
+    bool m_openPopupRequested = false;
 
     UnboundActionsWidget &m_unboundActionsWidget;
 

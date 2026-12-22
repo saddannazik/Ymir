@@ -15,29 +15,16 @@ InputCaptureWidget::InputCaptureWidget(SharedContext &context, UnboundActionsWid
     : m_context(context)
     , m_unboundActionsWidget(unboundActionsWidget) {}
 
-void InputCaptureWidget::DrawInputBindButton(input::InputBind &bind, size_t elementIndex, void *context) {
+void InputCaptureWidget::DrawInputBindButton(input::InputBind &bind, size_t elementIndex, void *context,
+                                             float width) {
     const std::string bindStr = input::ToHumanString(bind.elements[elementIndex]);
     const std::string label = fmt::format("{}##bind_{}_{}", bindStr, elementIndex, bind.action.id);
-    const float availWidth = ImGui::GetContentRegionAvail().x;
+    const float buttonWidth = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();
 
     // Left-click engages bind mode
-    if (ImGui::Button(label.c_str(), ImVec2(availWidth, 0))) {
-        ImGui::OpenPopup("input_capture");
-        m_capturing = true;
-
-        using enum input::Action::Kind;
-        switch (bind.action.kind) {
-        case Trigger: [[fallthrough]];
-        case RepeatableTrigger: CaptureTrigger(bind, elementIndex, context); break;
-        case ComboTrigger: CaptureComboTrigger(bind, elementIndex, context); break;
-        case Button: CaptureButton(bind, elementIndex, context); break;
-        case AbsoluteMonopolarAxis1D: CaptureAxis1D(bind, elementIndex, context, false); break;
-        case AbsoluteBipolarAxis1D: [[fallthrough]];
-        case RelativeBipolarAxis1D: CaptureAxis1D(bind, elementIndex, context, true); break;
-        case AbsoluteBipolarAxis2D: [[fallthrough]];
-        case RelativeBipolarAxis2D: CaptureAxis2D(bind, elementIndex, context); break;
-        }
+    if (ImGui::Button(label.c_str(), ImVec2(buttonWidth, 0))) {
+        BeginCapture(bind, elementIndex, context);
     }
 
     // Right-click erases a bind
@@ -49,7 +36,30 @@ void InputCaptureWidget::DrawInputBindButton(input::InputBind &bind, size_t elem
     }
 }
 
+void InputCaptureWidget::BeginCapture(input::InputBind &bind, size_t elementIndex, void *context) {
+    // The popup is opened by DrawCapturePopup() so that it always lives in the same ID scope as the code that draws it
+    m_openPopupRequested = true;
+    m_capturing = true;
+
+    using enum input::Action::Kind;
+    switch (bind.action.kind) {
+    case Trigger: [[fallthrough]];
+    case RepeatableTrigger: CaptureTrigger(bind, elementIndex, context); break;
+    case ComboTrigger: CaptureComboTrigger(bind, elementIndex, context); break;
+    case Button: CaptureButton(bind, elementIndex, context); break;
+    case AbsoluteMonopolarAxis1D: CaptureAxis1D(bind, elementIndex, context, false); break;
+    case AbsoluteBipolarAxis1D: [[fallthrough]];
+    case RelativeBipolarAxis1D: CaptureAxis1D(bind, elementIndex, context, true); break;
+    case AbsoluteBipolarAxis2D: [[fallthrough]];
+    case RelativeBipolarAxis2D: CaptureAxis2D(bind, elementIndex, context); break;
+    }
+}
+
 void InputCaptureWidget::DrawCapturePopup() {
+    if (m_openPopupRequested) {
+        m_openPopupRequested = false;
+        ImGui::OpenPopup("input_capture");
+    }
     if (ImGui::BeginPopup("input_capture")) {
         if (m_closePopup) {
             m_closePopup = false;
@@ -61,28 +71,28 @@ void InputCaptureWidget::DrawCapturePopup() {
         case Trigger: [[fallthrough]];
         case RepeatableTrigger: [[fallthrough]];
         case Button:
-            ImGui::TextUnformatted("Press any key or gamepad button to map it.\n\n"
-                                   "Press Escape or click outside of this popup to cancel.");
+            ImGui::TextUnformatted("Aperte uma tecla ou um botão do controle.\n\n"
+                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
             break;
         case ComboTrigger:
-            ImGui::TextUnformatted("Press any key combo with at least one modifier key to map it.\n\n"
-                                   "Press Escape or click outside of this popup to cancel.");
+            ImGui::TextUnformatted("Aperte uma combinação de teclas com pelo menos uma tecla modificadora (Ctrl, Alt ou Shift).\n\n"
+                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
             break;
         case AbsoluteMonopolarAxis1D:
-            ImGui::TextUnformatted("Move any one-dimensional monopolar axis such as analog triggers to map it.\n\n"
-                                   "Press Escape or click outside of this popup to cancel.");
+            ImGui::TextUnformatted("Mova um eixo de um sentido só, como um gatilho analógico.\n\n"
+                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
             break;
         case AbsoluteBipolarAxis1D: [[fallthrough]];
         case RelativeBipolarAxis1D:
-            ImGui::TextUnformatted("Move any one-dimensional bipolar axis such as analog wheels or one direction of an "
-                                   "analog stick to map it.\n\n"
-                                   "Press Escape or click outside of this popup to cancel.");
+            ImGui::TextUnformatted("Mova um eixo de dois sentidos, como um volante analógico ou uma direção de um analógico.\n\n"
+                                   ""
+                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
             break;
         case AbsoluteBipolarAxis2D: [[fallthrough]];
         case RelativeBipolarAxis2D:
             ImGui::TextUnformatted(
-                "Move any two-dimensional bipolar axis such as analog sticks or D-Pads to map it.\n\n"
-                "Press Escape or click outside of this popup to cancel.");
+                "Mova um analógico ou um direcional.\n\n"
+                "Aperte Esc ou clique fora deste quadro para cancelar.");
             break;
         }
 
