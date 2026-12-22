@@ -39,8 +39,9 @@ void SettingsWindow::PrepareWindow() {
                             ImVec2(0.5f, 0.5f));
 
     const YmirImGuiData *imguiData = GetYmirImGuiData();
-    const ImVec2 minSize(640 * imguiData->displayScale, 360 * imguiData->displayScale);
-    const ImVec2 maxSize(1200 * imguiData->displayScale, 900 * imguiData->displayScale);
+    // Room for the controller page (picture between two columns) next to the side menu
+    const ImVec2 minSize(900 * imguiData->displayScale, 520 * imguiData->displayScale);
+    const ImVec2 maxSize(1600 * imguiData->displayScale, 1000 * imguiData->displayScale);
     ImGui::SetNextWindowSizeConstraints(minSize, maxSize);
 }
 

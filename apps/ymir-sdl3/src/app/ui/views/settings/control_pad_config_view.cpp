@@ -133,12 +133,16 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     m_unboundActionsWidget.Display();
     ImGui::Spacing();
 
-    // Three columns: directions on the left, the picture in the middle, buttons on the right
+    // Three columns (directions, picture, buttons) when there is room; otherwise the picture on top and the two
+    // lists side by side below it
     const float fontSize = ImGui::GetFontSize();
     const float spacing = ImGui::GetStyle().ItemSpacing.x * 2.0f;
     const float availWidth = ImGui::GetContentRegionAvail().x;
-    const float sideWidth = std::clamp(availWidth * 0.27f, fontSize * 13.0f, fontSize * 20.0f);
-    const float centerWidth = std::max(fontSize * 10.0f, availWidth - sideWidth * 2.0f - spacing * 2.0f);
+    const bool wide = availWidth >= fontSize * 46.0f;
+    const float sideWidth = wide ? std::clamp(availWidth * 0.27f, fontSize * 13.0f, fontSize * 20.0f)
+                                 : std::floor((availWidth - spacing) * 0.5f);
+    const float centerWidth = wide ? std::max(fontSize * 10.0f, availWidth - sideWidth * 2.0f - spacing * 2.0f)
+                                   : std::min(availWidth, fontSize * 30.0f);
     const float labelWidth = fontSize * 4.8f;
 
     auto sectionTitle = [&](const char *text) {
@@ -148,41 +152,54 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
         ImGui::PopStyleColor();
     };
 
-    // Left column
-    ImGui::BeginGroup();
-    sectionTitle("Direcional");
-    DrawBindRow("Cima", binds.up, portIndex, labelWidth, sideWidth);
-    DrawBindRow("Baixo", binds.down, portIndex, labelWidth, sideWidth);
-    DrawBindRow("Esquerda", binds.left, portIndex, labelWidth, sideWidth);
-    DrawBindRow("Direita", binds.right, portIndex, labelWidth, sideWidth);
-    sectionTitle("Analógico como direcional");
-    DrawBindRow("Eixo", binds.dpad, portIndex, labelWidth, sideWidth);
-    sectionTitle("Ombro esquerdo");
-    DrawBindRow("L", binds.l, portIndex, labelWidth, sideWidth);
-    ImGui::Dummy(ImVec2(sideWidth, 0));
-    ImGui::EndGroup();
+    auto leftColumn = [&] {
+        ImGui::BeginGroup();
+        sectionTitle("Direcional");
+        DrawBindRow("Cima", binds.up, portIndex, labelWidth, sideWidth);
+        DrawBindRow("Baixo", binds.down, portIndex, labelWidth, sideWidth);
+        DrawBindRow("Esquerda", binds.left, portIndex, labelWidth, sideWidth);
+        DrawBindRow("Direita", binds.right, portIndex, labelWidth, sideWidth);
+        sectionTitle("Analógico como direcional");
+        DrawBindRow("Eixo", binds.dpad, portIndex, labelWidth, sideWidth);
+        sectionTitle("Ombro esquerdo");
+        DrawBindRow("L", binds.l, portIndex, labelWidth, sideWidth);
+        ImGui::Dummy(ImVec2(sideWidth, 0));
+        ImGui::EndGroup();
+    };
 
-    // Picture
-    ImGui::SameLine(0.0f, spacing);
-    ImGui::BeginGroup();
-    DrawPicture(binds, portIndex, centerWidth);
-    ImGui::EndGroup();
+    auto rightColumn = [&] {
+        ImGui::BeginGroup();
+        sectionTitle("Botões");
+        DrawBindRow("A", binds.a, portIndex, labelWidth, sideWidth);
+        DrawBindRow("B", binds.b, portIndex, labelWidth, sideWidth);
+        DrawBindRow("C", binds.c, portIndex, labelWidth, sideWidth);
+        DrawBindRow("X", binds.x, portIndex, labelWidth, sideWidth);
+        DrawBindRow("Y", binds.y, portIndex, labelWidth, sideWidth);
+        DrawBindRow("Z", binds.z, portIndex, labelWidth, sideWidth);
+        sectionTitle("Ombro direito e Start");
+        DrawBindRow("R", binds.r, portIndex, labelWidth, sideWidth);
+        DrawBindRow("Start", binds.start, portIndex, labelWidth, sideWidth);
+        ImGui::Dummy(ImVec2(sideWidth, 0));
+        ImGui::EndGroup();
+    };
 
-    // Right column
-    ImGui::SameLine(0.0f, spacing);
-    ImGui::BeginGroup();
-    sectionTitle("Botões");
-    DrawBindRow("A", binds.a, portIndex, labelWidth, sideWidth);
-    DrawBindRow("B", binds.b, portIndex, labelWidth, sideWidth);
-    DrawBindRow("C", binds.c, portIndex, labelWidth, sideWidth);
-    DrawBindRow("X", binds.x, portIndex, labelWidth, sideWidth);
-    DrawBindRow("Y", binds.y, portIndex, labelWidth, sideWidth);
-    DrawBindRow("Z", binds.z, portIndex, labelWidth, sideWidth);
-    sectionTitle("Ombro direito e Start");
-    DrawBindRow("R", binds.r, portIndex, labelWidth, sideWidth);
-    DrawBindRow("Start", binds.start, portIndex, labelWidth, sideWidth);
-    ImGui::Dummy(ImVec2(sideWidth, 0));
-    ImGui::EndGroup();
+    if (wide) {
+        leftColumn();
+        ImGui::SameLine(0.0f, spacing);
+        ImGui::BeginGroup();
+        DrawPicture(binds, portIndex, centerWidth, true);
+        ImGui::EndGroup();
+        ImGui::SameLine(0.0f, spacing);
+        rightColumn();
+    } else {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (availWidth - centerWidth) * 0.5f));
+        ImGui::BeginGroup();
+        DrawPicture(binds, portIndex, centerWidth, false);
+        ImGui::EndGroup();
+        leftColumn();
+        ImGui::SameLine(0.0f, spacing);
+        rightColumn();
+    }
 
     ImGui::Spacing();
     ImGui::Spacing();
@@ -226,7 +243,8 @@ void ControlPadConfigView::DrawBindRow(const char *label, input::InputBind &bind
     }
 }
 
-void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, float width) {
+void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, float width,
+                                       bool alignWithColumns) {
     auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
     if (m_picture.failed || graphics == nullptr) {
         ImGui::Dummy(ImVec2(width, ImGui::GetFontSize() * 2.0f));
@@ -238,7 +256,9 @@ void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds 
     const float height = std::floor(width * aspect);
 
     // Center the picture vertically against the side columns
-    ImGui::Dummy(ImVec2(width, ImGui::GetFontSize() * 2.5f));
+    if (alignWithColumns) {
+        ImGui::Dummy(ImVec2(width, ImGui::GetFontSize() * 2.5f));
+    }
     const ImVec2 pos = ImGui::GetCursorScreenPos();
     ImGui::InvisibleButton("##pad_picture", ImVec2(width, height));
     const bool pictureHovered = ImGui::IsItemHovered();

@@ -10,7 +10,7 @@ using namespace ymir;
 
 namespace app::ui::widgets {
 
-bool PeripheralSelector(SharedContext &ctx, uint32 portIndex) {
+bool PeripheralSelector(SharedContext &ctx, uint32 portIndex, bool showConfigureButton) {
     std::unique_lock lock{ctx.locks.peripherals};
 
     const bool isPort1 = portIndex == 1;
@@ -22,10 +22,13 @@ bool PeripheralSelector(SharedContext &ctx, uint32 portIndex) {
 
     bool changed = false;
 
-    if (ImGui::BeginTable(fmt::format("periph_table_{}", portIndex).c_str(), 3, ImGuiTableFlags_SizingFixedFit)) {
+    if (ImGui::BeginTable(fmt::format("periph_table_{}", portIndex).c_str(), showConfigureButton ? 3 : 2,
+                          ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableSetupColumn("##label", ImGuiTableColumnFlags_WidthFixed);
         ImGui::TableSetupColumn("##input", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("##config", ImGuiTableColumnFlags_WidthFixed);
+        if (showConfigureButton) {
+            ImGui::TableSetupColumn("##config", ImGuiTableColumnFlags_WidthFixed);
+        }
 
         for (uint32 slotIndex = 0; slotIndex < 1; slotIndex++) {
             ImGui::TableNextRow();
@@ -47,7 +50,7 @@ bool PeripheralSelector(SharedContext &ctx, uint32 portIndex) {
                     ImGui::EndCombo();
                 }
             }
-            if (ImGui::TableNextColumn()) {
+            if (showConfigureButton && ImGui::TableNextColumn()) {
                 if (isNone) {
                     ImGui::BeginDisabled();
                 }
