@@ -32,7 +32,7 @@ bool PeripheralSelector(SharedContext &ctx, uint32 portIndex) {
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
                 // TODO: multitap -- ImGui::Text("Slot %u:", slotIndex);
-                ImGui::TextUnformatted("Peripheral:");
+                ImGui::TextUnformatted("Controle:");
             }
             if (ImGui::TableNextColumn()) {
                 ImGui::SetNextItemWidth(-1);
