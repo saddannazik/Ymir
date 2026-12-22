@@ -60,6 +60,7 @@ private:
     // Visionmir game library (home screen)
     ui::GameLibraryView m_gameLibraryView{m_context};
     bool m_showGameLibrary = false;
+    bool m_libraryPausedEmu = false; // emulation was paused by the library, so closing it resumes
     std::filesystem::path m_libraryLastDiscPath; // to hide the library when any game gets loaded
 
     std::thread m_emuThread;

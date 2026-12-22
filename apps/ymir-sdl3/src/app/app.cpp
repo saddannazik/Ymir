@@ -1229,6 +1229,13 @@ void App::RunEmulator() {
     m_context.paused = m_options.startPaused || settings.general.startPaused;
     bool pausedByLostFocus = false;
 
+    // Visionmir: while the game library is showing, the Saturn stays paused so that the BIOS doesn't boot (and play
+    // its sound) behind it
+    if (m_showGameLibrary && !m_context.paused) {
+        m_context.paused = true;
+        m_libraryPausedEmu = true;
+    }
+
     if (m_options.enableDebugTracing) {
         m_context.EnqueueEvent(events::emu::SetDebugTrace(true));
     }
@@ -2978,6 +2985,20 @@ void App::RunEmulator() {
                 }
                 if (m_gameLibraryView.ConsumeLaunchRequest()) {
                     m_showGameLibrary = false;
+                }
+
+                // Pause while the library is open; resume when it closes, if the library was what paused it.
+                // (Loading a game also unpauses on its own when "Despausar ao carregar um disco" is enabled.)
+                if (m_showGameLibrary) {
+                    if (!m_context.paused && !m_libraryPausedEmu) {
+                        m_libraryPausedEmu = true;
+                        m_context.EnqueueEvent(events::emu::SetPaused(true));
+                    }
+                } else if (m_libraryPausedEmu) {
+                    m_libraryPausedEmu = false;
+                    if (m_context.paused) {
+                        m_context.EnqueueEvent(events::emu::SetPaused(false));
+                    }
                 }
 
                 if (m_showGameLibrary) {
