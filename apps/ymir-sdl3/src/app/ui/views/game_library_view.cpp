@@ -1,0 +1,1114 @@
+#include "game_library_view.hpp"
+
+#include <app/events/emu_event_factory.hpp>
+#include <app/events/gui_event_factory.hpp>
+#include <app/imgui_data.hpp>
+#include <app/services/graphics_service.hpp>
+#include <app/ui/fonts/IconsMaterialSymbols.h>
+
+#include <util/sdl_file_dialog.hpp>
+
+#include <SDL3/SDL_clipboard.h>
+#include <SDL3/SDL_misc.h>
+
+#include <stb_image.h>
+
+#include <fmt/format.h>
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cfloat>
+#include <cmath>
+#include <cstring>
+#include <fstream>
+#include <memory>
+#include <system_error>
+
+namespace fs = std::filesystem;
+
+namespace app::ui {
+
+namespace {
+
+    // File extensions of the disc images Ymir can load. Track files (.bin, .img, .sub) are not listed because they are
+    // opened through their .cue, .ccd or .mds file.
+    constexpr std::array<std::string_view, 5> kGameExtensions = {".cue", ".chd", ".iso", ".ccd", ".mds"};
+
+    // Image formats stb_image can decode
+    constexpr std::array<std::string_view, 3> kCoverExtensions = {".png", ".jpg", ".jpeg"};
+
+    // How deep inside each library folder the scan goes (0 = only the folder itself)
+    constexpr int kMaxScanDepth = 4;
+
+    // Covers are scaled down to this size at most, which is plenty for the cards and saves memory
+    constexpr int kMaxCoverWidth = 360;
+    constexpr int kMaxCoverHeight = 480;
+
+    // Card colors used while a game has no cover
+    constexpr std::array<ImU32, 12> kTints = {
+        IM_COL32(0x8A, 0x3B, 0x2E, 255), IM_COL32(0x5B, 0x4A, 0x2C, 255), IM_COL32(0x2F, 0x5A, 0x3C, 255),
+        IM_COL32(0x3A, 0x32, 0x77, 255), IM_COL32(0x24, 0x50, 0x6B, 255), IM_COL32(0x5A, 0x2A, 0x4F, 255),
+        IM_COL32(0x7A, 0x5A, 0x16, 255), IM_COL32(0x7A, 0x2F, 0x48, 255), IM_COL32(0x2E, 0x4A, 0x7A, 255),
+        IM_COL32(0x6B, 0x2E, 0x2E, 255), IM_COL32(0x36, 0x50, 0x6A, 255), IM_COL32(0x4A, 0x3A, 0x6E, 255),
+    };
+
+    // Visionmir colors
+    constexpr ImU32 kColAccent = IM_COL32(0x2F, 0x5F, 0xD0, 255);
+    constexpr ImU32 kColAccentBright = IM_COL32(0x3D, 0x7B, 0xFF, 255);
+    constexpr ImU32 kColCardBorder = IM_COL32(255, 255, 255, 16);
+    constexpr ImU32 kColBadgeBar = IM_COL32(0, 0, 0, 90);
+    constexpr ImU32 kColBadge = IM_COL32(255, 255, 255, 46);
+    constexpr ImU32 kColText = IM_COL32(0xE8, 0xEC, 0xF7, 255);
+    constexpr ImU32 kColTextMuted = IM_COL32(0x9A, 0xA3, 0xBD, 255);
+    constexpr ImU32 kColWhite = IM_COL32(255, 255, 255, 255);
+    constexpr ImU32 kColFavorite = IM_COL32(0xF5, 0xA5, 0x24, 255);
+    constexpr ImU32 kColHoverShade = IM_COL32(8, 11, 22, 140);
+    constexpr ImVec4 kColSidebarBg{0.067f, 0.086f, 0.153f, 1.0f};
+
+    std::string ToUTF8(const fs::path &path) {
+        const std::u8string u8 = path.u8string();
+        return std::string{u8.begin(), u8.end()};
+    }
+
+    fs::path FromUTF8(const std::string &str) {
+        return fs::path{std::u8string{str.begin(), str.end()}};
+    }
+
+    std::string ToLowerASCII(std::string str) {
+        std::transform(str.begin(), str.end(), str.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return str;
+    }
+
+    std::string ToUpperASCII(std::string str) {
+        std::transform(str.begin(), str.end(), str.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+        return str;
+    }
+
+    std::string Trim(const std::string &str) {
+        const size_t start = str.find_first_not_of(" \t-_.");
+        if (start == std::string::npos) {
+            return {};
+        }
+        const size_t end = str.find_last_not_of(" \t-_.");
+        return str.substr(start, end - start + 1);
+    }
+
+    bool HasExtension(const fs::path &path, auto &extensions) {
+        const std::string ext = ToLowerASCII(ToUTF8(path.extension()));
+        return std::find(extensions.begin(), extensions.end(), ext) != extensions.end();
+    }
+
+    // Removes the last UTF-8 character of a string
+    void PopUTF8Char(std::string &str) {
+        while (!str.empty()) {
+            const unsigned char c = static_cast<unsigned char>(str.back());
+            str.pop_back();
+            if ((c & 0xC0) != 0x80) {
+                break; // removed the first byte of the character
+            }
+        }
+    }
+
+    // Shortens a text with "..." so that it fits in the given width
+    std::string Ellipsize(const std::string &text, float maxWidth) {
+        if (ImGui::CalcTextSize(text.c_str()).x <= maxWidth) {
+            return text;
+        }
+        std::string result = text;
+        while (!result.empty()) {
+            PopUTF8Char(result);
+            const std::string candidate = Trim(result) + "...";
+            if (ImGui::CalcTextSize(candidate.c_str()).x <= maxWidth) {
+                return candidate;
+            }
+        }
+        return "...";
+    }
+
+    // Word-wraps a title into at most two lines that fit in the given width
+    std::vector<std::string> WrapTitle(const std::string &text, float maxWidth) {
+        std::vector<std::string> lines;
+        std::string current;
+        size_t pos = 0;
+        while (pos < text.size()) {
+            size_t next = text.find(' ', pos);
+            if (next == std::string::npos) {
+                next = text.size();
+            }
+            const std::string word = text.substr(pos, next - pos);
+            const std::string attempt = current.empty() ? word : current + " " + word;
+            if (current.empty() || ImGui::CalcTextSize(attempt.c_str()).x <= maxWidth) {
+                current = attempt;
+            } else {
+                lines.push_back(current);
+                current = word;
+                if (lines.size() == 1) {
+                    // Last line: put the rest of the title in it and shorten if needed
+                    current = text.substr(pos);
+                    break;
+                }
+            }
+            pos = next + 1;
+        }
+        if (!current.empty()) {
+            lines.push_back(current);
+        }
+        for (auto &line : lines) {
+            line = Ellipsize(line, maxWidth);
+        }
+        return lines;
+    }
+
+} // namespace
+
+// =====================================================================================================================
+// Setup and configuration
+
+GameLibraryView::GameLibraryView(SharedContext &context)
+    : m_context(context) {}
+
+fs::path GameLibraryView::ConfigPath() const {
+    return m_context.profile.GetPath(ProfilePath::PersistentState) / "library.txt";
+}
+
+void GameLibraryView::Load() {
+    m_folders.clear();
+    m_favorites.clear();
+
+    std::ifstream in{ConfigPath()};
+    std::string line;
+    while (in && std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) {
+            continue;
+        }
+        const std::string key = line.substr(0, eq);
+        const std::string value = line.substr(eq + 1);
+        if (key == "folder" && !value.empty()) {
+            m_folders.push_back(FromUTF8(value));
+        } else if (key == "favorite" && !value.empty()) {
+            m_favorites.insert(value);
+        } else if (key == "view") {
+            m_gridView = value != "list";
+        } else if (key == "show_on_startup") {
+            m_showOnStartup = value != "0";
+        }
+    }
+
+    Scan();
+}
+
+void GameLibraryView::SaveConfig() const {
+    std::error_code ec;
+    fs::create_directories(ConfigPath().parent_path(), ec);
+
+    std::ofstream out{ConfigPath()};
+    out << "# Visionmir game library\n";
+    out << "view=" << (m_gridView ? "grid" : "list") << "\n";
+    out << "show_on_startup=" << (m_showOnStartup ? "1" : "0") << "\n";
+    for (const auto &folder : m_folders) {
+        out << "folder=" << ToUTF8(folder) << "\n";
+    }
+    for (const auto &favorite : m_favorites) {
+        out << "favorite=" << favorite << "\n";
+    }
+}
+
+bool GameLibraryView::IsFavorite(const Game &game) const {
+    return m_favorites.contains(ToUTF8(game.path));
+}
+
+void GameLibraryView::ToggleFavorite(const Game &game) {
+    const std::string key = ToUTF8(game.path);
+    if (!m_favorites.erase(key)) {
+        m_favorites.insert(key);
+    }
+    SaveConfig();
+}
+
+bool GameLibraryView::IsRecent(const Game &game) const {
+    const auto &recent = m_context.state.recentDiscs;
+    return std::any_of(recent.begin(), recent.end(),
+                       [&](const fs::path &path) { return path.lexically_normal() == game.path.lexically_normal(); });
+}
+
+bool GameLibraryView::ConsumeLaunchRequest() {
+    const bool requested = m_launchRequested;
+    m_launchRequested = false;
+    return requested;
+}
+
+// =====================================================================================================================
+// Folder scan
+
+GameLibraryView::Game GameLibraryView::MakeGame(const fs::path &path) {
+    Game game{};
+    game.path = path;
+    game.format = ToUpperASCII(ToUTF8(path.extension()).substr(1));
+    game.folder = ToUTF8(path.parent_path());
+
+    // File names usually look like "Title (Region) (Disc 1) [tags]". Keep the title, read the region from the tags
+    // and keep the disc number as a detail.
+    const std::string stem = ToUTF8(path.stem());
+    std::string title;
+    std::vector<std::string> details;
+    size_t i = 0;
+    while (i < stem.size()) {
+        const char c = stem[i];
+        if (c == '(' || c == '[') {
+            const char close = c == '(' ? ')' : ']';
+            const size_t end = stem.find(close, i + 1);
+            if (end == std::string::npos) {
+                title += stem.substr(i);
+                break;
+            }
+            const std::string tag = stem.substr(i + 1, end - i - 1);
+            const std::string lower = ToLowerASCII(tag);
+
+            auto contains = [&](std::string_view word) { return lower.find(word) != std::string::npos; };
+            if (game.region == Region::Unknown) {
+                if (contains("japan") || lower == "jp" || lower == "j" || lower == "ntsc-j") {
+                    game.region = Region::Japan;
+                } else if (contains("usa") || lower == "us" || lower == "u" || lower == "ntsc-u") {
+                    game.region = Region::USA;
+                } else if (contains("europe") || lower == "eu" || lower == "e" || lower == "pal") {
+                    game.region = Region::Europe;
+                } else if (contains("brazil") || lower == "br" || lower == "b") {
+                    game.region = Region::Brazil;
+                } else if (contains("korea") || lower == "kr" || lower == "k") {
+                    game.region = Region::Korea;
+                }
+            }
+            if (contains("disc") || contains("disk") || contains("cd ")) {
+                details.push_back(tag);
+            }
+            i = end + 1;
+        } else {
+            title += c;
+            ++i;
+        }
+    }
+
+    game.title = Trim(title);
+    if (game.title.empty()) {
+        game.title = stem;
+    }
+    for (size_t d = 0; d < details.size(); ++d) {
+        game.details += (d > 0 ? " · " : "") + details[d];
+    }
+
+    // Pick a stable color from the title
+    const size_t hash = std::hash<std::string>{}(ToLowerASCII(game.title));
+    game.tint = kTints[hash % kTints.size()];
+
+    return game;
+}
+
+fs::path GameLibraryView::FindCover(const fs::path &gamePath, bool onlyGameInFolder) {
+    std::error_code ec;
+    const fs::path dir = gamePath.parent_path();
+    const fs::path stem = gamePath.stem();
+
+    std::vector<fs::path> candidates;
+    for (const auto ext : kCoverExtensions) {
+        // "Game.png" next to "Game.cue"
+        candidates.push_back(dir / fs::path{stem}.concat(ext));
+        // "covers/Game.png"
+        candidates.push_back(dir / "covers" / fs::path{stem}.concat(ext));
+    }
+    if (onlyGameInFolder) {
+        // One folder per game: "cover.png" or "folder.jpg"
+        for (const auto ext : kCoverExtensions) {
+            candidates.push_back(dir / fs::path{"cover"}.concat(ext));
+            candidates.push_back(dir / fs::path{"folder"}.concat(ext));
+        }
+    }
+
+    for (const auto &candidate : candidates) {
+        if (fs::is_regular_file(candidate, ec)) {
+            return candidate;
+        }
+    }
+    return {};
+}
+
+void GameLibraryView::Scan() {
+    m_games.clear();
+    m_selected = -1;
+
+    std::set<fs::path> seen;
+    for (const auto &folder : m_folders) {
+        std::error_code ec;
+        if (!fs::is_directory(folder, ec)) {
+            continue;
+        }
+
+        auto it = fs::recursive_directory_iterator(folder, fs::directory_options::skip_permission_denied, ec);
+        const auto end = fs::recursive_directory_iterator{};
+        while (!ec && it != end) {
+            const fs::directory_entry &entry = *it;
+            if (it.depth() >= kMaxScanDepth && entry.is_directory(ec)) {
+                it.disable_recursion_pending();
+            }
+            if (entry.is_regular_file(ec) && HasExtension(entry.path(), kGameExtensions)) {
+                const fs::path normal = entry.path().lexically_normal();
+                if (seen.insert(normal).second) {
+                    m_games.push_back(MakeGame(normal));
+                }
+            }
+            it.increment(ec);
+        }
+    }
+
+    // Count games per folder, to know when generic cover names ("cover.png") can be used
+    std::unordered_map<std::string, int> gamesPerFolder;
+    for (const auto &game : m_games) {
+        ++gamesPerFolder[game.folder];
+    }
+    for (auto &game : m_games) {
+        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1);
+    }
+
+    std::sort(m_games.begin(), m_games.end(), [](const Game &a, const Game &b) {
+        const std::string la = ToLowerASCII(a.title);
+        const std::string lb = ToLowerASCII(b.title);
+        if (la != lb) {
+            return la < lb;
+        }
+        return a.details < b.details;
+    });
+}
+
+// =====================================================================================================================
+// Covers
+
+GameLibraryView::Cover GameLibraryView::LoadCover(const fs::path &path) {
+    Cover cover{};
+    cover.failed = true;
+
+    auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
+    if (graphics == nullptr) {
+        return cover;
+    }
+
+    // Read the file through std::ifstream so that paths with accents work on Windows
+    std::ifstream in{path, std::ios::binary};
+    if (!in) {
+        return cover;
+    }
+    std::vector<char> fileData{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
+    if (fileData.empty()) {
+        return cover;
+    }
+
+    int srcW = 0, srcH = 0, channels = 0;
+    stbi_uc *pixels = stbi_load_from_memory(reinterpret_cast<const stbi_uc *>(fileData.data()),
+                                            static_cast<int>(fileData.size()), &srcW, &srcH, &channels, 4);
+    if (pixels == nullptr || srcW <= 0 || srcH <= 0) {
+        if (pixels != nullptr) {
+            stbi_image_free(pixels);
+        }
+        return cover;
+    }
+
+    // Scale down large images with a box filter
+    const float scale = std::min({1.0f, (float)kMaxCoverWidth / srcW, (float)kMaxCoverHeight / srcH});
+    const int dstW = std::max(1, (int)std::lround(srcW * scale));
+    const int dstH = std::max(1, (int)std::lround(srcH * scale));
+
+    auto data = std::make_shared<std::vector<uint8_t>>((size_t)dstW * dstH * 4);
+    for (int y = 0; y < dstH; ++y) {
+        const int sy0 = y * srcH / dstH;
+        const int sy1 = std::max(sy0 + 1, (y + 1) * srcH / dstH);
+        for (int x = 0; x < dstW; ++x) {
+            const int sx0 = x * srcW / dstW;
+            const int sx1 = std::max(sx0 + 1, (x + 1) * srcW / dstW);
+            uint32_t sum[4] = {0, 0, 0, 0};
+            for (int sy = sy0; sy < sy1; ++sy) {
+                for (int sx = sx0; sx < sx1; ++sx) {
+                    const stbi_uc *p = pixels + ((size_t)sy * srcW + sx) * 4;
+                    for (int c = 0; c < 4; ++c) {
+                        sum[c] += p[c];
+                    }
+                }
+            }
+            const uint32_t count = (uint32_t)((sy1 - sy0) * (sx1 - sx0));
+            uint8_t *dst = data->data() + ((size_t)y * dstW + x) * 4;
+            for (int c = 0; c < 4; ++c) {
+                dst[c] = (uint8_t)(sum[c] / count);
+            }
+        }
+    }
+    stbi_image_free(pixels);
+
+    // The setup function runs again whenever the graphics backend is recreated, so it keeps its own copy of the pixels
+    auto result = graphics->CreateTexture(
+        {
+            .width = static_cast<uint32>(dstW),
+            .height = static_cast<uint32>(dstH),
+            .format = gfx::PixelFormat::R8G8B8A8_UNORM,
+            .access = gfx::TextureAccess::Static,
+            .filterMode = gfx::TextureFilterMode::Linear,
+            .name = "[Visionmir] Game cover",
+        },
+        [data, dstW, dstH](gfx::GUITextureHandle, bool, void *dst, size_t pitch) {
+            auto *bytes = static_cast<uint8_t *>(dst);
+            for (int y = 0; y < dstH; ++y) {
+                std::memcpy(bytes + y * pitch, data->data() + (size_t)y * dstW * 4, (size_t)dstW * 4);
+            }
+        });
+    if (!result) {
+        return cover;
+    }
+
+    cover.texture = result.Value();
+    cover.size = ImVec2((float)dstW, (float)dstH);
+    cover.failed = false;
+    return cover;
+}
+
+const GameLibraryView::Cover *GameLibraryView::GetCover(const Game &game) {
+    if (game.coverPath.empty()) {
+        return nullptr;
+    }
+    const std::string key = ToUTF8(game.coverPath);
+    if (auto it = m_covers.find(key); it != m_covers.end()) {
+        return it->second.failed ? nullptr : &it->second;
+    }
+    // Load a few covers per frame so that opening a big library doesn't freeze the window
+    if (m_coversLoadedThisFrame >= 2) {
+        return nullptr;
+    }
+    ++m_coversLoadedThisFrame;
+    auto [it, inserted] = m_covers.emplace(key, LoadCover(game.coverPath));
+    return it->second.failed ? nullptr : &it->second;
+}
+
+// =====================================================================================================================
+// Folder picker
+
+void GameLibraryView::OpenAddFolderDialog() {
+    FolderDialogParams params{};
+    params.dialogTitle = "Selecione a pasta com os jogos";
+    params.defaultPath = m_folders.empty() ? fs::path{} : m_folders.back();
+    params.userdata = this;
+    params.callback =
+        util::WrapSingleSelectionCallback<&GameLibraryView::OnFolderSelected, &GameLibraryView::OnFolderCancelled,
+                                          &GameLibraryView::OnFolderError>;
+    m_context.EnqueueEvent(events::gui::SelectFolder(std::move(params)));
+}
+
+void GameLibraryView::OnFolderSelected(void *userdata, fs::path path, int) {
+    auto *self = static_cast<GameLibraryView *>(userdata);
+    std::lock_guard lock{self->m_pendingFolderMutex};
+    self->m_pendingFolder = std::move(path);
+}
+
+void GameLibraryView::OnFolderCancelled(void *, int) {}
+
+void GameLibraryView::OnFolderError(void *userdata, const char *message, int) {
+    auto *self = static_cast<GameLibraryView *>(userdata);
+    self->m_context.DisplayMessage(fmt::format("Não foi possível abrir a seleção de pasta: {}", message));
+}
+
+void GameLibraryView::AddFolder(const fs::path &folder) {
+    const fs::path normal = folder.lexically_normal();
+    if (std::find(m_folders.begin(), m_folders.end(), normal) == m_folders.end()) {
+        m_folders.push_back(normal);
+        SaveConfig();
+    }
+    Scan();
+}
+
+void GameLibraryView::RemoveFolder(size_t index) {
+    if (index < m_folders.size()) {
+        m_folders.erase(m_folders.begin() + index);
+        SaveConfig();
+        Scan();
+    }
+}
+
+// =====================================================================================================================
+// Filtering and launching
+
+const char *GameLibraryView::RegionCode(Region region) {
+    switch (region) {
+    case Region::Japan: return "JP";
+    case Region::USA: return "US";
+    case Region::Europe: return "EU";
+    case Region::Brazil: return "BR";
+    case Region::Korea: return "KR";
+    default: return "";
+    }
+}
+
+const char *GameLibraryView::RegionName(Region region) {
+    switch (region) {
+    case Region::Japan: return "Japão";
+    case Region::USA: return "América do Norte";
+    case Region::Europe: return "Europa";
+    case Region::Brazil: return "Brasil";
+    case Region::Korea: return "Coreia";
+    default: return "Desconhecida";
+    }
+}
+
+bool GameLibraryView::PassesFilter(const Game &game) const {
+    switch (m_filter) {
+    case Filter::All: break;
+    case Filter::Favorites:
+        if (!IsFavorite(game)) {
+            return false;
+        }
+        break;
+    case Filter::Recent:
+        if (!IsRecent(game)) {
+            return false;
+        }
+        break;
+    case Filter::Japan:
+        if (game.region != Region::Japan) {
+            return false;
+        }
+        break;
+    case Filter::USA:
+        if (game.region != Region::USA) {
+            return false;
+        }
+        break;
+    case Filter::Europe:
+        if (game.region != Region::Europe) {
+            return false;
+        }
+        break;
+    case Filter::Other:
+        if (game.region == Region::Japan || game.region == Region::USA || game.region == Region::Europe) {
+            return false;
+        }
+        break;
+    }
+
+    if (m_search[0] != '\0') {
+        const std::string needle = ToLowerASCII(m_search);
+        if (ToLowerASCII(game.title).find(needle) == std::string::npos &&
+            ToLowerASCII(ToUTF8(game.path.filename())).find(needle) == std::string::npos) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::vector<int> GameLibraryView::VisibleGames() const {
+    std::vector<int> visible;
+    for (int i = 0; i < (int)m_games.size(); ++i) {
+        if (PassesFilter(m_games[i])) {
+            visible.push_back(i);
+        }
+    }
+    return visible;
+}
+
+void GameLibraryView::Launch(const Game &game) {
+    m_context.EnqueueEvent(events::emu::LoadDisc(game.path));
+    m_launchRequested = true;
+}
+
+// =====================================================================================================================
+// Drawing
+
+void GameLibraryView::Display() {
+    m_coversLoadedThisFrame = 0;
+
+    // Pick up a folder chosen in the dialog
+    {
+        std::optional<fs::path> folder;
+        {
+            std::lock_guard lock{m_pendingFolderMutex};
+            folder.swap(m_pendingFolder);
+        }
+        if (folder) {
+            AddFolder(*folder);
+        }
+    }
+
+    const float fontSize = ImGui::GetFontSize();
+    const float sidebarWidth = fontSize * 15.0f;
+
+    DrawSidebar(sidebarWidth);
+    ImGui::SameLine(0.0f, 0.0f);
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fontSize * 1.75f, fontSize * 1.4f));
+    if (ImGui::BeginChild("##library_main", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding)) {
+        ImGui::PopStyleVar();
+        if (m_folders.empty() || m_games.empty()) {
+            DrawEmptyState();
+        } else {
+            const std::vector<int> visible = VisibleGames();
+            DrawHeader((int)visible.size());
+            ImGui::Spacing();
+            if (visible.empty()) {
+                ImGui::Spacing();
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted),
+                                   "Nenhum jogo corresponde a este filtro ou busca.");
+            } else if (m_gridView) {
+                DrawGrid(visible);
+            } else {
+                DrawList(visible);
+            }
+        }
+    } else {
+        ImGui::PopStyleVar();
+    }
+    ImGui::EndChild();
+}
+
+void GameLibraryView::DrawSidebar(float width) {
+    const float fontSize = ImGui::GetFontSize();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, kColSidebarBg);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fontSize * 0.75f, fontSize * 1.25f));
+    if (ImGui::BeginChild("##library_sidebar", ImVec2(width, 0), ImGuiChildFlags_AlwaysUseWindowPadding)) {
+        auto sectionTitle = [&](const char *text) {
+            ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + fontSize * 0.6f);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%s", text);
+            ImGui::Dummy(ImVec2(0, fontSize * 0.1f));
+        };
+
+        auto item = [&](const char *label, Filter filter, int count) {
+            const bool selected = m_filter == filter;
+            const float itemHeight = fontSize * 2.1f;
+            if (ImGui::Selectable(label, selected, ImGuiSelectableFlags_None, ImVec2(0, itemHeight))) {
+                m_filter = filter;
+            }
+            // Count aligned to the right
+            const std::string countStr = std::to_string(count);
+            const ImVec2 max = ImGui::GetItemRectMax();
+            const ImVec2 min = ImGui::GetItemRectMin();
+            const ImVec2 textSize = ImGui::CalcTextSize(countStr.c_str());
+            ImGui::GetWindowDrawList()->AddText(
+                ImVec2(max.x - textSize.x - fontSize * 0.6f, min.y + (itemHeight - textSize.y) * 0.5f), kColTextMuted,
+                countStr.c_str());
+        };
+
+        int favorites = 0, recent = 0, japan = 0, usa = 0, europe = 0, other = 0;
+        for (const auto &game : m_games) {
+            favorites += IsFavorite(game);
+            recent += IsRecent(game);
+            switch (game.region) {
+            case Region::Japan: ++japan; break;
+            case Region::USA: ++usa; break;
+            case Region::Europe: ++europe; break;
+            default: ++other; break;
+            }
+        }
+
+        ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
+        sectionTitle("BIBLIOTECA");
+        item("   Todos os jogos", Filter::All, (int)m_games.size());
+        item("   Favoritos", Filter::Favorites, favorites);
+        item("   Jogados recentemente", Filter::Recent, recent);
+
+        sectionTitle("REGIÃO");
+        item("   Japão", Filter::Japan, japan);
+        item("   América do Norte", Filter::USA, usa);
+        item("   Europa", Filter::Europe, europe);
+        if (other > 0) {
+            item("   Outras", Filter::Other, other);
+        }
+        ImGui::PopStyleVar();
+
+        sectionTitle("PASTAS");
+        std::optional<size_t> removeIndex;
+        for (size_t i = 0; i < m_folders.size(); ++i) {
+            ImGui::PushID((int)i);
+            const std::string folder = ToUTF8(m_folders[i]);
+            const float removeWidth = ImGui::GetFrameHeight();
+            const float removeX = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - removeWidth;
+            const float textWidth = ImGui::GetContentRegionAvail().x - removeWidth - ImGui::GetStyle().ItemSpacing.x;
+            ImGui::AlignTextToFramePadding();
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + fontSize * 0.6f);
+            ImGui::TextUnformatted(Ellipsize(folder, textWidth - fontSize * 0.6f).c_str());
+            ImGui::SetItemTooltip("%s", folder.c_str());
+            ImGui::SameLine(removeX);
+            if (ImGui::Button(ICON_MS_CLOSE, ImVec2(removeWidth, 0))) {
+                removeIndex = i;
+            }
+            ImGui::SetItemTooltip("Remover esta pasta da biblioteca\n(os arquivos não são apagados)");
+            ImGui::PopID();
+        }
+        if (removeIndex) {
+            RemoveFolder(*removeIndex);
+        }
+
+        ImGui::Spacing();
+        if (ImGui::Button(ICON_MS_CREATE_NEW_FOLDER " Adicionar pasta", ImVec2(-FLT_MIN, 0))) {
+            OpenAddFolderDialog();
+        }
+
+        ImGui::Spacing();
+        ImGui::Spacing();
+        if (ImGui::Checkbox("Abrir ao iniciar", &m_showOnStartup)) {
+            SaveConfig();
+        }
+        ImGui::SetItemTooltip("Mostra a biblioteca quando o Visionmir abre sem um jogo carregado.");
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+}
+
+void GameLibraryView::DrawHeader(int visibleCount) {
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float fontSize = ImGui::GetFontSize();
+
+    const char *title = "Todos os jogos";
+    switch (m_filter) {
+    case Filter::All: title = "Todos os jogos"; break;
+    case Filter::Favorites: title = "Favoritos"; break;
+    case Filter::Recent: title = "Jogados recentemente"; break;
+    case Filter::Japan: title = "Japão"; break;
+    case Filter::USA: title = "América do Norte"; break;
+    case Filter::Europe: title = "Europa"; break;
+    case Filter::Other: title = "Outras regiões"; break;
+    }
+
+    const float headerStartX = ImGui::GetCursorPosX();
+    const float headerWidth = ImGui::GetContentRegionAvail().x;
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
+    ImGui::TextUnformatted(title);
+    ImGui::PopFont();
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d %s", visibleCount,
+                       visibleCount == 1 ? "jogo" : "jogos");
+
+    // Right side: search, view mode, refresh
+    const float buttonWidth = ImGui::GetFrameHeight() * 1.3f;
+    const float searchWidth = fontSize * 16.0f;
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const float rightWidth = searchWidth + buttonWidth * 3 + spacing * 3;
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX(), headerStartX + headerWidth - rightWidth));
+
+    ImGui::SetNextItemWidth(searchWidth);
+    ImGui::InputTextWithHint("##search", ICON_MS_SEARCH " Buscar na biblioteca", m_search, sizeof(m_search));
+
+    auto toggleButton = [&](const char *icon, bool active, const char *tooltip) {
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4(kColAccentBright));
+        }
+        ImGui::SameLine();
+        const bool clicked = ImGui::Button(icon, ImVec2(buttonWidth, 0));
+        if (active) {
+            ImGui::PopStyleColor(2);
+        }
+        ImGui::SetItemTooltip("%s", tooltip);
+        return clicked;
+    };
+
+    if (toggleButton(ICON_MS_GRID_VIEW, m_gridView, "Exibir em grade") && !m_gridView) {
+        m_gridView = true;
+        SaveConfig();
+    }
+    if (toggleButton(ICON_MS_LIST, !m_gridView, "Exibir em lista") && m_gridView) {
+        m_gridView = false;
+        SaveConfig();
+    }
+    if (toggleButton(ICON_MS_REFRESH, false, "Procurar jogos novamente nas pastas")) {
+        Scan();
+    }
+}
+
+void GameLibraryView::DrawEmptyState() {
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float fontSize = ImGui::GetFontSize();
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+
+    const bool noFolders = m_folders.empty();
+    const char *title = noFolders ? "Sua biblioteca está vazia" : "Nenhum jogo encontrado";
+    const char *line1 = noFolders ? "Adicione a pasta onde ficam os seus jogos de Sega Saturn."
+                                  : "As pastas da biblioteca não têm imagens de disco reconhecidas.";
+    const char *line2 = "Formatos aceitos: CUE, CHD, ISO, CCD e MDS.";
+    const char *line3 = "Para mostrar a capa, coloque uma imagem PNG ou JPG com o mesmo nome do jogo.";
+
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + avail.y * 0.28f);
+
+    auto centered = [&](const char *text, ImU32 color) {
+        const float width = ImGui::CalcTextSize(text).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (avail.x - width) * 0.5f));
+        ImGui::PushStyleColor(ImGuiCol_Text, color);
+        ImGui::TextUnformatted(text);
+        ImGui::PopStyleColor();
+    };
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
+    centered(title, kColText);
+    ImGui::PopFont();
+    ImGui::Spacing();
+    centered(line1, kColTextMuted);
+    centered(line2, kColTextMuted);
+    centered(line3, kColTextMuted);
+    ImGui::Dummy(ImVec2(0, fontSize));
+
+    const char *buttonLabel = ICON_MS_CREATE_NEW_FOLDER " Adicionar pasta de jogos";
+    const ImVec2 buttonSize(ImGui::CalcTextSize(buttonLabel).x + fontSize * 2.5f, fontSize * 2.6f);
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (avail.x - buttonSize.x) * 0.5f));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4(kColAccentBright));
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(kColWhite));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, fontSize * 0.5f);
+    if (ImGui::Button(buttonLabel, buttonSize)) {
+        OpenAddFolderDialog();
+    }
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(3);
+
+    if (!noFolders) {
+        ImGui::Dummy(ImVec2(0, fontSize * 0.5f));
+        const char *refreshLabel = ICON_MS_REFRESH " Procurar novamente";
+        const float refreshWidth = ImGui::CalcTextSize(refreshLabel).x + ImGui::GetStyle().FramePadding.x * 2;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (avail.x - refreshWidth) * 0.5f));
+        if (ImGui::Button(refreshLabel)) {
+            Scan();
+        }
+    }
+}
+
+void GameLibraryView::DrawGameContextMenu(const Game &game) {
+    if (ImGui::BeginPopupContextItem("##game_menu")) {
+        ImGui::TextDisabled("%s", game.title.c_str());
+        ImGui::Separator();
+        if (ImGui::MenuItem(ICON_MS_PLAY_ARROW " Jogar")) {
+            Launch(game);
+        }
+        if (ImGui::MenuItem(IsFavorite(game) ? ICON_MS_STAR " Remover dos favoritos" : ICON_MS_STAR " Favoritar")) {
+            ToggleFavorite(game);
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(ICON_MS_FOLDER " Abrir pasta do jogo")) {
+            const std::string url = "file:///" + ToUTF8(game.path.parent_path());
+            SDL_OpenURL(url.c_str());
+        }
+        if (ImGui::MenuItem("Copiar caminho do arquivo")) {
+            SDL_SetClipboardText(ToUTF8(game.path).c_str());
+        }
+        ImGui::EndPopup();
+    }
+}
+
+void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
+    const float fontSize = ImGui::GetFontSize();
+    const float gap = fontSize * 1.15f;
+    const float minCardWidth = fontSize * 9.5f;
+    const float rounding = fontSize * 0.5f;
+
+    if (!ImGui::BeginChild("##library_grid", ImVec2(0, 0), ImGuiChildFlags_None)) {
+        ImGui::EndChild();
+        return;
+    }
+
+    const float availWidth = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
+    const int columns = std::max(1, (int)((availWidth + gap) / (minCardWidth + gap)));
+    const float cardWidth = std::floor((availWidth - gap * (columns - 1)) / columns);
+    const float coverHeight = std::floor(cardWidth * 4.0f / 3.0f);
+    const float lineHeight = ImGui::GetTextLineHeight();
+    const float textBlockHeight = lineHeight * 2.0f + fontSize * 0.5f;
+    const float cardHeight = coverHeight + textBlockHeight;
+    const float badgeBarHeight = fontSize * 1.4f;
+
+    auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    ImDrawList *drawList = ImGui::GetWindowDrawList();
+
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gap, gap));
+    for (size_t n = 0; n < visible.size(); ++n) {
+        const int index = visible[n];
+        const Game &game = m_games[index];
+
+        if (n % columns != 0) {
+            ImGui::SameLine();
+        }
+
+        ImGui::PushID(index);
+        ImGui::InvisibleButton("##card", ImVec2(cardWidth, cardHeight));
+        const bool hovered = ImGui::IsItemHovered();
+        const bool visibleOnScreen = ImGui::IsItemVisible();
+        const ImVec2 cardMin = ImGui::GetItemRectMin();
+        const ImVec2 coverMin = cardMin;
+        const ImVec2 coverMax(cardMin.x + cardWidth, cardMin.y + coverHeight);
+
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
+            m_selected = index;
+        }
+        bool launch = hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+        if (m_selected == index && ImGui::IsWindowFocused() &&
+            (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter))) {
+            launch = true;
+        }
+        ImGui::SetItemTooltip("%s\n%s", game.title.c_str(), ToUTF8(game.path).c_str());
+        DrawGameContextMenu(game);
+
+        if (visibleOnScreen) {
+            // Cover, or a colored card with the title while there is none
+            const Cover *cover = GetCover(game);
+            if (cover != nullptr && graphics != nullptr) {
+                // Crop the image to the 3:4 card, keeping its center
+                ImVec2 uvMin(0, 0), uvMax(1, 1);
+                const float imageAspect = cover->size.x / cover->size.y;
+                const float cardAspect = cardWidth / coverHeight;
+                if (imageAspect > cardAspect) {
+                    const float visibleFrac = cardAspect / imageAspect;
+                    uvMin.x = (1.0f - visibleFrac) * 0.5f;
+                    uvMax.x = 1.0f - uvMin.x;
+                } else {
+                    const float visibleFrac = imageAspect / cardAspect;
+                    uvMin.y = (1.0f - visibleFrac) * 0.5f;
+                    uvMax.y = 1.0f - uvMin.y;
+                }
+                drawList->AddImageRounded(graphics->GetImGuiTextureID(cover->texture), coverMin, coverMax, uvMin, uvMax,
+                                          kColWhite, rounding);
+            } else {
+                drawList->AddRectFilled(coverMin, coverMax, game.tint, rounding);
+
+                // Title written on the card
+                ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+                const float pad = fontSize * 0.75f;
+                const float titleLineHeight = ImGui::GetTextLineHeight();
+                std::vector<std::string> lines = WrapTitle(game.title, cardWidth - pad * 2);
+                float y = coverMax.y - pad - titleLineHeight * lines.size();
+                for (const auto &line : lines) {
+                    drawList->AddText(ImVec2(coverMin.x + pad, y), kColWhite, line.c_str());
+                    y += titleLineHeight;
+                }
+                ImGui::PopFont();
+            }
+
+            // Top bar with the region badge and the favorite star
+            drawList->AddRectFilled(coverMin, ImVec2(coverMax.x, coverMin.y + badgeBarHeight), kColBadgeBar, rounding,
+                                    ImDrawFlags_RoundCornersTop);
+            const float textY = coverMin.y + (badgeBarHeight - lineHeight) * 0.5f;
+            if (IsFavorite(game)) {
+                drawList->AddText(ImVec2(coverMin.x + fontSize * 0.45f, textY), kColFavorite, ICON_MS_STAR);
+            } else {
+                drawList->AddText(ImVec2(coverMin.x + fontSize * 0.5f, textY), kColWhite, "SATURN");
+            }
+            if (const char *code = RegionCode(game.region); code[0] != '\0') {
+                const ImVec2 codeSize = ImGui::CalcTextSize(code);
+                const ImVec2 badgeMax(coverMax.x - fontSize * 0.4f, coverMin.y + badgeBarHeight - fontSize * 0.2f);
+                const ImVec2 badgeMin(badgeMax.x - codeSize.x - fontSize * 0.6f, coverMin.y + fontSize * 0.2f);
+                drawList->AddRectFilled(badgeMin, badgeMax, kColBadge, fontSize * 0.2f);
+                drawList->AddText(ImVec2(badgeMin.x + fontSize * 0.3f, textY), kColWhite, code);
+            }
+
+            // Hover: dark shade with a "Jogar" button
+            if (hovered) {
+                drawList->AddRectFilled(ImVec2(coverMin.x, coverMin.y + badgeBarHeight), coverMax, kColHoverShade,
+                                        rounding, ImDrawFlags_RoundCornersBottom);
+                const char *playLabel = ICON_MS_PLAY_ARROW " Jogar";
+                const ImVec2 labelSize = ImGui::CalcTextSize(playLabel);
+                const ImVec2 pillSize(labelSize.x + fontSize * 1.6f, labelSize.y + fontSize * 0.9f);
+                const ImVec2 center((coverMin.x + coverMax.x) * 0.5f, (coverMin.y + coverMax.y) * 0.5f);
+                const ImVec2 pillMin(center.x - pillSize.x * 0.5f, center.y - pillSize.y * 0.5f);
+                const ImVec2 pillMax(center.x + pillSize.x * 0.5f, center.y + pillSize.y * 0.5f);
+                const bool pillHovered = ImGui::IsMouseHoveringRect(pillMin, pillMax);
+                drawList->AddRectFilled(pillMin, pillMax, pillHovered ? kColAccentBright : kColAccent,
+                                        pillSize.y * 0.5f);
+                drawList->AddText(ImVec2(pillMin.x + fontSize * 0.8f, pillMin.y + fontSize * 0.45f), kColWhite,
+                                  playLabel);
+                if (pillHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                    launch = true;
+                }
+            }
+
+            // Border: accent when selected or hovered
+            const bool highlighted = hovered || m_selected == index;
+            drawList->AddRect(coverMin, coverMax, highlighted ? kColAccentBright : kColCardBorder, rounding, 0,
+                              highlighted ? fontSize * 0.18f : 1.0f);
+
+            // Title and details below the cover
+            const float textX = cardMin.x;
+            float textLineY = coverMax.y + fontSize * 0.45f;
+            drawList->AddText(ImVec2(textX, textLineY), kColText, Ellipsize(game.title, cardWidth).c_str());
+            textLineY += lineHeight;
+            std::string meta = game.format;
+            if (!game.details.empty()) {
+                meta += " · " + game.details;
+            }
+            drawList->AddText(ImVec2(textX, textLineY), kColTextMuted, Ellipsize(meta, cardWidth).c_str());
+        }
+
+        if (launch) {
+            Launch(game);
+        }
+        ImGui::PopID();
+    }
+    ImGui::PopStyleVar();
+
+    ImGui::EndChild();
+}
+
+void GameLibraryView::DrawList(const std::vector<int> &visible) {
+    const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable |
+                                  ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp;
+    if (!ImGui::BeginTable("##library_list", 5, flags)) {
+        return;
+    }
+    const float fontSize = ImGui::GetFontSize();
+    ImGui::TableSetupScrollFreeze(0, 1);
+    ImGui::TableSetupColumn("##fav", ImGuiTableColumnFlags_WidthFixed, fontSize * 1.5f);
+    ImGui::TableSetupColumn("Título", ImGuiTableColumnFlags_WidthStretch, 3.0f);
+    ImGui::TableSetupColumn("Região", ImGuiTableColumnFlags_WidthFixed, fontSize * 9.0f);
+    ImGui::TableSetupColumn("Formato", ImGuiTableColumnFlags_WidthFixed, fontSize * 4.5f);
+    ImGui::TableSetupColumn("Pasta", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+    ImGui::TableHeadersRow();
+
+    for (const int index : visible) {
+        const Game &game = m_games[index];
+        ImGui::PushID(index);
+        ImGui::TableNextRow(ImGuiTableRowFlags_None, fontSize * 2.0f);
+
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        if (IsFavorite(game)) {
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColFavorite), ICON_MS_STAR);
+        }
+
+        ImGui::TableNextColumn();
+        std::string label = game.title;
+        if (!game.details.empty()) {
+            label += " (" + game.details + ")";
+        }
+        const bool selected = m_selected == index;
+        if (ImGui::Selectable(label.c_str(), selected,
+                              ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick,
+                              ImVec2(0, fontSize * 2.0f - ImGui::GetStyle().CellPadding.y * 2))) {
+            m_selected = index;
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                Launch(game);
+            }
+        }
+        DrawGameContextMenu(game);
+        if (selected && ImGui::IsWindowFocused() &&
+            (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter))) {
+            Launch(game);
+        }
+
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(RegionName(game.region));
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(game.format.c_str());
+        ImGui::TableNextColumn();
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%s", game.folder.c_str());
+
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+}
+
+} // namespace app::ui

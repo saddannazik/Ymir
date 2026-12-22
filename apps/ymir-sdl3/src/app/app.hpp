@@ -21,6 +21,8 @@
 #include "services/update_checker_service.hpp"
 #include "services/window_manager_service.hpp"
 
+#include "ui/views/game_library_view.hpp"
+
 #include <chrono>
 #include <thread>
 #include <vector>
@@ -54,6 +56,11 @@ private:
     services::WindowManagerService m_windowManagerService;
     services::InputService m_inputService;
     services::PersistenceService m_persistenceService;
+
+    // Visionmir game library (home screen)
+    ui::GameLibraryView m_gameLibraryView{m_context};
+    bool m_showGameLibrary = false;
+    std::filesystem::path m_libraryLastDiscPath; // to hide the library when any game gets loaded
 
     std::thread m_emuThread;
     util::Event m_emuProcessEvent{};

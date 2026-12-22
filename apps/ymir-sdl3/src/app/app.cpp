@@ -485,6 +485,14 @@ int App::Run(const CommandLineOptions &options) {
         m_context.EnqueueEvent(events::emu::InsertCartridgeFromSettings());
     }
 
+    // Visionmir game library: load the folders and show the library if Visionmir started without a game
+    m_gameLibraryView.Load();
+    {
+        std::unique_lock lock{m_context.locks.disc};
+        m_libraryLastDiscPath = m_context.state.loadedDiscImagePath;
+        m_showGameLibrary = m_gameLibraryView.ShowOnStartup() && m_libraryLastDiscPath.empty();
+    }
+
     // Register SMPC data persistence callback
     m_context.saturn.instance->SMPC.SetPersistDataCallback(
         {&m_context, [](const ymir::smpc::PersistentSMPCData &data, void *ctx) {
@@ -2199,6 +2207,10 @@ void App::RunEmulator() {
             if (ImGui::BeginMainMenuBar()) {
                 ImGui::PopStyleVar();
                 if (ImGui::BeginMenu("File")) {
+                    // Visionmir game library
+                    ImGui::MenuItem("Game library", nullptr, &m_showGameLibrary);
+                    ImGui::Separator();
+
                     // CD drive
                     if (ImGui::MenuItem("Load disc image",
                                         input::ToShortcut(inputContext, actions::cd_drive::LoadDisc).c_str())) {
@@ -2941,6 +2953,45 @@ void App::RunEmulator() {
                                        settings.video.scanlines);
 
                 m_inputService.DrawInputs(drawList);
+            }
+
+            // Visionmir game library. It covers the area below the menu bar and stays behind every other window.
+            {
+                // Hide the library whenever a game gets loaded, from the library or from anywhere else
+                {
+                    std::unique_lock lock{m_context.locks.disc};
+                    if (m_context.state.loadedDiscImagePath != m_libraryLastDiscPath) {
+                        m_libraryLastDiscPath = m_context.state.loadedDiscImagePath;
+                        if (!m_libraryLastDiscPath.empty()) {
+                            m_showGameLibrary = false;
+                        }
+                    }
+                }
+                if (m_gameLibraryView.ConsumeLaunchRequest()) {
+                    m_showGameLibrary = false;
+                }
+
+                if (m_showGameLibrary) {
+                    ImGuiViewport *libViewport = ImGui::GetMainViewport();
+                    ImGui::SetNextWindowPos(libViewport->WorkPos);
+                    ImGui::SetNextWindowSize(libViewport->WorkSize);
+                    ImGui::SetNextWindowViewport(libViewport->ID);
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+                    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.071f, 0.125f, 1.0f));
+                    const bool libraryOpen =
+                        ImGui::Begin("##visionmir_library", nullptr,
+                                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking |
+                                         ImGuiWindowFlags_NoBringToFrontOnFocus);
+                    ImGui::PopStyleColor();
+                    ImGui::PopStyleVar(3);
+                    if (libraryOpen) {
+                        m_gameLibraryView.Display();
+                    }
+                    ImGui::End();
+                }
             }
 
             // Draw windows and modals

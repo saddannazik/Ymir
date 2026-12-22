@@ -124,6 +124,8 @@ add_executable(ymir-sdl3
 
     src/app/ui/views/backup_memory_view.cpp
     src/app/ui/views/backup_memory_view.hpp
+    src/app/ui/views/game_library_view.cpp
+    src/app/ui/views/game_library_view.hpp
 
     src/app/ui/views/debug/cdblock_cmd_trace_view.cpp
     src/app/ui/views/debug/cdblock_cmd_trace_view.hpp
