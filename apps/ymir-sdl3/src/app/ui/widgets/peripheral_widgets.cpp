@@ -51,7 +51,7 @@ bool PeripheralSelector(SharedContext &ctx, uint32 portIndex) {
                 if (isNone) {
                     ImGui::BeginDisabled();
                 }
-                if (ImGui::Button(fmt::format("Configure##{}_{}", portIndex, slotIndex).c_str())) {
+                if (ImGui::Button(fmt::format("Configurar##{}_{}", portIndex, slotIndex).c_str())) {
                     ctx.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(portIndex - 1, slotIndex));
                 }
                 if (isNone) {
