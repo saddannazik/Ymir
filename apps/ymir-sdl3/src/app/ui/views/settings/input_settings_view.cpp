@@ -28,7 +28,7 @@ void InputSettingsView::Display() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-            ImGui::SeparatorText("Port 1");
+            ImGui::SeparatorText("Porta 1");
             ImGui::PopFont();
 
             if (MakeDirty(widgets::Port1PeripheralSelector(m_context))) {
@@ -37,7 +37,7 @@ void InputSettingsView::Display() {
         }
         if (ImGui::TableNextColumn()) {
             ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-            ImGui::SeparatorText("Port 2");
+            ImGui::SeparatorText("Porta 2");
             ImGui::PopFont();
 
             if (MakeDirty(widgets::Port2PeripheralSelector(m_context))) {
@@ -62,39 +62,39 @@ void InputSettingsView::Display() {
     };
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Capture mode:");
+    ImGui::TextUnformatted("Modo de captura:");
     ImGui::SameLine();
     mouseCaptureModeRadio(
-        "System cursor", Settings::Input::Mouse::CaptureMode::SystemCursor,
-        "Binds the system mouse cursor to a single Virtua Gun controller.\n"
+        "Cursor do sistema", Settings::Input::Mouse::CaptureMode::SystemCursor,
+        "Liga o cursor do mouse a uma única Virtua Gun.\n"
         "\n"
-        "This mode gives the smoothest experience - you simply point the cursor at the display and click to shoot. "
-        "The cursor is still free to interact with the user interface.\n"
+        "É o modo mais confortável: basta apontar o cursor para a tela e clicar para atirar. "
+        "O cursor continua funcionando nos menus.\n"
         "\n"
-        "To bind a controller to the mouse, click the screen. The first available controller will be bound. You cannot "
-        "bind the mouse to more than one controller in this mode.\n"
+        "Para ligar uma pistola ao mouse, clique na tela; a primeira disponível é usada. "
+        "Neste modo o mouse só controla uma pistola.\n"
         "\n"
-        "This mode only works with Virtua Gun controllers. If a Shuttle Mouse is connected to any port, the mode "
-        "selection is ignored and mouse capture behaves as if using the Physical mouse mode.");
+        "Funciona só com a Virtua Gun. Se houver um Shuttle Mouse conectado, "
+        "esta escolha é ignorada e vale o modo Mouse físico.");
     ImGui::SameLine();
     mouseCaptureModeRadio(
-        "Physical mouse", Settings::Input::Mouse::CaptureMode::PhysicalMouse,
-        "Binds a physical mouse to a Virtua Gun controller.\n"
+        "Mouse físico", Settings::Input::Mouse::CaptureMode::PhysicalMouse,
+        "Liga um mouse físico a uma Virtua Gun.\n"
         "\n"
-        "This mode allows you to simultaneously bind multiple mice to many controllers.\n"
+        "Permite usar vários mouses ao mesmo tempo, um por controle.\n"
         "\n"
-        "To bind controllers, first you must capture the mouse cursor by clicking the display with any mouse. While in "
-        "this mode, click with the mice you wish to bind to controllers. The first available controller will be bound "
-        "to each mouse.\n"
+        "Para ligar, primeiro capture o cursor clicando na tela com qualquer mouse. "
+        "Depois clique com cada mouse que quiser usar; cada um fica com o primeiro controle disponível.\n"
+        ""
         "\n"
-        "While any mouse is captured, the system cursor will be completely disabled. You can press ESC to release all "
-        "mice and regain control of the system cursor.\n"
-        "The system cursor is reenabled if Ymir loses focus or a window is opened by other means, such as opening the "
-        "Settings window with the shortcut or triggering a debugger breakpoint.");
+        "Enquanto algum mouse estiver capturado, o cursor do sistema fica desativado. Aperte ESC para soltar todos "
+        "e recuperar o cursor.\n"
+        "O cursor também volta se o Visionmir perder o foco ou se alguma janela abrir, como as configurações pelo atalho "
+        "ou uma parada do depurador.");
 
-    MakeDirty(ImGui::Checkbox("Lock mouse cursor to window", &settings.mouse.lockToDisplay));
-    widgets::ExplanationTooltip("When this option is enabled, if using system cursor capture mode, the mouse cursor "
-                                "will be constrained to the window area.",
+    MakeDirty(ImGui::Checkbox("Prender o cursor dentro da janela", &settings.mouse.lockToDisplay));
+    widgets::ExplanationTooltip("Ligado, no modo Cursor do sistema, o cursor não sai da área da janela."
+                                "",
                                 imguiData->displayScale);
 
     // TODO: preferred device capture order
@@ -102,30 +102,30 @@ void InputSettingsView::Display() {
     // -------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Gamepads");
+    ImGui::SeparatorText("Controles (gamepads)");
     ImGui::PopFont();
 
     if (m_context.gameControllerDBCount == 0) {
-        ImGui::TextUnformatted("Game controller database not found or empty");
+        ImGui::TextUnformatted("Base de dados de controles não encontrada ou vazia");
     } else {
-        ImGui::Text("Game controller database: %d controllers", m_context.gameControllerDBCount);
+        ImGui::Text("Base de dados de controles: %d controles", m_context.gameControllerDBCount);
     }
-    ImGui::TextUnformatted("Database paths:");
+    ImGui::TextUnformatted("Arquivos da base:");
     ImGui::Indent();
-    ImGui::Text("Included with emulator: %s",
+    ImGui::Text("Incluída no emulador: %s",
                 fmt::format("{}", Profile::GetPortableProfilePath() / kGameControllerDBFile).c_str());
-    ImGui::Text("Your profile: %s",
+    ImGui::Text("No seu perfil: %s",
                 fmt::format("{}", m_context.profile.GetPath(ProfilePath::Root) / kGameControllerDBFile).c_str());
     ImGui::Unindent();
-    if (ImGui::Button("Open emulator folder##gamecontrollerdb")) {
+    if (ImGui::Button("Abrir pasta do emulador##gamecontrollerdb")) {
         SDL_OpenURL(fmt::format("file:///{}", Profile::GetPortableProfilePath()).c_str());
     }
     ImGui::SameLine();
-    if (ImGui::Button("Open profile folder##gamecontrollerdb")) {
+    if (ImGui::Button("Abrir pasta do perfil##gamecontrollerdb")) {
         SDL_OpenURL(fmt::format("file:///{}", m_context.profile.GetPath(ProfilePath::Root)).c_str());
     }
     ImGui::SameLine();
-    if (ImGui::Button("Reload database")) {
+    if (ImGui::Button("Recarregar a base")) {
         m_context.EnqueueEvent(events::gui::ReloadGameControllerDatabase());
     }
 
@@ -135,9 +135,9 @@ void InputSettingsView::Display() {
 
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            ImGui::TextUnformatted("Left stick deadzone");
-            widgets::ExplanationTooltip("Adjusts the deadzone for the left stick.\n"
-                                        "The active range is mapped linearly from 0 to 1.",
+            ImGui::TextUnformatted("Zona morta do analógico esquerdo");
+            widgets::ExplanationTooltip("Ajusta a zona morta do analógico esquerdo.\n"
+                                        "Fora dela, o movimento vai de 0 a 1 de forma linear.",
                                         imguiData->displayScale);
         }
         if (ImGui::TableNextColumn()) {
@@ -151,9 +151,9 @@ void InputSettingsView::Display() {
 
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            ImGui::TextUnformatted("Right stick deadzone");
-            widgets::ExplanationTooltip("Adjusts the deadzone for the right stick.\n"
-                                        "The active range is mapped linearly from 0 to 1.",
+            ImGui::TextUnformatted("Zona morta do analógico direito");
+            widgets::ExplanationTooltip("Ajusta a zona morta do analógico direito.\n"
+                                        "Fora dela, o movimento vai de 0 a 1 de forma linear.",
                                         imguiData->displayScale);
         }
         if (ImGui::TableNextColumn()) {
@@ -167,8 +167,8 @@ void InputSettingsView::Display() {
 
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            ImGui::TextUnformatted("Analog to digital sensitivity");
-            widgets::ExplanationTooltip("Affects how far analog inputs must be pushed to trigger buttons.",
+            ImGui::TextUnformatted("Sensibilidade do analógico como botão");
+            widgets::ExplanationTooltip("Define o quanto é preciso empurrar o analógico para valer como um botão.",
                                         imguiData->displayScale);
         }
         if (ImGui::TableNextColumn()) {
@@ -373,12 +373,12 @@ void InputSettingsView::Display() {
         };
 
         ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.medium);
-        ImGui::Text("Gamepad %u", id + 1);
+        ImGui::Text("Controle %u", id + 1);
         ImGui::PopFont();
         ImGui::PushID(id);
-        drawStick("Left Stick", lsx, lsy, settings.gamepad.lsDeadzone, settings.gamepad.analogToDigitalSensitivity);
+        drawStick("Analógico esquerdo", lsx, lsy, settings.gamepad.lsDeadzone, settings.gamepad.analogToDigitalSensitivity);
         ImGui::SameLine();
-        drawStick("Right Stick", rsx, rsy, settings.gamepad.rsDeadzone, settings.gamepad.analogToDigitalSensitivity);
+        drawStick("Analógico direito", rsx, rsy, settings.gamepad.rsDeadzone, settings.gamepad.analogToDigitalSensitivity);
         ImGui::SameLine();
         drawTrigger("LT", lt, settings.gamepad.analogToDigitalSensitivity);
         ImGui::SameLine();

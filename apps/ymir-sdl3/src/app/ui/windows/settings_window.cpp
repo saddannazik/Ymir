@@ -1,6 +1,9 @@
 #include "settings_window.hpp"
 
 #include <app/imgui_data.hpp>
+#include <app/ui/fonts/IconsMaterialSymbols.h>
+
+#include <array>
 
 using namespace ymir;
 
@@ -20,7 +23,8 @@ SettingsWindow::SettingsWindow(SharedContext &context)
     , m_cdblockSettingsView(context)
     , m_tweaksSettingsView(context) {
 
-    m_windowConfig.name = "Settings";
+    // The part after ### keeps the window ID, so the saved position and size still apply
+    m_windowConfig.name = "Configurações###Settings";
 }
 
 void SettingsWindow::OpenTab(SettingsTab tab) {
@@ -35,72 +39,89 @@ void SettingsWindow::PrepareWindow() {
                             ImVec2(0.5f, 0.5f));
 
     const YmirImGuiData *imguiData = GetYmirImGuiData();
-    const ImVec2 minSize(500 * imguiData->displayScale, 300 * imguiData->displayScale);
-    const ImVec2 maxSize(1000 * imguiData->displayScale, 900 * imguiData->displayScale);
+    const ImVec2 minSize(640 * imguiData->displayScale, 360 * imguiData->displayScale);
+    const ImVec2 maxSize(1200 * imguiData->displayScale, 900 * imguiData->displayScale);
     ImGui::SetNextWindowSizeConstraints(minSize, maxSize);
 }
 
 void SettingsWindow::DrawContents() {
-    auto tabFlag = [&](SettingsTab tab) {
-        if (m_selectedTab == tab) {
-            return ImGuiTabItemFlags_SetSelected;
-        } else {
-            return ImGuiTabItemFlags_None;
-        }
+    // Visionmir: categories in a side menu, in the style of Eden, instead of a row of tabs
+    struct Category {
+        SettingsTab tab;
+        const char *icon;
+        const char *label;
     };
+    static constexpr std::array<Category, 11> kCategories{{
+        {SettingsTab::General, ICON_MS_TUNE, "Geral"},
+        {SettingsTab::GUI, ICON_MS_PALETTE, "Interface"},
+        {SettingsTab::Video, ICON_MS_TV, "Vídeo"},
+        {SettingsTab::Audio, ICON_MS_VOLUME_UP, "Áudio"},
+        {SettingsTab::Input, ICON_MS_SPORTS_ESPORTS, "Controles"},
+        {SettingsTab::Hotkeys, ICON_MS_KEYBOARD, "Atalhos"},
+        {SettingsTab::System, ICON_MS_MEMORY, "Sistema"},
+        {SettingsTab::IPL, ICON_MS_DEVELOPER_BOARD, "BIOS (IPL)"},
+        {SettingsTab::Cartridge, ICON_MS_SD_CARD, "Cartucho"},
+        {SettingsTab::CDBlock, ICON_MS_ALBUM, "Bloco de CD"},
+        {SettingsTab::Tweaks, ICON_MS_BUILD, "Ajustes"},
+    }};
 
-    m_windowConfig.allowClosingWithGamepad = true;
-    if (ImGui::BeginTabBar("settings_tabs")) {
-        if (ImGui::BeginTabItem("General", nullptr, tabFlag(SettingsTab::General))) {
-            m_generalSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("GUI", nullptr, tabFlag(SettingsTab::GUI))) {
-            m_guiSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Hotkeys", nullptr, tabFlag(SettingsTab::Hotkeys))) {
-            m_hotkeysSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("System", nullptr, tabFlag(SettingsTab::System))) {
-            m_systemSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("IPL (BIOS)", nullptr, tabFlag(SettingsTab::IPL))) {
-            m_iplSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Input", nullptr, tabFlag(SettingsTab::Input))) {
-            // m_windowConfig.allowClosingWithGamepad = false;
-            m_inputSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Video", nullptr, tabFlag(SettingsTab::Video))) {
-            m_videoSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Audio", nullptr, tabFlag(SettingsTab::Audio))) {
-            m_audioSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Cartridge", nullptr, tabFlag(SettingsTab::Cartridge))) {
-            m_cartSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("CD Block", nullptr, tabFlag(SettingsTab::CDBlock))) {
-            m_cdblockSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Tweaks", nullptr, tabFlag(SettingsTab::Tweaks))) {
-            m_tweaksSettingsView.Display();
-            ImGui::EndTabItem();
-        }
-
-        ImGui::EndTabBar();
+    // A tab requested through OpenTab() becomes the current one
+    if (m_selectedTab != SettingsTab::None) {
+        m_currentTab = m_selectedTab;
+        m_selectedTab = SettingsTab::None;
     }
 
-    m_selectedTab = SettingsTab::None;
+    m_windowConfig.allowClosingWithGamepad = true;
+
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float fontSize = ImGui::GetFontSize();
+    const float sidebarWidth = fontSize * 11.5f;
+
+    // Side menu
+    if (ImGui::BeginChild("##settings_categories", ImVec2(sidebarWidth, 0), ImGuiChildFlags_Borders)) {
+        ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
+        for (const Category &category : kCategories) {
+            const std::string label = std::string{category.icon} + "  " + category.label;
+            if (ImGui::Selectable(label.c_str(), m_currentTab == category.tab, ImGuiSelectableFlags_None,
+                                  ImVec2(0, fontSize * 2.0f))) {
+                m_currentTab = category.tab;
+            }
+        }
+        ImGui::PopStyleVar();
+    }
+    ImGui::EndChild();
+
+    ImGui::SameLine();
+
+    // Contents of the selected category
+    if (ImGui::BeginChild("##settings_contents", ImVec2(0, 0), ImGuiChildFlags_None)) {
+        for (const Category &category : kCategories) {
+            if (category.tab == m_currentTab) {
+                ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
+                ImGui::TextUnformatted(category.label);
+                ImGui::PopFont();
+                ImGui::Separator();
+                ImGui::Spacing();
+                break;
+            }
+        }
+
+        switch (m_currentTab) {
+        case SettingsTab::General: m_generalSettingsView.Display(); break;
+        case SettingsTab::GUI: m_guiSettingsView.Display(); break;
+        case SettingsTab::Hotkeys: m_hotkeysSettingsView.Display(); break;
+        case SettingsTab::System: m_systemSettingsView.Display(); break;
+        case SettingsTab::IPL: m_iplSettingsView.Display(); break;
+        case SettingsTab::Input: m_inputSettingsView.Display(); break;
+        case SettingsTab::Video: m_videoSettingsView.Display(); break;
+        case SettingsTab::Audio: m_audioSettingsView.Display(); break;
+        case SettingsTab::Cartridge: m_cartSettingsView.Display(); break;
+        case SettingsTab::CDBlock: m_cdblockSettingsView.Display(); break;
+        case SettingsTab::Tweaks: m_tweaksSettingsView.Display(); break;
+        default: break;
+        }
+    }
+    ImGui::EndChild();
 }
 
 } // namespace app::ui

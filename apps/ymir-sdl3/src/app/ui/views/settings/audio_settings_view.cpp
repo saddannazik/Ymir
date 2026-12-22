@@ -27,7 +27,7 @@ void AudioSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("General");
+    ImGui::SeparatorText("Geral");
     ImGui::PopFont();
 
     static constexpr float kMinVolume = 0.0f;
@@ -38,14 +38,14 @@ void AudioSettingsView::Display() {
         settings.volume = volumePct * 0.01f;
     }
     bool mute = settings.mute;
-    if (MakeDirty(ImGui::Checkbox("Mute", &mute))) {
+    if (MakeDirty(ImGui::Checkbox("Sem som", &mute))) {
         settings.mute = mute;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Quality");
+    ImGui::SeparatorText("Qualidade");
     ImGui::PopFont();
 
     widgets::settings::audio::InterpolationMode(m_context);
@@ -65,18 +65,18 @@ void AudioSettingsView::Display() {
         supportsVirtual = true;
     }
 
-    ImGui::Text("Using %s MIDI API.", RtMidi::getApiDisplayName(api).c_str());
+    ImGui::Text("Usando a API MIDI %s.", RtMidi::getApiDisplayName(api).c_str());
 
     // INPUT PORTS
 
     auto midiInput = midiService.GetInput();
     const std::string inputPortName = midiService.GetMidiInputPortName();
-    const std::string inputLabel = fmt::format("Input port {}", midiInput->isPortOpen() ? "(open)" : "");
+    const std::string inputLabel = fmt::format("Porta de entrada {}", midiInput->isPortOpen() ? "(aberta)" : "");
 
     auto inputPort = settings.midiInputPort.Get();
 
     if (ImGui::BeginCombo(inputLabel.c_str(), inputPortName.c_str())) {
-        if (MakeDirty(ImGui::Selectable("None", inputPort.type == MidiPortType::None))) {
+        if (MakeDirty(ImGui::Selectable("Nenhuma", inputPort.type == MidiPortType::None))) {
             settings.midiInputPort = Settings::Audio::MidiPort{.id = {}, .type = MidiPortType::None};
         }
 
@@ -105,12 +105,12 @@ void AudioSettingsView::Display() {
 
     auto midiOutput = midiService.GetOutput();
     const std::string outputPortName = midiService.GetMidiOutputPortName();
-    const std::string outputLabel = fmt::format("Output port {}", midiOutput->isPortOpen() ? "(open)" : "");
+    const std::string outputLabel = fmt::format("Porta de saída {}", midiOutput->isPortOpen() ? "(aberta)" : "");
 
     auto outputPort = settings.midiOutputPort.Get();
 
     if (ImGui::BeginCombo(outputLabel.c_str(), outputPortName.c_str())) {
-        if (MakeDirty(ImGui::Selectable("None", outputPort.type == MidiPortType::None))) {
+        if (MakeDirty(ImGui::Selectable("Nenhuma", outputPort.type == MidiPortType::None))) {
             settings.midiOutputPort = Settings::Audio::MidiPort{.id = {}, .type = MidiPortType::None};
         }
 
@@ -138,7 +138,7 @@ void AudioSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Accuracy");
+    ImGui::SeparatorText("Precisão");
     ImGui::PopFont();
 
     widgets::settings::audio::StepGranularity(m_context);
@@ -146,7 +146,7 @@ void AudioSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Performance");
+    ImGui::SeparatorText("Desempenho");
     ImGui::PopFont();
 
     widgets::settings::audio::ThreadedSCSP(m_context);

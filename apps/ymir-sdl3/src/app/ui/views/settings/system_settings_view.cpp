@@ -44,7 +44,7 @@ void SystemSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Region");
+    ImGui::SeparatorText("Região");
     ImGui::PopFont();
 
     if (ImGui::BeginTable("sys_region", 2, ImGuiTableFlags_SizingFixedFit)) {
@@ -54,7 +54,7 @@ void SystemSettingsView::Display() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted("Video standard");
+            ImGui::TextUnformatted("Padrão de vídeo");
         }
         if (ImGui::TableNextColumn()) {
             MakeDirty(ui::widgets::VideoStandardSelector(m_context));
@@ -63,8 +63,8 @@ void SystemSettingsView::Display() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted("Region");
-            widgets::ExplanationTooltip("Changing this option will cause a hard reset");
+            ImGui::TextUnformatted("Região");
+            widgets::ExplanationTooltip("Mudar esta opção causa um reset completo");
         }
         if (ImGui::TableNextColumn()) {
             ui::widgets::RegionSelector(m_context);
@@ -74,17 +74,17 @@ void SystemSettingsView::Display() {
     }
 
     bool autodetectRegion = settings.autodetectRegion.Get();
-    if (MakeDirty(ImGui::Checkbox("Autodetect region from loaded discs", &autodetectRegion))) {
+    if (MakeDirty(ImGui::Checkbox("Detectar a região pelo disco carregado", &autodetectRegion))) {
         settings.autodetectRegion = autodetectRegion;
     }
     widgets::ExplanationTooltip(
-        "Whenever a game disc is loaded, the emulator will automatically switch the system region to match one of the "
-        "game's supported regions. The list below allows you to choose the preferred region order. If none of the "
-        "preferred regions is supported by the game, the emulator will pick the first region listed on the disc.");
+        "Ao carregar um jogo, o emulador troca a região do sistema para uma das regiões aceitas pelo jogo. "
+        "Na lista abaixo você escolhe a ordem de preferência. Se o jogo não aceitar nenhuma delas, "
+        "o emulador usa a primeira região indicada no disco.");
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Preferred region order:");
-    widgets::ExplanationTooltip("Drag items to reorder");
+    ImGui::TextUnformatted("Ordem de preferência das regiões:");
+    widgets::ExplanationTooltip("Arraste os itens para reordenar");
 
     std::vector<core::config::sys::Region> prefRgnOrder{};
     {
@@ -146,16 +146,16 @@ void SystemSettingsView::Display() {
     auto &rtc = smpc.GetRTC();
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Real-Time Clock");
+    ImGui::SeparatorText("Relógio (RTC)");
     ImGui::PopFont();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Mode:");
-    widgets::ExplanationTooltip("- Host: Syncs the emulated RTC to your system's clock.\n"
-                                "- Virtual: Runs a virtual RTC synced to emulation speed.\n\n"
-                                "For deterministic behavior, use a virtual RTC synced to a fixed time point on reset.");
+    ImGui::TextUnformatted("Modo:");
+    widgets::ExplanationTooltip("- PC: usa o relógio do seu computador.\n"
+                                "- Virtual: um relógio próprio que acompanha a velocidade da emulação.\n\n"
+                                "Para um comportamento sempre igual, use o relógio virtual com um horário fixo no reset.");
     ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton("Host##rtc", settings.rtc.mode == core::config::rtc::Mode::Host))) {
+    if (MakeDirty(ImGui::RadioButton("PC##rtc", settings.rtc.mode == core::config::rtc::Mode::Host))) {
         settings.rtc.mode = core::config::rtc::Mode::Host;
     }
     ImGui::SameLine();
@@ -164,7 +164,7 @@ void SystemSettingsView::Display() {
     }
 
     ImGui::AlignTextToFramePadding();
-    ImGui::Text("Current date/time:");
+    ImGui::Text("Data e hora atuais:");
     ImGui::SameLine();
     auto dateTime = rtc.GetDateTime();
     if (widgets::DateTimeSelector("rtc_curr", dateTime)) {
@@ -174,30 +174,30 @@ void SystemSettingsView::Display() {
 
     if (settings.rtc.mode == core::config::rtc::Mode::Host) {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Host time offset:");
+        ImGui::TextUnformatted("Diferença em relação ao PC:");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(150.0f * imguiData->displayScale);
         if (ImGui::DragScalar("##rtc_host_offset", ImGuiDataType_S64, &rtc.HostTimeOffset())) {
             smpc.PersistData();
         }
         ImGui::SameLine();
-        ImGui::TextUnformatted("seconds");
+        ImGui::TextUnformatted("segundos");
         ImGui::SameLine();
-        if (ImGui::Button("Reset")) {
+        if (ImGui::Button("Zerar")) {
             rtc.HostTimeOffset() = 0;
             smpc.PersistData();
         }
     } else if (settings.rtc.mode == core::config::rtc::Mode::Virtual) {
         // TODO: request emulator to update date/time so that it is updated in real time
         widgets::ExplanationTooltip(
-            "This may occasionally stop updating because the virtual RTC is only updated when the game reads from it.");
+            "Às vezes isto para de atualizar, porque o relógio virtual só anda quando o jogo o consulta.");
 
-        if (ImGui::Button("Set to host time##curr_time")) {
+        if (ImGui::Button("Usar a hora do PC##curr_time")) {
             rtc.SetDateTime(util::datetime::host());
             smpc.PersistData();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Set to starting point##curr_time")) {
+        if (ImGui::Button("Usar o ponto inicial##curr_time")) {
             rtc.SetDateTime(util::datetime::from_timestamp(settings.rtc.virtHardResetTimestamp));
             smpc.PersistData();
         }
@@ -213,18 +213,18 @@ void SystemSettingsView::Display() {
         };
 
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Hard reset behavior:");
-        widgets::ExplanationTooltip("Specifies how the virtual RTC behaves on a hard reset.");
+        ImGui::TextUnformatted("No reset completo:");
+        widgets::ExplanationTooltip("Define o que o relógio virtual faz num reset completo.");
 
-        hardResetOption("Preserve current time", HardResetStrategy::Preserve,
-                        "The virtual RTC will continue counting from the time point prior to the reset.\n"
-                        "The date/time persists between executions of the emulator.");
+        hardResetOption("Manter a hora atual", HardResetStrategy::Preserve,
+                        "O relógio continua contando de onde estava antes do reset.\n"
+                        "A data e a hora ficam salvas entre uma execução e outra.");
 
-        hardResetOption("Sync to host time", HardResetStrategy::SyncToHost,
-                        "The virtual RTC will reset to the current host RTC time.");
+        hardResetOption("Sincronizar com o PC", HardResetStrategy::SyncToHost,
+                        "O relógio volta para a hora atual do computador.");
 
-        hardResetOption("Reset to starting point", HardResetStrategy::ResetToFixedTime,
-                        "The virtual RTC will reset to the specified starting point.");
+        hardResetOption("Voltar ao ponto inicial", HardResetStrategy::ResetToFixedTime,
+                        "O relógio volta para o ponto inicial definido.");
 
         ImGui::Indent();
         {
@@ -232,7 +232,7 @@ void SystemSettingsView::Display() {
             if (MakeDirty(widgets::DateTimeSelector("virt_base_time", dateTime))) {
                 settings.rtc.virtHardResetTimestamp = util::datetime::to_timestamp(dateTime);
             }
-            if (MakeDirty(ImGui::Button("Set to host time##virt_base_time"))) {
+            if (MakeDirty(ImGui::Button("Usar a hora do PC##virt_base_time"))) {
                 settings.rtc.virtHardResetTimestamp = util::datetime::to_timestamp(util::datetime::host());
             }
         }
@@ -242,15 +242,15 @@ void SystemSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Internal backup memory");
+    ImGui::SeparatorText("Memória interna de backup");
     ImGui::PopFont();
 
     if (MakeDirty(
-            ImGui::Checkbox("Create internal backup memory images per game", &settings.internalBackupRAMPerGame))) {
+            ImGui::Checkbox("Criar uma memória de backup para cada jogo", &settings.internalBackupRAMPerGame))) {
         m_context.EnqueueEvent(events::emu::LoadInternalBackupMemory());
     }
     widgets::ExplanationTooltip(
-        fmt::format("When enabled, separate internal backup memory images will be created for each game under {}",
+        fmt::format("Ligado, cada jogo ganha a sua própria memória interna de backup, guardada em {}",
                     m_context.profile.GetPath(ProfilePath::BackupMemory) / "games")
             .c_str());
 
@@ -258,7 +258,7 @@ void SystemSettingsView::Display() {
         ImGui::BeginDisabled();
     }
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Image path");
+    ImGui::TextUnformatted("Arquivo");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + itemSpacingWidth));
     std::string imagePath = fmt::format("{}", settings.internalBackupRAMImagePath);
@@ -269,11 +269,11 @@ void SystemSettingsView::Display() {
     ImGui::SameLine();
     if (ImGui::Button("...##bup_image_path")) {
         m_context.EnqueueEvent(events::gui::OpenFile({
-            .dialogTitle = "Load backup memory image",
+            .dialogTitle = "Carregar imagem de memória de backup",
             .defaultPath = settings.internalBackupRAMImagePath.empty()
                                ? m_context.profile.GetPath(ProfilePath::PersistentState) / "bup-int.bin"
                                : settings.internalBackupRAMImagePath,
-            .filters = {{"Backup memory image files (*.bin, *.sav)", "bin;sav"}, {"All files (*.*)", "*"}},
+            .filters = {{"Imagens de memória de backup (*.bin, *.sav)", "bin;sav"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,
             .callback = util::WrapSingleSelectionCallback<&SystemSettingsView::ProcessLoadBackupImage,
                                                           &util::NoopCancelFileDialogCallback,
@@ -288,7 +288,7 @@ void SystemSettingsView::Display() {
     if (!dirty) {
         ImGui::BeginDisabled();
     }
-    if (ImGui::Button("Load")) {
+    if (ImGui::Button("Carregar")) {
         m_context.EnqueueEvent(events::emu::LoadInternalBackupMemory());
         m_bupSettingsDirty = false;
     }
@@ -296,16 +296,16 @@ void SystemSettingsView::Display() {
         ImGui::EndDisabled();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Open backup memory manager")) {
+    if (ImGui::Button("Abrir o gerenciador da memória de backup")) {
         m_context.EnqueueEvent(events::gui::OpenBackupMemoryManager());
     }
 
     if (settings.internalBackupRAMPerGame) {
         const std::filesystem::path intBupPath = m_context.GetInternalBackupRAMPath();
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-        ImGui::Text("Currently using internal backup memory image from %s", fmt::format("{}", intBupPath).c_str());
+        ImGui::Text("Usando a memória interna de backup de %s", fmt::format("{}", intBupPath).c_str());
         ImGui::PopTextWrapPos();
-        if (ImGui::Button("Open containing directory##int_bup")) {
+        if (ImGui::Button("Abrir a pasta##int_bup")) {
             SDL_OpenURL(fmt::format("file:///{}", intBupPath.parent_path()).c_str());
         }
     }
@@ -336,25 +336,25 @@ void SystemSettingsView::LoadBackupImage(std::filesystem::path file) {
                 MakeDirty();
             } else {
                 m_context.EnqueueEvent(
-                    events::gui::ShowError(fmt::format("Could not load backup memory image: Invalid image size")));
+                    events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: tamanho inválido")));
             }
             break;
         case bup::BackupMemoryImageLoadResult::FilesystemError:
             if (error) {
                 m_context.EnqueueEvent(
-                    events::gui::ShowError(fmt::format("Could not load backup memory image: {}", error.message())));
+                    events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: {}", error.message())));
             } else {
                 m_context.EnqueueEvent(events::gui::ShowError(
-                    fmt::format("Could not load backup memory image: Unspecified file system error")));
+                    fmt::format("Não foi possível carregar a memória de backup: erro de arquivo")));
             }
             break;
         case bup::BackupMemoryImageLoadResult::InvalidSize:
             m_context.EnqueueEvent(
-                events::gui::ShowError(fmt::format("Could not load backup memory image: Invalid image size")));
+                events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: tamanho inválido")));
             break;
         default:
             m_context.EnqueueEvent(
-                events::gui::ShowError(fmt::format("Could not load backup memory image: Unexpected error")));
+                events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: erro inesperado")));
             break;
         }
     } else {
@@ -367,7 +367,7 @@ void SystemSettingsView::LoadBackupImage(std::filesystem::path file) {
 }
 
 void SystemSettingsView::ShowLoadBackupImageError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Could not load backup memory image: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: {}", message)));
 }
 
 } // namespace app::ui

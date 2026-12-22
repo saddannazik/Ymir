@@ -30,6 +30,7 @@ protected:
 
 private:
     SettingsTab m_selectedTab = SettingsTab::None;
+    SettingsTab m_currentTab = SettingsTab::General; // tab shown in the side menu
 
     GeneralSettingsView m_generalSettingsView;
     GUISettingsView m_guiSettingsView;

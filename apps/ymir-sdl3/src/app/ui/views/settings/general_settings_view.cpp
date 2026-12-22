@@ -29,51 +29,51 @@ void GeneralSettingsView::Display() {
     const float paddingWidth = ImGui::GetStyle().FramePadding.x;
     const float itemSpacingWidth = ImGui::GetStyle().ItemSpacing.x;
     const float fileSelectorButtonWidth = ImGui::CalcTextSize("...").x + paddingWidth * 2;
-    const float clearButtonWidth = ImGui::CalcTextSize("Clear").x + paddingWidth * 2;
-    const float openButtonWidth = ImGui::CalcTextSize("Open").x + paddingWidth * 2;
+    const float clearButtonWidth = ImGui::CalcTextSize("Limpar").x + paddingWidth * 2;
+    const float openButtonWidth = ImGui::CalcTextSize("Abrir").x + paddingWidth * 2;
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Performance");
+    ImGui::SeparatorText("Desempenho");
     ImGui::PopFont();
 
-    if (MakeDirty(ImGui::Checkbox("Boost process priority", &settings.boostProcessPriority))) {
+    if (MakeDirty(ImGui::Checkbox("Aumentar a prioridade do programa", &settings.boostProcessPriority))) {
         m_context.EnqueueEvent(events::gui::SetProcessPriority(settings.boostProcessPriority));
     }
-    widgets::ExplanationTooltip("Increases the process's priority level, which may help reduce stuttering.");
+    widgets::ExplanationTooltip("Aumenta a prioridade do programa no Windows, o que pode reduzir travadinhas.");
 
-    if (MakeDirty(ImGui::Checkbox("Boost emulator thread priority", &settings.boostEmuThreadPriority))) {
+    if (MakeDirty(ImGui::Checkbox("Aumentar a prioridade da emulação", &settings.boostEmuThreadPriority))) {
         m_context.EnqueueEvent(events::emu::SetThreadPriority(settings.boostEmuThreadPriority));
     }
-    widgets::ExplanationTooltip("Increases the emulator thread's priority, which may help reduce jitter.");
+    widgets::ExplanationTooltip("Aumenta a prioridade da parte que roda a emulação, o que pode reduzir oscilações.");
 
-    MakeDirty(ImGui::Checkbox("Preload disc images to RAM", &settings.preloadDiscImagesToRAM));
+    MakeDirty(ImGui::Checkbox("Carregar o disco inteiro na memória", &settings.preloadDiscImagesToRAM));
     widgets::ExplanationTooltip(
-        "Preloads the entire disc image to memory.\n"
-        "May help reduce stuttering if you're loading images from a slow disk or from the network.");
+        "Copia a imagem de disco inteira para a memória RAM.\n"
+        "Pode reduzir travadinhas se os jogos estiverem num disco lento ou na rede.");
 
-    MakeDirty(ImGui::Checkbox("Remember last loaded disc image", &settings.rememberLastLoadedDisc));
+    MakeDirty(ImGui::Checkbox("Lembrar o último disco carregado", &settings.rememberLastLoadedDisc));
     widgets::ExplanationTooltip(
-        "When enabled, Ymir will automatically load the most recently loaded game disc on startup.");
+        "Ligado, o Visionmir carrega sozinho o último jogo ao abrir, sem mostrar a biblioteca.");
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Behavior");
+    ImGui::SeparatorText("Comportamento");
     ImGui::PopFont();
 
-    ImGui::TextUnformatted("Emulation speed");
+    ImGui::TextUnformatted("Velocidade da emulação");
     widgets::ExplanationTooltip(
-        "You can adjust and switch between the primary and alternate speeds at any time.\n"
-        "The primary speed is meant to be the default speed for normal usage while the alternate speed is used "
-        "as a slow motion or speed-limited fast-forward option, but feel free to use them as you wish.\n"
-        "The primary and alternate speeds reset/default to 100% and 50% respectively.");
+        "Você pode ajustar e alternar entre a velocidade principal e a alternativa a qualquer momento.\n"
+        "A principal é a velocidade normal de jogo; a alternativa serve como câmera lenta ou avanço rápido limitado, mas use como preferir.\n"
+        ""
+        "Os valores padrão são 100% e 50%.");
 
     if (ImGui::BeginTable("emu_speed", 3, ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            if (MakeDirty(ImGui::RadioButton("Primary##emu_speed", !settings.useAltSpeed))) {
+            if (MakeDirty(ImGui::RadioButton("Principal##emu_speed", !settings.useAltSpeed))) {
                 settings.useAltSpeed = false;
             }
         }
@@ -88,14 +88,14 @@ void GeneralSettingsView::Display() {
             }
         }
         if (ImGui::TableNextColumn()) {
-            if (MakeDirty(ImGui::Button("Reset##main_emu_speed"))) {
+            if (MakeDirty(ImGui::Button("Restaurar##main_emu_speed"))) {
                 settings.mainSpeedFactor = 1.0;
             }
         }
 
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            if (MakeDirty(ImGui::RadioButton("Alternate##emu_speed", settings.useAltSpeed))) {
+            if (MakeDirty(ImGui::RadioButton("Alternativa##emu_speed", settings.useAltSpeed))) {
                 settings.useAltSpeed = true;
             }
         }
@@ -110,7 +110,7 @@ void GeneralSettingsView::Display() {
             }
         }
         if (ImGui::TableNextColumn()) {
-            if (MakeDirty(ImGui::Button("Reset##alt_emu_speed"))) {
+            if (MakeDirty(ImGui::Button("Restaurar##alt_emu_speed"))) {
                 settings.altSpeedFactor = 0.5;
             }
         }
@@ -118,35 +118,35 @@ void GeneralSettingsView::Display() {
         ImGui::EndTable();
     }
 
-    MakeDirty(ImGui::Checkbox("Pause when unfocused", &settings.pauseWhenUnfocused));
+    MakeDirty(ImGui::Checkbox("Pausar quando a janela perder o foco", &settings.pauseWhenUnfocused));
     widgets::ExplanationTooltip(
-        "The emulator will pause when the window loses focus and resume when it regains focus.\n"
-        "Does not affect the behavior of manual pauses - they persist through focus changes.");
+        "O jogo pausa quando você clica fora da janela e continua quando volta para ela.\n"
+        "Pausas feitas por você continuam pausadas.");
 
-    MakeDirty(ImGui::Checkbox("Unpause after loading discs", &settings.unpauseOnDiscLoad));
-    widgets::ExplanationTooltip("The emulator will unpause when a game disc is loaded.");
+    MakeDirty(ImGui::Checkbox("Despausar ao carregar um disco", &settings.unpauseOnDiscLoad));
+    widgets::ExplanationTooltip("O jogo começa a rodar assim que um disco é carregado.");
 
-    MakeDirty(ImGui::Checkbox("Start paused upon launch", &settings.startPaused));
-    widgets::ExplanationTooltip("Ymir will launch with emulation paused when starting up.");
+    MakeDirty(ImGui::Checkbox("Abrir com a emulação pausada", &settings.startPaused));
+    widgets::ExplanationTooltip("O Visionmir abre com a emulação pausada.");
 
-    MakeDirty(ImGui::Checkbox("Enable Discord Rich Presence", &settings.enableDiscordPresence));
-    widgets::ExplanationTooltip("Displays the current game on your Discord profile while Ymir is running.");
+    MakeDirty(ImGui::Checkbox("Mostrar o jogo no Discord", &settings.enableDiscordPresence));
+    widgets::ExplanationTooltip("Mostra o jogo atual no seu perfil do Discord enquanto o Visionmir estiver aberto.");
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Updates");
+    ImGui::SeparatorText("Atualizações do Ymir");
     ImGui::PopFont();
 
 #if Ymir_ENABLE_UPDATE_CHECKS
-    MakeDirty(ImGui::Checkbox("Check for updates on startup", &settings.checkForUpdates));
+    MakeDirty(ImGui::Checkbox("Procurar atualizações ao abrir", &settings.checkForUpdates));
 #endif
-    MakeDirty(ImGui::Checkbox("Update to rolling builds", &settings.includeRollingBuilds));
-    widgets::ExplanationTooltip("When enabled, Ymir will also notify you when new rolling builds are available.");
-    if (ImGui::Button("Check now")) {
+    MakeDirty(ImGui::Checkbox("Incluir versões de desenvolvimento", &settings.includeRollingBuilds));
+    widgets::ExplanationTooltip("Ligado, também avisa quando houver novas versões de desenvolvimento do Ymir.");
+    if (ImGui::Button("Procurar agora")) {
         m_context.EnqueueEvent(events::gui::CheckForUpdates());
     }
-    ImGui::TextUnformatted("Latest versions:");
+    ImGui::TextUnformatted("Versões mais recentes:");
     if (ImGui::BeginTable("updates", 3, ImGuiTableFlags_SizingFixedFit)) {
         std::unique_lock lock{m_context.locks.updates};
         auto version = [&](const char *name, const std::optional<UpdateInfo> &ver) {
@@ -159,13 +159,13 @@ void GeneralSettingsView::Display() {
             ImGui::TableNextColumn();
             if (ver) {
                 if (m_context.updates.inProgress) {
-                    ImGui::TextUnformatted("Checking...");
+                    ImGui::TextUnformatted("Procurando...");
                 } else {
                     ImGui::Text("%s", ver->version.to_string().c_str());
                 }
                 ImGui::TableNextColumn();
                 if (!ver->releaseNotesURL.empty()) {
-                    if (ImGui::SmallButton("Release notes")) {
+                    if (ImGui::SmallButton("Notas da versão")) {
                         SDL_OpenURL(ver->releaseNotesURL.c_str());
                     }
                 }
@@ -173,46 +173,46 @@ void GeneralSettingsView::Display() {
                     if (!ver->releaseNotesURL.empty()) {
                         ImGui::SameLine();
                     }
-                    if (ImGui::SmallButton("Download")) {
+                    if (ImGui::SmallButton("Baixar")) {
                         SDL_OpenURL(ver->downloadURL.c_str());
                     }
                 }
             } else {
-                ImGui::TextUnformatted("Not checked");
+                ImGui::TextUnformatted("Não verificado");
             }
 
             ImGui::PopID();
         };
-        version("Stable", m_context.updates.latestStable);
-        version("Rolling", m_context.updates.latestRolling);
+        version("Estável", m_context.updates.latestStable);
+        version("Desenvolvimento", m_context.updates.latestRolling);
 
         ImGui::EndTable();
     }
     {
         std::unique_lock lock{m_context.locks.targetUpdate};
         if (m_context.targetUpdate) {
-            ImGui::Text("Update to v%s (%s channel) available.",
+            ImGui::Text("Atualização para v%s (canal %s) disponível.",
                         m_context.targetUpdate->info.version.to_string().c_str(),
                         (m_context.targetUpdate->channel == ReleaseChannel::Stable ? "stable" : "rolling"));
         } else {
-            ImGui::TextUnformatted("You are already using the latest version.");
+            ImGui::TextUnformatted("Você já está usando a versão mais recente.");
         }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Screenshots");
+    ImGui::SeparatorText("Capturas de tela");
     ImGui::PopFont();
 
     MakeDirty(
-        ImGui::SliderInt("Screenshot scale", &settings.screenshotScale, 1, 4, "%u", ImGuiSliderFlags_AlwaysClamp));
-    widgets::ExplanationTooltip("Adjusts the scale at which screenshots are saved.\n"
-                                "Screenshots taken by the emulator have no aspect ratio distortion and are scaled with "
-                                "nearest neighbor interpolation to preserve the raw framebuffer data.");
+        ImGui::SliderInt("Escala das capturas", &settings.screenshotScale, 1, 4, "%u", ImGuiSliderFlags_AlwaysClamp));
+    widgets::ExplanationTooltip("Define o tamanho em que as capturas de tela são salvas.\n"
+                                "As capturas não distorcem a proporção e são ampliadas pixel a pixel, para preservar a imagem original do Saturn."
+                                "");
 
     const std::filesystem::path screenshotsPath = m_context.profile.GetPath(ProfilePath::Screenshots);
-    ImGui::TextUnformatted("Screenshots are saved to ");
+    ImGui::TextUnformatted("As capturas são salvas em ");
     ImGui::SameLine(0, 0);
     if (ImGui::TextLink(fmt::format("{}", screenshotsPath).c_str())) {
         SDL_OpenURL(fmt::format("file:///{}", screenshotsPath).c_str());
@@ -221,43 +221,43 @@ void GeneralSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Rewind buffer");
+    ImGui::SeparatorText("Voltar no tempo");
     ImGui::PopFont();
 
-    if (MakeDirty(ImGui::Checkbox("Enable rewind buffer", &settings.enableRewindBuffer))) {
+    if (MakeDirty(ImGui::Checkbox("Permitir voltar no tempo", &settings.enableRewindBuffer))) {
         m_context.EnqueueEvent(events::gui::EnableRewindBuffer(settings.enableRewindBuffer));
     }
-    widgets::ExplanationTooltip("Allows you to step back in time.\n"
-                                "Increases memory usage and slightly reduces performance.");
+    widgets::ExplanationTooltip("Permite voltar alguns momentos no jogo.\n"
+                                "Usa mais memória e reduz um pouco o desempenho.");
 
     // TODO: rewind buffer size
 
-    if (MakeDirty(ImGui::SliderInt("Compression level", &settings.rewindCompressionLevel, 0, 16, "%d",
+    if (MakeDirty(ImGui::SliderInt("Nível de compressão", &settings.rewindCompressionLevel, 0, 16, "%d",
                                    ImGuiSliderFlags_AlwaysClamp))) {
         m_context.rewindBuffer.LZ4Accel = 1 << (16 - settings.rewindCompressionLevel);
     }
-    widgets::ExplanationTooltip("Adjust compression ratio vs. speed.\n"
-                                "Higher values improve compression ratio, reducing memory usage.\n"
-                                "Lower values increase compression speed and improve emulation performance.");
+    widgets::ExplanationTooltip("Equilibra compressão e velocidade.\n"
+                                "Valores altos comprimem mais e usam menos memória.\n"
+                                "Valores baixos comprimem mais rápido e melhoram o desempenho.");
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Profile paths");
+    ImGui::SeparatorText("Pastas do perfil");
     ImGui::PopFont();
 
     const std::filesystem::path profileRoot = m_context.profile.GetPath(ProfilePath::Root);
-    ImGui::TextUnformatted("Current profile located at ");
+    ImGui::TextUnformatted("O perfil atual fica em ");
     ImGui::SameLine(0, 0);
     if (ImGui::TextLink(fmt::format("{}", profileRoot).c_str())) {
         SDL_OpenURL(fmt::format("file:///{}", profileRoot).c_str());
     }
 
-    ImGui::TextUnformatted("Override profile paths");
+    ImGui::TextUnformatted("Usar outras pastas");
 
     if (ImGui::BeginTable("path_overrides", 2, ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed);
-        ImGui::TableSetupColumn("Path", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Tipo", ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn("Caminho", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableHeadersRow();
 
         auto drawRow = [&](const char *name, ProfilePath profPath) {
@@ -281,7 +281,7 @@ void GeneralSettingsView::Display() {
                 if (ImGui::Button(fmt::format("...{}", label).c_str())) {
                     m_selectedProfPath = profPath;
                     m_context.EnqueueEvent(events::gui::SelectFolder({
-                        .dialogTitle = fmt::format("Select {} directory", name),
+                        .dialogTitle = fmt::format("Selecione a pasta: {}", name),
                         .defaultPath = m_context.profile.GetPath(profPath),
                         .userdata = this,
                         .callback =
@@ -291,26 +291,26 @@ void GeneralSettingsView::Display() {
                     }));
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(fmt::format("Clear{}", label).c_str())) {
+                if (ImGui::Button(fmt::format("Limpar{}", label).c_str())) {
                     profile.ClearOverridePath(profPath);
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(fmt::format("Open{}", label).c_str())) {
+                if (ImGui::Button(fmt::format("Abrir{}", label).c_str())) {
                     auto path = m_context.profile.GetPath(profPath);
                     SDL_OpenURL(fmt::format("file:///{}", path).c_str());
                 }
             }
         };
 
-        drawRow("IPL ROM images", ProfilePath::IPLROMImages);
-        drawRow("CD block ROM images", ProfilePath::CDBlockROMImages);
-        drawRow("Cartridge ROM images", ProfilePath::ROMCartImages);
-        drawRow("Backup memory", ProfilePath::BackupMemory);
-        drawRow("Exported backup files", ProfilePath::ExportedBackups);
-        drawRow("Persistent state", ProfilePath::PersistentState);
-        drawRow("Save states", ProfilePath::SaveStates);
-        drawRow("Dumps", ProfilePath::Dumps);
-        drawRow("Screenshots", ProfilePath::Screenshots);
+        drawRow("Imagens de BIOS (IPL)", ProfilePath::IPLROMImages);
+        drawRow("Imagens de ROM do bloco de CD", ProfilePath::CDBlockROMImages);
+        drawRow("Imagens de ROM de cartucho", ProfilePath::ROMCartImages);
+        drawRow("Memória de backup", ProfilePath::BackupMemory);
+        drawRow("Backups exportados", ProfilePath::ExportedBackups);
+        drawRow("Dados do programa", ProfilePath::PersistentState);
+        drawRow("Estados salvos", ProfilePath::SaveStates);
+        drawRow("Despejos de memória", ProfilePath::Dumps);
+        drawRow("Capturas de tela", ProfilePath::Screenshots);
 
         ImGui::EndTable();
     }
@@ -332,7 +332,7 @@ void GeneralSettingsView::SelectPathOverride(std::filesystem::path file) {
 }
 
 void GeneralSettingsView::ShowPathOverrideSelectionError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Could not open directory: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível abrir a pasta: {}", message)));
 }
 
 } // namespace app::ui

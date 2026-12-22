@@ -18,22 +18,22 @@ namespace app::ui {
 
 static const char *GetVariantName(db::SystemVariant variant) {
     switch (variant) {
-    case db::SystemVariant::None: return "None";
+    case db::SystemVariant::None: return "Nenhuma";
     case db::SystemVariant::Saturn: return "Saturn";
     case db::SystemVariant::HiSaturn: return "HiSaturn";
     case db::SystemVariant::VSaturn: return "V-Saturn";
-    case db::SystemVariant::DevKit: return "Dev kit";
-    default: return "Unknown";
+    case db::SystemVariant::DevKit: return "Kit de desenvolvimento";
+    default: return "Desconhecida";
     }
 }
 
 static const char *GetRegionName(db::SystemRegion region) {
     switch (region) {
-    case db::SystemRegion::None: return "None";
-    case db::SystemRegion::US_EU: return "US/EU";
-    case db::SystemRegion::JP: return "Japan";
-    case db::SystemRegion::KR: return "South Korea";
-    default: return "Unknown";
+    case db::SystemRegion::None: return "Nenhuma";
+    case db::SystemRegion::US_EU: return "EUA/Europa";
+    case db::SystemRegion::JP: return "Japão";
+    case db::SystemRegion::KR: return "Coreia do Sul";
+    default: return "Desconhecida";
     }
 }
 
@@ -44,28 +44,28 @@ void IPLSettingsView::Display() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     auto &settings = GetSettings().system.ipl;
 
-    ImGui::TextUnformatted("NOTE: Changing any of these options will cause a hard reset.");
-    ImGui::TextUnformatted("IPL ROMs contain the Saturn BIOS program.");
+    ImGui::TextUnformatted("OBS.: mudar qualquer uma destas opções causa um reset completo.");
+    ImGui::TextUnformatted("As ROMs IPL contêm a BIOS do Saturn.");
 
     ImGui::Separator();
 
     const float paddingWidth = ImGui::GetStyle().FramePadding.x;
     const float itemSpacingWidth = ImGui::GetStyle().ItemSpacing.x;
     const float fileSelectorButtonWidth = ImGui::CalcTextSize("...").x + paddingWidth * 2;
-    const float reloadButtonWidth = ImGui::CalcTextSize("Reload").x + paddingWidth * 2;
-    const float useButtonWidth = ImGui::CalcTextSize("Use").x + paddingWidth * 2;
+    const float reloadButtonWidth = ImGui::CalcTextSize("Recarregar").x + paddingWidth * 2;
+    const float useButtonWidth = ImGui::CalcTextSize("Usar").x + paddingWidth * 2;
 
     std::filesystem::path iplRomsPath = m_context.profile.GetPath(ProfilePath::IPLROMImages);
 
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-    ImGui::Text("IPL ROMs in %s", fmt::format("{}", iplRomsPath).c_str());
+    ImGui::Text("ROMs IPL em %s", fmt::format("{}", iplRomsPath).c_str());
     ImGui::PopTextWrapPos();
 
-    if (ImGui::Button("Open directory")) {
+    if (ImGui::Button("Abrir pasta")) {
         SDL_OpenURL(fmt::format("file:///{}", iplRomsPath).c_str());
     }
     ImGui::SameLine();
-    if (ImGui::Button("Rescan")) {
+    if (ImGui::Button("Procurar novamente")) {
         {
             std::unique_lock lock{m_context.locks.romManager};
             m_context.romManager.ScanIPLROMs(iplRomsPath);
@@ -80,11 +80,11 @@ void IPLSettingsView::Display() {
                           ImGuiTableFlags_ScrollY | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortMulti |
                               ImGuiTableFlags_SortTristate,
                           ImVec2(0, 250 * imguiData->displayScale))) {
-        ImGui::TableSetupColumn("Path", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_DefaultSort, 0.0f);
-        ImGui::TableSetupColumn("Version", ImGuiTableColumnFlags_WidthFixed, 50 * imguiData->displayScale);
-        ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthFixed, 75 * imguiData->displayScale);
-        ImGui::TableSetupColumn("Variant", ImGuiTableColumnFlags_WidthFixed, 60 * imguiData->displayScale);
-        ImGui::TableSetupColumn("Region", ImGuiTableColumnFlags_WidthFixed, 105 * imguiData->displayScale);
+        ImGui::TableSetupColumn("Caminho", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_DefaultSort, 0.0f);
+        ImGui::TableSetupColumn("Versão", ImGuiTableColumnFlags_WidthFixed, 50 * imguiData->displayScale);
+        ImGui::TableSetupColumn("Data", ImGuiTableColumnFlags_WidthFixed, 75 * imguiData->displayScale);
+        ImGui::TableSetupColumn("Modelo", ImGuiTableColumnFlags_WidthFixed, 60 * imguiData->displayScale);
+        ImGui::TableSetupColumn("Região", ImGuiTableColumnFlags_WidthFixed, 105 * imguiData->displayScale);
         ImGui::TableSetupColumn("##use", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_NoSort,
                                 useButtonWidth);
         ImGui::TableSetupScrollFreeze(0, 1);
@@ -186,7 +186,7 @@ void IPLSettingsView::Display() {
                 if (iplRom.info != nullptr) {
                     ImGui::Text("%s", GetVariantName(iplRom.info->variant));
                 } else {
-                    ImGui::TextUnformatted("Unknown");
+                    ImGui::TextUnformatted("Desconhecida");
                 }
             }
             if (ImGui::TableNextColumn()) {
@@ -198,11 +198,11 @@ void IPLSettingsView::Display() {
                         ImGui::Text("%s", GetRegionName(iplRom.info->region));
                     }
                 } else {
-                    ImGui::TextUnformatted("Unknown");
+                    ImGui::TextUnformatted("Desconhecida");
                 }
             }
             if (ImGui::TableNextColumn()) {
-                if (ImGui::Button(fmt::format("Use##{}", index).c_str())) {
+                if (ImGui::Button(fmt::format("Usar##{}", index).c_str())) {
                     settings.overrideImage = true;
                     settings.path = iplRom.path;
                     if (!settings.path.empty()) {
@@ -220,7 +220,7 @@ void IPLSettingsView::Display() {
     ImGui::Separator();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Preferred system variant:");
+    ImGui::TextUnformatted("Modelo preferido do console:");
     ImGui::SameLine();
     if (ImGui::BeginCombo("##variant", GetVariantName(settings.variant), ImGuiComboFlags_WidthFitPreview)) {
         for (int i = 0; i <= 4; ++i) {
@@ -235,7 +235,7 @@ void IPLSettingsView::Display() {
 
     ImGui::Separator();
 
-    if (MakeDirty(ImGui::Checkbox("Override IPL ROM", &settings.overrideImage))) {
+    if (MakeDirty(ImGui::Checkbox("Escolher uma BIOS específica", &settings.overrideImage))) {
         if (settings.overrideImage && !settings.path.empty()) {
             m_context.EnqueueEvent(events::gui::ReloadIPLROM());
             MakeDirty();
@@ -246,7 +246,7 @@ void IPLSettingsView::Display() {
         ImGui::BeginDisabled();
     }
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("IPL ROM path");
+    ImGui::TextUnformatted("Arquivo da BIOS");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + reloadButtonWidth + itemSpacingWidth * 2));
     std::string iplPath = fmt::format("{}", settings.path);
@@ -256,8 +256,8 @@ void IPLSettingsView::Display() {
     ImGui::SameLine();
     if (ImGui::Button("...##ipl_path")) {
         m_context.EnqueueEvent(events::gui::OpenFile({
-            .dialogTitle = "Load IPL ROM",
-            .filters = {{"ROM files (*.bin, *.rom)", "bin;rom"}, {"All files (*.*)", "*"}},
+            .dialogTitle = "Carregar BIOS",
+            .filters = {{"Arquivos de ROM (*.bin, *.rom)", "bin;rom"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,
             .callback = util::WrapSingleSelectionCallback<&IPLSettingsView::ProcessLoadIPLROM,
                                                           &util::NoopCancelFileDialogCallback,
@@ -265,7 +265,7 @@ void IPLSettingsView::Display() {
         }));
     }
     ImGui::SameLine();
-    if (ImGui::Button("Reload")) {
+    if (ImGui::Button("Recarregar")) {
         if (!settings.path.empty()) {
             m_context.EnqueueEvent(events::gui::ReloadIPLROM());
             MakeDirty();
@@ -278,20 +278,20 @@ void IPLSettingsView::Display() {
     ImGui::Separator();
 
     if (m_context.iplRomPath.empty()) {
-        ImGui::TextUnformatted("No IPL ROM loaded");
+        ImGui::TextUnformatted("Nenhuma BIOS carregada");
     } else {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-        ImGui::Text("Currently using IPL ROM at %s", fmt::format("{}", m_context.iplRomPath).c_str());
+        ImGui::Text("Usando a BIOS em %s", fmt::format("{}", m_context.iplRomPath).c_str());
         ImGui::PopTextWrapPos();
     }
     const db::IPLROMInfo *info = db::GetIPLROMInfo(m_context.saturn.GetIPLHash());
     if (info != nullptr) {
-        ImGui::Text("Version: %s", info->version);
-        ImGui::Text("Release date: %04u/%02u/%02u", info->year, info->month, info->day);
-        ImGui::Text("Variant: %s", GetVariantName(info->variant));
-        ImGui::Text("Region: %s", GetRegionName(info->region));
+        ImGui::Text("Versão: %s", info->version);
+        ImGui::Text("Data de lançamento: %04u/%02u/%02u", info->year, info->month, info->day);
+        ImGui::Text("Modelo: %s", GetVariantName(info->variant));
+        ImGui::Text("Região: %s", GetRegionName(info->region));
     } else {
-        ImGui::TextUnformatted("Unknown IPL ROM");
+        ImGui::TextUnformatted("BIOS desconhecida");
     }
 }
 
@@ -308,7 +308,7 @@ void IPLSettingsView::LoadIPLROM(std::filesystem::path file) {
 }
 
 void IPLSettingsView::ShowIPLROMLoadError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Could not load IPL ROM: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a BIOS: {}", message)));
 }
 
 } // namespace app::ui

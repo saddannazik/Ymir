@@ -39,38 +39,38 @@ namespace settings::system {
         if (forced) {
             ImGui::BeginDisabled();
         }
-        if (settings.MakeDirty(ImGui::Checkbox("Emulate SH-2 cache", &emulateSH2Cache))) {
+        if (settings.MakeDirty(ImGui::Checkbox("Emular o cache do SH-2", &emulateSH2Cache))) {
             ctx.EnqueueEvent(events::emu::SetEmulateSH2Cache(emulateSH2Cache));
             settings.system.emulateSH2Cache = emulateSH2Cache;
         }
-        widgets::ExplanationTooltip("Enables emulation of the SH-2 cache.\n"
-                                    "A few games require this to work properly.\n"
-                                    "Reduces emulation performance by about 10%.\n\n"
-                                    "Upon enabling this option, both SH-2 CPUs' caches will be flushed.");
+        widgets::ExplanationTooltip("Ativa a emulação do cache dos processadores SH-2.\n"
+                                    "Alguns poucos jogos precisam disso para funcionar direito.\n"
+                                    "Reduz o desempenho em cerca de 10%.\n\n"
+                                    "Ao ligar, o cache dos dois SH-2 é esvaziado.");
         if (forced) {
             const YmirImGuiData *imguiData = GetYmirImGuiData();
             ImGui::EndDisabled();
             ImGui::SameLine();
-            ImGui::TextColored(imguiData->colors.notice, "Forced by the currently loaded game");
+            ImGui::TextColored(imguiData->colors.notice, "Definido pelo jogo carregado");
         }
     }
 
     void SH2ClockFactor(SharedContext &ctx) {
         const float paddingWidth = ImGui::GetStyle().FramePadding.x;
         const float itemSpacingWidth = ImGui::GetStyle().ItemSpacing.x;
-        const float resetButtonWidth = ImGui::CalcTextSize("Reset").x + paddingWidth * 2;
+        const float resetButtonWidth = ImGui::CalcTextSize("Restaurar").x + paddingWidth * 2;
 
         auto &settings = ctx.serviceLocator.GetRequired<Settings>();
         int factor = settings.system.sh2ClockFactor.Get();
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("SH-2 clock factor");
-        widgets::ExplanationTooltip("WARNING: May break games, desync audio, or cause crashes.\n"
-                                    "Use with caution!\n"
+        ImGui::TextUnformatted("Velocidade do SH-2");
+        widgets::ExplanationTooltip("ATENÇÃO: pode quebrar jogos, dessincronizar o som ou travar.\n"
+                                    "Use com cuidado!\n"
                                     "\n"
-                                    "Adjusts the cycle rate of the SH-2 CPUs. Also affects SCU DSP and VDP1.\n"
+                                    "Ajusta a velocidade dos processadores SH-2. Também afeta o SCU DSP e o VDP1.\n"
                                     "\n"
-                                    "Values over 100% can reduce slowdowns in CPU-intensive games.\n"
-                                    "Values below 100% can improve performance on slower host CPUs.");
+                                    "Acima de 100% pode reduzir lentidões em jogos pesados.\n"
+                                    "Abaixo de 100% pode melhorar o desempenho em PCs mais fracos.");
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-(resetButtonWidth + itemSpacingWidth));
         if (settings.MakeDirty(ImGui::SliderInt(
@@ -79,7 +79,7 @@ namespace settings::system {
             settings.system.sh2ClockFactor = factor;
         }
         ImGui::SameLine();
-        if (settings.MakeDirty(ImGui::Button("Reset##sh2_clock_factor"))) {
+        if (settings.MakeDirty(ImGui::Button("Restaurar##sh2_clock_factor"))) {
             settings.system.sh2ClockFactor = app::config_defaults::system::kDefaultSH2ClockFactor;
         }
     }
@@ -92,15 +92,15 @@ namespace settings::video {
         auto &settings = ctx.serviceLocator.GetRequired<Settings>();
         auto &videoSettings = settings.video;
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Graphics backend:");
+        ImGui::TextUnformatted("Sistema de vídeo:");
         widgets::ExplanationTooltip(
-            "Select the graphics API used to render the GUI.\n"
-            "Affects availability of additional features such as GPU rendering and shaders.\n"
+            "Escolhe a API gráfica usada para desenhar a interface.\n"
+            "Define quais recursos extras ficam disponíveis, como renderização pela placa de vídeo e shaders.\n"
             "\n"
-            "Changes are applied immediately. If the new graphics backend fails to initialize, this option "
-            "automatically reverts to the last working backend option.\n"
+            "A mudança vale na hora. Se o novo sistema de vídeo não iniciar, a opção volta sozinha para o último que funcionou.\n"
+            ""
             "\n"
-            "SDL Renderer is offered as a fallback option and will not support any advanced graphics features.");
+            "O SDL Renderer é uma opção de reserva e não tem recursos gráficos avançados.");
         ImGui::SameLine();
         if (ImGui::BeginCombo("##graphics_backend", gfx::GraphicsBackendName(videoSettings.graphicsBackend),
                               ImGuiComboFlags_HeightLarge | ImGuiComboFlags_WidthFitPreview)) {
@@ -126,15 +126,15 @@ namespace settings::video {
         const gfx::Backend backend = videoSettings.graphicsBackend;
 
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Graphics adapter:");
+        ImGui::TextUnformatted("Placa de vídeo:");
         ImGui::SameLine();
         if (backend == gfx::Backend::SDLRenderer) {
-            ImGui::TextDisabled("(unavailable for SDL Renderer)");
+            ImGui::TextDisabled("(indisponível no SDL Renderer)");
         } else {
             std::vector<gfx::Adapter> adapters = gfx::GetGraphicsAdapters(backend);
             std::string currAdapter;
             if (adapters.empty()) {
-                currAdapter = "(No graphics adapters detected)";
+                currAdapter = "(Nenhuma placa de vídeo detectada)";
             } else {
                 currAdapter = adapters.front().ToString();
             }
@@ -155,7 +155,7 @@ namespace settings::video {
                 ImGui::EndCombo();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Refresh##graphics_adapters")) {
+            if (ImGui::Button("Atualizar##graphics_adapters")) {
                 gfx::RefreshGraphicsAdapters(backend);
             }
         }
@@ -178,17 +178,17 @@ namespace settings::video {
         if (isSoftwareRendered) {
             ImGui::BeginDisabled();
         }
-        if (settings.MakeDirty(ImGui::Checkbox("Use hardware-accelerated VDP1/VDP2 rendering", &hwAccel))) {
+        if (settings.MakeDirty(ImGui::Checkbox("Usar a placa de vídeo para o VDP1/VDP2", &hwAccel))) {
             videoSettings.useHardwareAcceleration = hwAccel;
             ctx.EnqueueEvent(events::emu::SwitchVDPRenderer());
         }
-        widgets::ExplanationTooltip("Enables use of GPU compute shaders to accelerate VDP1 and VDP2 rendering.\n"
-                                    "Greatly improves performance and enables additional enhancements.\n"
+        widgets::ExplanationTooltip("Usa a placa de vídeo para acelerar o desenho do VDP1 e do VDP2.\n"
+                                    "Melhora muito o desempenho e libera melhorias extras.\n"
                                     "\n"
-                                    "NOTE: Support for hardware acceleration is currently EXPERIMENTAL. You may "
-                                    "encounter bugs, stability and performance issues.");
+                                    "OBS.: a aceleração por hardware ainda é EXPERIMENTAL. Podem aparecer bugs, instabilidade e problemas de desempenho."
+                                    "");
         if (isSoftwareRendered) {
-            widgets::WarningTooltip("Not supported with current graphics backend");
+            widgets::WarningTooltip("Não suportado no sistema de vídeo atual");
             ImGui::EndDisabled();
         }
     }
@@ -199,7 +199,7 @@ namespace settings::video {
         ImGui::PushID("##disp_rot");
         using Rot = Settings::Video::DisplayRotation;
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Display rotation:");
+        ImGui::TextUnformatted("Rotação da imagem:");
         auto option = [&](const char *name, Rot value, bool sameLine = true) {
             if (sameLine) {
                 ImGui::SameLine();
@@ -209,9 +209,9 @@ namespace settings::video {
             }
         };
         option("Normal", Rot::Normal, !newLine);
-        option("90\u00B0 CW", Rot::_90CW);
+        option("90\u00B0 horário", Rot::_90CW);
         option("180\u00B0", Rot::_180);
-        option("90\u00B0 CCW", Rot::_90CCW);
+        option("90\u00B0 anti-horário", Rot::_90CCW);
         ImGui::PopID();
     }
 
@@ -220,23 +220,23 @@ namespace settings::video {
         void ThreadedVDP(SharedContext &ctx) {
             auto &settings = ctx.serviceLocator.GetRequired<Settings>();
             bool threadedVDP1 = settings.video.swRenderer.threadedVDP1;
-            if (settings.MakeDirty(ImGui::Checkbox("Threaded VDP1 renderer", &threadedVDP1))) {
+            if (settings.MakeDirty(ImGui::Checkbox("VDP1 em thread separada", &threadedVDP1))) {
                 ctx.EnqueueEvent(events::emu::EnableThreadedVDP1(threadedVDP1));
             }
-            widgets::ExplanationTooltip("Runs the software VDP1 renderer in a dedicated thread.\n"
-                                        "Slightly improves performance.\n"
-                                        "When disabled, VDP1 rendering is done on the emulator thread.");
+            widgets::ExplanationTooltip("Desenha o VDP1 numa thread própria.\n"
+                                        "Melhora um pouco o desempenho.\n"
+                                        "Desligado, o VDP1 é desenhado junto com a emulação.");
 
             bool threadedVDP2 = settings.video.swRenderer.threadedVDP2;
-            if (settings.MakeDirty(ImGui::Checkbox("Threaded VDP2 renderer", &threadedVDP2))) {
+            if (settings.MakeDirty(ImGui::Checkbox("VDP2 em thread separada", &threadedVDP2))) {
                 ctx.EnqueueEvent(events::emu::EnableThreadedVDP2(threadedVDP2));
             }
             widgets::ExplanationTooltip(
-                "Runs the software VDP2 renderer in a dedicated thread.\n"
-                "Greatly improves performance and seems to cause no issues to games.\n"
-                "When disabled, VDP2 rendering is done on the emulator thread.\n"
+                "Desenha o VDP2 numa thread própria.\n"
+                "Melhora muito o desempenho e não parece causar problemas nos jogos.\n"
+                "Desligado, o VDP2 é desenhado junto com a emulação.\n"
                 "\n"
-                "It is HIGHLY recommended to leave this option enabled as there are no known drawbacks.");
+                "É MUITO recomendado deixar ligado; não há desvantagens conhecidas.");
 
             ImGui::Indent();
             {
@@ -246,16 +246,16 @@ namespace settings::video {
 
                 bool threadedDeinterlacer = settings.video.swRenderer.threadedDeinterlacer;
                 if (settings.MakeDirty(
-                        ImGui::Checkbox("Use dedicated thread for deinterlaced rendering", &threadedDeinterlacer))) {
+                        ImGui::Checkbox("Thread separada para o desentrelaçamento", &threadedDeinterlacer))) {
                     ctx.EnqueueEvent(events::emu::EnableThreadedDeinterlacer(threadedDeinterlacer));
                 }
                 widgets::ExplanationTooltip(
-                    "If threaded VDP2 rendering and the deinterlace enhancement are both enabled, runs the "
-                    "deinterlacer on a dedicated thread.\n"
-                    "Significantly improves performance of the enhancement on CPUs with enough spare cores.\n"
-                    "Requires a quad-core CPU or better for best results.\n"
+                    "Com o VDP2 em thread separada e o desentrelaçamento ligados, faz o desentrelaçamento numa thread própria.\n"
+                    ""
+                    "Melhora bastante o desempenho em processadores com núcleos sobrando.\n"
+                    "Para melhores resultados, use um processador de 4 núcleos ou mais.\n"
                     "\n"
-                    "It is HIGHLY recommended to leave this option enabled if your CPU meets the requirements.");
+                    "É MUITO recomendado deixar ligado se o seu processador atender aos requisitos.");
 
                 if (!threadedVDP2) {
                     ImGui::EndDisabled();
@@ -272,33 +272,33 @@ namespace settings::video {
             auto &settings = ctx.serviceLocator.GetRequired<Settings>();
             auto &videoSettings = settings.video;
             bool deinterlace = videoSettings.enhancements.deinterlace.Get();
-            if (settings.MakeDirty(ImGui::Checkbox("Deinterlace video", &deinterlace))) {
+            if (settings.MakeDirty(ImGui::Checkbox("Desentrelaçar vídeo", &deinterlace))) {
                 videoSettings.enhancements.deinterlace = deinterlace;
             }
             widgets::ExplanationTooltip(
-                "When enabled, interlaced high-resolution modes will be rendered in progressive mode.\n"
-                "Noticeably impacts performance in those modes when enabled.\n"
-                "It is highly recommended to enable the \"Threaded VDP2 renderer\" and \"Use dedicated thread for "
-                "deinterlaced rendering\" options alongside this to lessen the performance impact.\n"
-                "A quad-core CPU or better is recommended to use this option.\n"
+                "Ligado, os modos de alta resolução entrelaçados são mostrados em modo progressivo.\n"
+                "Pesa bastante no desempenho nesses modos.\n"
+                "É muito recomendado ligar junto \"VDP2 em thread separada\" e \"Thread separada para o desentrelaçamento\" para reduzir o impacto.\n"
+                ""
+                "Recomenda-se um processador de 4 núcleos ou mais.\n"
                 "\n"
-                "Very few games may exhibit graphics artifacts when this option is enabled. These are the known cases "
-                "so "
-                "far:\n"
-                "- True Pinball displays the bottom half of the board interleaved with the top half at the top of the "
-                "screen\n"
-                "- Shienryuu and Pro-Pinball: The Web's graphics jitter");
+                "Pouquíssimos jogos podem mostrar defeitos gráficos com esta opção. Casos conhecidos:\n"
+                ""
+                ""
+                "- True Pinball mostra a metade de baixo da mesa misturada com a de cima no alto da tela\n"
+                ""
+                "- Shienryuu e Pro-Pinball: The Web ficam com a imagem tremendo");
         }
 
         void TransparentMeshes(SharedContext &ctx) {
             auto &settings = ctx.serviceLocator.GetRequired<Settings>();
             auto &videoSettings = settings.video;
             bool transparentMeshes = videoSettings.enhancements.transparentMeshes.Get();
-            if (settings.MakeDirty(ImGui::Checkbox("Transparent meshes", &transparentMeshes))) {
+            if (settings.MakeDirty(ImGui::Checkbox("Malhas transparentes", &transparentMeshes))) {
                 videoSettings.enhancements.transparentMeshes = transparentMeshes;
             }
             widgets::ExplanationTooltip(
-                "When enabled, meshes (checkerboard patterns) will be rendered as transparent polygons instead.");
+                "Ligado, as malhas (padrões quadriculados) viram polígonos transparentes.");
         }
 
     } // namespace enhancements
@@ -322,10 +322,10 @@ namespace settings::audio {
         };
 
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Interpolation:");
-        widgets::ExplanationTooltip("- Nearest neighbor: Cheapest option with grittier sounds.\n"
-                                    "- Linear: Hardware accurate option with softer sounds. (default)");
-        interpOption("Nearest neighbor", InterpMode::NearestNeighbor);
+        ImGui::TextUnformatted("Interpolação:");
+        widgets::ExplanationTooltip("- Vizinho mais próximo: a mais leve, com som mais áspero.\n"
+                                    "- Linear: igual ao hardware real, com som mais suave (padrão).");
+        interpOption("Vizinho mais próximo", InterpMode::NearestNeighbor);
         interpOption("Linear", InterpMode::Linear);
     }
 
@@ -342,23 +342,23 @@ namespace settings::audio {
         int stepGranularity = audioSettings.stepGranularity;
 
         if (ImGui::BeginTable("scsp_step_granularity", 2, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 200.0f * imguiData->displayScale);
-            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("Rótulo", ImGuiTableColumnFlags_WidthFixed, 200.0f * imguiData->displayScale);
+            ImGui::TableSetupColumn("Valor", ImGuiTableColumnFlags_WidthStretch);
 
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted("Emulation step granularity");
+                ImGui::TextUnformatted("Granularidade da emulação de áudio");
                 widgets::ExplanationTooltip(
-                    "WARNING: This setting is very performance-hungry!\n"
+                    "ATENÇÃO: esta opção pesa muito no desempenho!\n"
                     "\n"
-                    "Increasing this setting causes the SCSP to be emulated in smaller timeslices (up to 32 times as "
-                    "often as sample-level processing), significantly lowering performance in exchange for a higher "
-                    "level of accuracy that doesn't benefit the vast majority of commercial games.\n"
+                    "Aumentar faz o SCSP ser emulado em pedaços menores de tempo (até 32 vezes mais frequentes que o processamento por amostra), "
+                    "derrubando o desempenho em troca de uma precisão "
+                    "que não ajuda a grande maioria dos jogos comerciais.\n"
                     "\n"
-                    "No games are known to require this setting to be tweaked. It is recommended to leave it at 0 "
-                    "unless you are a homebrew developer looking to exploit the extra accuracy provided by this "
-                    "option.");
+                    "Nenhum jogo conhecido precisa disso. Deixe em 0, "
+                    "a não ser que você desenvolva homebrew e precise dessa precisão extra."
+                    "");
             }
             if (ImGui::TableNextColumn()) {
                 ImGui::SetNextItemWidth(-1.0f);
@@ -370,14 +370,14 @@ namespace settings::audio {
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::Text("Step size: %s", StepGranularityToString(stepGranularity).c_str());
+                ImGui::Text("Tamanho do passo: %s", StepGranularityToString(stepGranularity).c_str());
                 widgets::ExplanationTooltip(
-                    "The entire bar encompasses one sample. The SCSP processes 32 slots per sample, represented by the "
-                    "subdivisions in the bar.\n\n"
-                    "The different colored regions indicate which portions of the sample are emulated on each step "
-                    "with the current granularity setting. Higher granularity results in tighter synchronization "
-                    "between the SCSP and other components (more accuracy) but lower performance due to additional "
-                    "context switching.");
+                    "A barra inteira representa uma amostra. O SCSP processa 32 slots por amostra, mostrados pelas divisões da barra.\n\n"
+                    ""
+                    "As cores indicam que parte da amostra é emulada em cada passo com a configuração atual. "
+                    "Mais granularidade sincroniza melhor "
+                    "o SCSP com o resto do sistema (mais precisão), mas reduz o desempenho por causa das trocas extras de contexto."
+                    "");
             }
             if (ImGui::TableNextColumn()) {
                 static constexpr ImU32 kGraphBackgroundColor = 0xAA253840;
@@ -422,15 +422,15 @@ namespace settings::audio {
     void ThreadedSCSP(SharedContext &ctx) {
         auto &settings = ctx.serviceLocator.GetRequired<Settings>();
         bool threadedSCSP = settings.audio.threadedSCSP;
-        if (settings.MakeDirty(ImGui::Checkbox("Threaded SCSP and sound CPU", &threadedSCSP))) {
+        if (settings.MakeDirty(ImGui::Checkbox("SCSP e CPU de som em thread separada", &threadedSCSP))) {
             ctx.EnqueueEvent(events::emu::EnableThreadedSCSP(threadedSCSP));
         }
-        widgets::ExplanationTooltip("Runs the SCSP and MC68EC000 in a dedicated thread.\n"
-                                    "Improves performance at the cost of accuracy.\n"
-                                    "A few select games may break when this option is enabled.\n"
+        widgets::ExplanationTooltip("Roda o SCSP e o MC68EC000 numa thread própria.\n"
+                                    "Melhora o desempenho, mas perde precisão.\n"
+                                    "Alguns poucos jogos podem quebrar com esta opção.\n"
                                     "\n"
-                                    "NOTE: Due to threading overhead, this option may result in lower performance with "
-                                    "higher emulation step granularities depending on the game.");
+                                    "OBS.: por causa do custo das threads, pode ficar mais lento com granularidades altas, dependendo do jogo."
+                                    "");
     }
 
 } // namespace settings::audio
@@ -445,12 +445,12 @@ namespace settings::cdblock {
             ImGui::BeginDisabled();
         }
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("CD read speed");
-        widgets::ExplanationTooltip("Changes the maximum read speed of the emulated CD drive.\n"
-                                    "The default value is 2x, matching the real Saturn's CD drive speed.\n"
-                                    "Higher speeds decrease load times but may reduce compatibility.\n"
+        ImGui::TextUnformatted("Velocidade de leitura do CD");
+        widgets::ExplanationTooltip("Muda a velocidade máxima de leitura do drive de CD emulado.\n"
+                                    "O padrão é 2x, igual ao drive do Saturn real.\n"
+                                    "Velocidades maiores diminuem o carregamento, mas podem reduzir a compatibilidade.\n"
                                     "\n"
-                                    "This option is unavailable when using low level CD block emulation.");
+                                    "Indisponível com a emulação de baixo nível do bloco de CD.");
 
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-1.0f);
@@ -478,20 +478,20 @@ namespace settings::cdblock {
         if (!hasROMs) {
             ImGui::BeginDisabled();
         }
-        if (settings.MakeDirty(ImGui::Checkbox("Use low level CD Block emulation", &cdblockSettings.useLLE))) {
+        if (settings.MakeDirty(ImGui::Checkbox("Emulação de baixo nível do bloco de CD", &cdblockSettings.useLLE))) {
             ctx.EnqueueEvent(events::emu::SetCDBlockLLE(cdblockSettings.useLLE));
         }
-        widgets::ExplanationTooltip("Choose between high or low level CD Block emulation.\n"
-                                    "High level emulation is faster, but has lower compatibility.\n"
-                                    "Low level emulation is much more accurate, but also more demanding and requires a "
-                                    "valid CD block ROM image.\n"
+        widgets::ExplanationTooltip("Escolhe entre emulação de alto ou baixo nível do bloco de CD.\n"
+                                    "Alto nível é mais rápido, mas menos compatível.\n"
+                                    "Baixo nível é bem mais preciso, mas mais pesado e precisa de uma ROM do bloco de CD válida.\n"
+                                    ""
                                     "\n"
-                                    "Changing this option causes a hard reset.");
+                                    "Mudar esta opção causa um reset completo.");
         if (!hasROMs) {
             const YmirImGuiData *imguiData = GetYmirImGuiData();
             ImGui::EndDisabled();
             ImGui::TextColored(imguiData->colors.warn,
-                               "No CD Block ROMs found. Low level emulation cannot be enabled.");
+                               "Nenhuma ROM do bloco de CD encontrada. A emulação de baixo nível não pode ser ligada.");
         }
     }
 
