@@ -24,7 +24,16 @@ public:
 
     void DrawCapturePopup();
 
+    /// @brief When set, binding an input clears the other inputs of the same device (the keyboard or one gamepad)
+    /// in that bind, so each field holds one key and one button per controller.
+    void SetOnePerDevice(bool value) {
+        m_onePerDevice = value;
+    }
+
 private:
+    bool m_onePerDevice = false;
+    void ClearSameDevice(input::InputBind &bind, size_t keepIndex);
+
     SharedContext &m_context;
 
     input::Action::Kind m_kind;

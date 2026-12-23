@@ -61,7 +61,10 @@ namespace {
 ControlPadConfigView::ControlPadConfigView(SharedContext &context)
     : SettingsViewBase(context)
     , m_inputCaptureWidget(context, m_unboundActionsWidget)
-    , m_unboundActionsWidget(context) {}
+    , m_unboundActionsWidget(context) {
+    // The Controles window shows one key and one button per controller in each field, so keep it that way
+    m_inputCaptureWidget.SetOnePerDevice(true);
+}
 
 void ControlPadConfigView::LoadPicture() {
     m_picture.loaded = true;

@@ -158,6 +158,7 @@ void InputCaptureWidget::CaptureButton(input::InputBind &bind, size_t elementInd
 
         auto &settings = m_context.serviceLocator.GetRequired<Settings>();
         bind.elements[elementIndex] = event.element;
+        ClearSameDevice(bind, elementIndex);
         settings.MakeDirty();
         m_unboundActionsWidget.Capture(settings.UnbindInput(event.element));
         m_context.EnqueueEvent(events::gui::RebindInputs());
@@ -269,6 +270,31 @@ void InputCaptureWidget::CaptureAxis2D(input::InputBind &bind, size_t elementInd
     });
 }
 
+void InputCaptureWidget::ClearSameDevice(input::InputBind &bind, size_t keepIndex) {
+    if (!m_onePerDevice) {
+        return;
+    }
+    using Type = input::InputElement::Type;
+    auto deviceOf = [](const input::InputElement &e) -> int {
+        switch (e.type) {
+        case Type::KeyCombo: return -1;
+        case Type::GamepadButton: return static_cast<int>(e.gamepadButton.id);
+        case Type::GamepadAxis1D: return static_cast<int>(e.gamepadAxis1D.id);
+        // Sticks and D-pads are left alone: the analog field keeps both the D-pad and the stick of a controller
+        default: return -2;
+        }
+    };
+    const int device = deviceOf(bind.elements[keepIndex]);
+    if (device == -2) {
+        return;
+    }
+    for (size_t i = 0; i < bind.elements.size(); i++) {
+        if (i != keepIndex && deviceOf(bind.elements[i]) == device) {
+            bind.elements[i] = {};
+        }
+    }
+}
+
 void InputCaptureWidget::BindInput(input::InputBind &bind, size_t elementIndex, void *context,
                                    const input::InputEvent &event) {
     if (bind.elements[elementIndex] == event.element) {
@@ -279,6 +305,7 @@ void InputCaptureWidget::BindInput(input::InputBind &bind, size_t elementIndex, 
 
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();
     bind.elements[elementIndex] = event.element;
+    ClearSameDevice(bind, elementIndex);
     settings.MakeDirty();
     m_unboundActionsWidget.Capture(settings.UnbindInput(event.element));
     m_context.EnqueueEvent(events::gui::RebindInputs());
