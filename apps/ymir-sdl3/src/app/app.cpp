@@ -94,6 +94,10 @@
 #include <app/events/emu_event_factory.hpp>
 #include <app/events/gui_event_factory.hpp>
 
+#include <cctype>
+#include <cstdlib>
+#include <set>
+
 #ifdef _WIN32
     #include <app/services/gfx/gfx_d3d_utils.hpp>
 #endif
@@ -143,6 +147,86 @@ CMRC_DECLARE(Ymir_sdl3_rc);
 using clk = std::chrono::steady_clock;
 
 namespace app {
+
+// Visionmir: a mapping from the controller list may leave some physical buttons out, e.g. the L and R of an 8BitDo 6B
+// that is listed as a Mega Drive Mini pad, which has no L/R. Give every button the mapping doesn't use a free gamepad
+// button, so that all of them can be configured.
+static void MapLeftoverButtons(SDL_Gamepad *gamepad) {
+    SDL_Joystick *joystick = SDL_GetGamepadJoystick(gamepad);
+    char *current = SDL_GetGamepadMapping(gamepad);
+    if (joystick == nullptr || current == nullptr) {
+        if (current != nullptr) {
+            SDL_free(current);
+        }
+        return;
+    }
+    std::string mapping{current};
+    SDL_free(current);
+
+    // Collect the outputs and the raw buttons already in use. Entries after the GUID and name look like "a:b2",
+    // "dpup:-a4", "+lefty:a1", "platform:Windows"
+    std::set<std::string> usedOutputs;
+    std::set<int> usedButtons;
+    size_t pos = 0;
+    int field = 0;
+    while (pos <= mapping.size()) {
+        size_t end = mapping.find(',', pos);
+        if (end == std::string::npos) {
+            end = mapping.size();
+        }
+        if (field >= 2) {
+            const std::string entry = mapping.substr(pos, end - pos);
+            const size_t colon = entry.find(':');
+            if (colon != std::string::npos) {
+                std::string output = entry.substr(0, colon);
+                if (!output.empty() && (output[0] == '+' || output[0] == '-')) {
+                    output.erase(0, 1);
+                }
+                usedOutputs.insert(output);
+                const std::string input = entry.substr(colon + 1);
+                if (input.size() >= 2 && input[0] == 'b' && std::isdigit((unsigned char)input[1])) {
+                    usedButtons.insert(std::atoi(input.c_str() + 1));
+                }
+            }
+        }
+        pos = end + 1;
+        field++;
+    }
+
+    static constexpr const char *kFreeOutputs[] = {
+        "lefttrigger", "righttrigger", "leftshoulder", "rightshoulder", "back",    "guide",   "leftstick",
+        "rightstick",  "misc1",        "paddle1",      "paddle2",       "paddle3", "paddle4", "misc2",
+        "misc3",       "misc4",        "misc5",        "misc6",
+    };
+
+    std::string extra;
+    size_t nextOutput = 0;
+    const int numButtons = SDL_GetNumJoystickButtons(joystick);
+    for (int button = 0; button < numButtons; button++) {
+        if (usedButtons.contains(button)) {
+            continue;
+        }
+        while (nextOutput < std::size(kFreeOutputs) && usedOutputs.contains(kFreeOutputs[nextOutput])) {
+            nextOutput++;
+        }
+        if (nextOutput >= std::size(kFreeOutputs)) {
+            break;
+        }
+        extra += fmt::format("{}:b{},", kFreeOutputs[nextOutput], button);
+        usedOutputs.insert(kFreeOutputs[nextOutput]);
+    }
+    if (extra.empty()) {
+        return;
+    }
+
+    if (!mapping.empty() && mapping.back() != ',') {
+        mapping += ',';
+    }
+    mapping += extra;
+    if (SDL_SetGamepadMapping(SDL_GetGamepadID(gamepad), mapping.c_str())) {
+        devlog::info<grp::base>("Mapped leftover buttons of {}: {}", SDL_GetGamepadName(gamepad), extra);
+    }
+}
 
 // Visionmir: tells whether SDL is only guessing the layout of a DirectInput controller. Those guesses mix up the
 // buttons (8BitDo 6B, for one), so such controllers get the plain generic mapping below instead, which reads the
@@ -1471,6 +1555,7 @@ void App::RunEmulator() {
         if (gamepad != nullptr) {
             const int playerIndex = gamepadPlayerIndices.AssignPlayerIndex(id);
             gamepads[id] = gamepad;
+            MapLeftoverButtons(gamepad);
             // So the Controles window can show which device is "Controle N"
             SDL_SetGamepadPlayerIndex(gamepad, playerIndex);
             inputContext.ConnectGamepad(playerIndex);
