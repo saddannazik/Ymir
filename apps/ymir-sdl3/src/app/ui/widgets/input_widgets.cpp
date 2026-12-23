@@ -17,7 +17,10 @@ InputCaptureWidget::InputCaptureWidget(SharedContext &context, UnboundActionsWid
 
 void InputCaptureWidget::DrawInputBindButton(input::InputBind &bind, size_t elementIndex, void *context,
                                              float width) {
-    const std::string bindStr = input::ToHumanString(bind.elements[elementIndex]);
+    std::string bindStr = input::ToHumanString(bind.elements[elementIndex]);
+    if (bindStr.empty()) {
+        bindStr = "[não definido]";
+    }
     const std::string label = fmt::format("{}##bind_{}_{}", bindStr, elementIndex, bind.action.id);
     const float buttonWidth = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();

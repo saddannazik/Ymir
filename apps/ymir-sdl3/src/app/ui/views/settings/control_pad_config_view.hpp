@@ -37,7 +37,6 @@ private:
     const input::InputBind *m_hoveredBind = nullptr;
     const input::InputBind *m_nextHoveredBind = nullptr;
 
-    void DrawBindRow(const char *label, input::InputBind &bind, uint32 portIndex, float labelWidth, float rowWidth);
     void DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, float width,
                      bool alignWithColumns);
     void DrawFullTable(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex);

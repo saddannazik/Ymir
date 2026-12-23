@@ -118,129 +118,147 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
 
-    if (ImGui::Button("Restaurar padrão")) {
-        m_unboundActionsWidget.Capture(settings.ResetBinds(binds, true));
-        MakeDirty();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Limpar tudo")) {
-        m_unboundActionsWidget.Capture(settings.ResetBinds(binds, false));
-        MakeDirty();
-    }
-    ImGui::SameLine();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("Clique num botão do controle ou da lista para mapear. Botão direito apaga.");
-    m_unboundActionsWidget.Display();
-    ImGui::Spacing();
-
-    // Three columns (directions, picture, buttons) when there is room; otherwise the picture on top and the two
-    // lists side by side below it
+    // Layout in the style of Eden: framed boxes around the picture, each button with its name above its bind
     const float fontSize = ImGui::GetFontSize();
-    const float spacing = ImGui::GetStyle().ItemSpacing.x * 2.0f;
+    const float gap = fontSize * 0.75f;
     const float availWidth = ImGui::GetContentRegionAvail().x;
-    const bool wide = availWidth >= fontSize * 46.0f;
-    const float sideWidth = wide ? std::clamp(availWidth * 0.27f, fontSize * 13.0f, fontSize * 20.0f)
-                                 : std::floor((availWidth - spacing) * 0.5f);
-    const float centerWidth = wide ? std::max(fontSize * 10.0f, availWidth - sideWidth * 2.0f - spacing * 2.0f)
-                                   : std::min(availWidth, fontSize * 30.0f);
-    const float labelWidth = fontSize * 4.8f;
+    const float cellWidth = std::max(fontSize * 5.5f, std::floor(availWidth * 0.09f));
+    const float boxPadding = fontSize * 0.5f;
+    const float smallBoxWidth = cellWidth + boxPadding * 2.0f;
+    const float wideBoxWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
+    const float sideWidth = cellWidth * 3.0f + gap * 2.0f + boxPadding * 2.0f;
+    const float centerWidth = std::max(fontSize * 12.0f, availWidth - wideBoxWidth - sideWidth - gap * 2.0f);
+    const ImVec2 origin = ImGui::GetCursorPos();
 
-    auto sectionTitle = [&](const char *text) {
-        ImGui::Spacing();
-        ImGui::PushStyleColor(ImGuiCol_Text, kColSection);
-        ImGui::SeparatorText(text);
+    // A cell: the button name centered above a bind button
+    auto cell = [&](const char *label, input::InputBind &bind) {
+        ImGui::BeginGroup();
+        const bool highlighted = m_hoveredBind == &bind;
+        const float textWidth = ImGui::CalcTextSize(label).x;
+        const float cellX = ImGui::GetCursorPosX();
+        ImGui::SetCursorPosX(cellX + std::max(0.0f, (cellWidth - textWidth) * 0.5f));
+        ImGui::PushStyleColor(ImGuiCol_Text, highlighted ? kColLabelActive : kColLabel);
+        ImGui::TextUnformatted(label);
         ImGui::PopStyleColor();
-    };
-
-    auto leftColumn = [&] {
-        ImGui::BeginGroup();
-        sectionTitle("Direcional");
-        DrawBindRow("Cima", binds.up, portIndex, labelWidth, sideWidth);
-        DrawBindRow("Baixo", binds.down, portIndex, labelWidth, sideWidth);
-        DrawBindRow("Esquerda", binds.left, portIndex, labelWidth, sideWidth);
-        DrawBindRow("Direita", binds.right, portIndex, labelWidth, sideWidth);
-        sectionTitle("Analógico como direcional");
-        DrawBindRow("Eixo", binds.dpad, portIndex, labelWidth, sideWidth);
-        sectionTitle("Ombro esquerdo");
-        DrawBindRow("L", binds.l, portIndex, labelWidth, sideWidth);
-        ImGui::Dummy(ImVec2(sideWidth, 0));
+        ImGui::SetCursorPosX(cellX);
+        if (highlighted) {
+            ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(kColAccent));
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
+        }
+        m_inputCaptureWidget.DrawInputBindButton(bind, 0, &m_context.controlPadInputs[portIndex], cellWidth);
+        if (ImGui::IsItemHovered()) {
+            m_nextHoveredBind = &bind;
+        }
+        if (highlighted) {
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor();
+        }
         ImGui::EndGroup();
     };
 
-    auto rightColumn = [&] {
+    // A framed box with a centered title; its content is drawn by fn
+    auto box = [&](const char *title, float width, auto &&fn) {
+        ImDrawList *drawList = ImGui::GetWindowDrawList();
+        const ImVec2 start = ImGui::GetCursorScreenPos();
         ImGui::BeginGroup();
-        sectionTitle("Botões");
-        DrawBindRow("A", binds.a, portIndex, labelWidth, sideWidth);
-        DrawBindRow("B", binds.b, portIndex, labelWidth, sideWidth);
-        DrawBindRow("C", binds.c, portIndex, labelWidth, sideWidth);
-        DrawBindRow("X", binds.x, portIndex, labelWidth, sideWidth);
-        DrawBindRow("Y", binds.y, portIndex, labelWidth, sideWidth);
-        DrawBindRow("Z", binds.z, portIndex, labelWidth, sideWidth);
-        sectionTitle("Ombro direito e Start");
-        DrawBindRow("R", binds.r, portIndex, labelWidth, sideWidth);
-        DrawBindRow("Start", binds.start, portIndex, labelWidth, sideWidth);
-        ImGui::Dummy(ImVec2(sideWidth, 0));
+        const float titleWidth = ImGui::CalcTextSize(title).x;
+        ImGui::SetCursorScreenPos(ImVec2(start.x + std::max(0.0f, (width - titleWidth) * 0.5f), start.y));
+        ImGui::PushStyleColor(ImGuiCol_Text, kColSection);
+        ImGui::TextUnformatted(title);
+        ImGui::PopStyleColor();
+        const float frameTop = ImGui::GetCursorScreenPos().y;
+        ImGui::SetCursorScreenPos(ImVec2(start.x + boxPadding, frameTop + boxPadding * 0.6f));
+        ImGui::BeginGroup();
+        fn();
         ImGui::EndGroup();
+        const float bottom = ImGui::GetItemRectMax().y + boxPadding;
+        ImGui::SetCursorScreenPos(ImVec2(start.x, bottom));
+        ImGui::Dummy(ImVec2(width, 0));
+        ImGui::EndGroup();
+        drawList->AddRect(ImVec2(start.x, frameTop - fontSize * 0.1f), ImVec2(start.x + width, bottom),
+                          IM_COL32(255, 255, 255, 40), fontSize * 0.3f);
     };
 
-    if (wide) {
-        leftColumn();
-        ImGui::SameLine(0.0f, spacing);
-        ImGui::BeginGroup();
-        DrawPicture(binds, portIndex, centerWidth, true);
-        ImGui::EndGroup();
-        ImGui::SameLine(0.0f, spacing);
-        rightColumn();
-    } else {
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (availWidth - centerWidth) * 0.5f));
-        ImGui::BeginGroup();
+    // ---- Left column: shoulder L, D-pad, analog --------------------------------------------------------------------
+    ImGui::BeginGroup();
+    box("Ombro L", smallBoxWidth, [&] { cell("L", binds.l); });
+    ImGui::Dummy(ImVec2(0, gap));
+    box("Direcional", wideBoxWidth, [&] {
+        cell("Esquerda", binds.left);
+        ImGui::SameLine(0.0f, gap);
+        cell("Cima", binds.up);
+        cell("Baixo", binds.down);
+        ImGui::SameLine(0.0f, gap);
+        cell("Direita", binds.right);
+    });
+    ImGui::Dummy(ImVec2(0, gap));
+    box("Analógico", wideBoxWidth, [&] { cell("Direcional", binds.dpad); });
+    ImGui::EndGroup();
+
+    // ---- Center: Start above the picture ----------------------------------------------------------------------------
+    ImGui::SameLine(0.0f, gap);
+    ImGui::BeginGroup();
+    {
+        const ImVec2 colStart = ImGui::GetCursorScreenPos();
+        ImGui::SetCursorScreenPos(ImVec2(colStart.x + (centerWidth - smallBoxWidth) * 0.5f, colStart.y));
+        box("Start", smallBoxWidth, [&] { cell("Start", binds.start); });
+        ImGui::SetCursorScreenPos(ImVec2(colStart.x, ImGui::GetCursorScreenPos().y + gap));
         DrawPicture(binds, portIndex, centerWidth, false);
-        ImGui::EndGroup();
-        leftColumn();
-        ImGui::SameLine(0.0f, spacing);
-        rightColumn();
     }
+    ImGui::EndGroup();
+
+    // ---- Right column: shoulder R, face buttons ---------------------------------------------------------------------
+    ImGui::SameLine(0.0f, gap);
+    ImGui::BeginGroup();
+    {
+        const ImVec2 colStart = ImGui::GetCursorScreenPos();
+        ImGui::SetCursorScreenPos(ImVec2(colStart.x + sideWidth - smallBoxWidth, colStart.y));
+        box("Ombro R", smallBoxWidth, [&] { cell("R", binds.r); });
+        ImGui::SetCursorScreenPos(ImVec2(colStart.x, ImGui::GetCursorScreenPos().y + gap));
+        box("Botões", sideWidth, [&] {
+            cell("X", binds.x);
+            ImGui::SameLine(0.0f, gap);
+            cell("Y", binds.y);
+            ImGui::SameLine(0.0f, gap);
+            cell("Z", binds.z);
+            cell("A", binds.a);
+            ImGui::SameLine(0.0f, gap);
+            cell("B", binds.b);
+            ImGui::SameLine(0.0f, gap);
+            cell("C", binds.c);
+        });
+    }
+    ImGui::EndGroup();
+
+    // ---- Bottom: help on the left, Restore/Clear on the right ------------------------------------------------------
+    ImGui::Dummy(ImVec2(0, gap));
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("Clique num campo ou num botão da foto para mapear. Botão direito apaga.");
+    {
+        const char *restoreLabel = "Restaurar padrão";
+        const char *clearLabel = "Limpar tudo";
+        const ImGuiStyle &style = ImGui::GetStyle();
+        const float buttonsWidth = ImGui::CalcTextSize(restoreLabel).x + ImGui::CalcTextSize(clearLabel).x +
+                                   style.FramePadding.x * 4.0f + style.ItemSpacing.x;
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX(), origin.x + availWidth - buttonsWidth));
+        if (ImGui::Button(restoreLabel)) {
+            m_unboundActionsWidget.Capture(settings.ResetBinds(binds, true));
+            MakeDirty();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(clearLabel)) {
+            m_unboundActionsWidget.Capture(settings.ResetBinds(binds, false));
+            MakeDirty();
+        }
+    }
+    m_unboundActionsWidget.Display();
 
     ImGui::Spacing();
-    ImGui::Spacing();
-    if (ImGui::CollapsingHeader("Todas as teclas (até 5 por botão)")) {
+    if (ImGui::CollapsingHeader("Mais teclas por botão (até 5)")) {
         DrawFullTable(binds, portIndex);
     }
 
     m_inputCaptureWidget.DrawCapturePopup();
-}
-
-void ControlPadConfigView::DrawBindRow(const char *label, input::InputBind &bind, uint32 portIndex, float labelWidth,
-                                       float rowWidth) {
-    const bool highlighted = m_hoveredBind == &bind;
-
-    const ImVec2 rowStart = ImGui::GetCursorScreenPos();
-    ImGui::AlignTextToFramePadding();
-    ImGui::PushStyleColor(ImGuiCol_Text, highlighted ? kColLabelActive : kColLabel);
-    ImGui::TextUnformatted(label);
-    ImGui::PopStyleColor();
-
-    // Two bind slots side by side; the full table below has all five
-    const float spacing = ImGui::GetStyle().ItemSpacing.x;
-    const float buttonWidth = std::floor((rowWidth - labelWidth - spacing) * 0.5f - spacing * 0.5f);
-    ImGui::SameLine(rowStart.x - ImGui::GetWindowPos().x + ImGui::GetScrollX() + labelWidth);
-    if (highlighted) {
-        ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(kColAccent));
-        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.5f);
-    }
-    m_inputCaptureWidget.DrawInputBindButton(bind, 0, &m_context.controlPadInputs[portIndex], buttonWidth);
-    bool hovered = ImGui::IsItemHovered();
-    ImGui::SameLine();
-    m_inputCaptureWidget.DrawInputBindButton(bind, 1, &m_context.controlPadInputs[portIndex], buttonWidth);
-    hovered |= ImGui::IsItemHovered();
-    if (highlighted) {
-        ImGui::PopStyleVar();
-        ImGui::PopStyleColor();
-    }
-
-    if (hovered) {
-        m_nextHoveredBind = &bind;
-    }
 }
 
 void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, float width,

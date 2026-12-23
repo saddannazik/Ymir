@@ -1190,8 +1190,11 @@ struct Direct3D12GraphicsContext::Impl {
         D3D12Resource &stagingBuffer = texture.stagingBuffers[frameIndex];
         void *stagingBufferData = texture.stagingBuffersData[frameIndex];
 
-        // Copy data to staging buffer
-        fnUpdate(stagingBufferData, texture.rowPitch);
+        // Copy data to staging buffer.
+        // Visionmir fix: the copy below reads the staging buffer using the placed footprint, whose row pitch is
+        // aligned to D3D12_TEXTURE_DATA_PITCH_ALIGNMENT (256 bytes). Writing rows with the tight pitch skewed every
+        // texture whose width isn't a multiple of 64 pixels (RGBA8).
+        fnUpdate(stagingBufferData, texture.footprint.Footprint.RowPitch);
 
         if (FAILED(fenceOps.Signal(cmdQueue, fenceValueOps))) {
             return util::ErrorMessage{"Failed to signal fence before executing operations"};

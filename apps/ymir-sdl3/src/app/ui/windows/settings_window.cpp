@@ -40,7 +40,7 @@ void SettingsWindow::PrepareWindow() {
 
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     // Room for the controller page (picture between two columns) next to the side menu
-    const ImVec2 minSize(900 * imguiData->displayScale, 520 * imguiData->displayScale);
+    const ImVec2 minSize(960 * imguiData->displayScale, 560 * imguiData->displayScale);
     const ImVec2 maxSize(1600 * imguiData->displayScale, 1000 * imguiData->displayScale);
     ImGui::SetNextWindowSizeConstraints(minSize, maxSize);
 }
