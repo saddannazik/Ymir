@@ -117,8 +117,8 @@ void PeripheralConfigWindow::RestoreSnapshot() {
 void PeripheralConfigWindow::PrepareWindow() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     const float scale = imguiData->displayScale;
-    ImGui::SetNextWindowSizeConstraints(ImVec2(880 * scale, 580 * scale), ImVec2(1600 * scale, 1000 * scale));
-    ImGui::SetNextWindowSize(ImVec2(920 * scale, 620 * scale), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(920 * scale, 660 * scale), ImVec2(1600 * scale, 1100 * scale));
+    ImGui::SetNextWindowSize(ImVec2(960 * scale, 700 * scale), ImGuiCond_FirstUseEver);
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));

@@ -335,7 +335,9 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
         const float x = ImGui::GetCursorPosX();
         ImGui::SetCursorPosX(x + centerWidth * 0.08f);
         cell("L", binds.l);
-        ImGui::SameLine(x + centerWidth * 0.92f - cellWidth);
+        // SetCursorPosX, not SameLine(offset): inside a group SameLine adds the group's indent a second time
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
         cell("R", binds.r);
         DrawPicture(binds, portIndex, device, centerWidth);
         centerIn(x, centerWidth, cellWidth);
