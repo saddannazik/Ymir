@@ -86,6 +86,7 @@ void PeripheralConfigWindow::TakeSnapshot() {
         m_snapshot.type[port] = settings.input.ports[port].type;
         m_snapshot.device[port] = settings.input.ports[port].device;
     }
+    m_snapshot.home = settings.input.ports[0].home.elements;
     m_snapshot.deadzone = settings.input.gamepad.lsDeadzone;
     m_snapshot.valid = true;
 }
@@ -107,6 +108,7 @@ void PeripheralConfigWindow::RestoreSnapshot() {
             settings.input.ports[port].type = m_snapshot.type[port];
         }
     }
+    settings.input.ports[0].home.elements = m_snapshot.home;
     settings.input.gamepad.lsDeadzone = m_snapshot.deadzone;
     settings.MakeDirty();
     m_context.EnqueueEvent(events::gui::RebindInputs());
@@ -453,7 +455,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     switch (type) {
         using enum peripheral::PeripheralType;
     case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
-    case ControlPad: m_controlPadView.Display(portSettings.controlPad, portIndex, device); break;
+    case ControlPad: m_controlPadView.Display(portSettings.controlPad, portIndex, device, portIndex == 0 ? &portSettings.home : nullptr); break;
     case AnalogPad: m_analogPadView.Display(portSettings.analogPad, portIndex); break;
     case ArcadeRacer: m_arcadeRacerView.Display(portSettings.arcadeRacer, portIndex); break;
     case MissionStick: m_missionStickView.Display(portSettings.missionStick, portIndex); break;

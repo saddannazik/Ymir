@@ -300,6 +300,9 @@ struct Settings {
             // "Controle N". Only the keys or buttons of that device are active for the player.
             int device = -1;
 
+            // Visionmir: the Home button (player 1 only) closes the game and returns to the game library
+            input::InputBind home{actions::visionmir::Home};
+
             struct ControlPad {
                 struct Binds {
                     input::InputBind a{actions::control_pad::A};
@@ -637,6 +640,10 @@ private:
     std::array<InputMap, 2> m_missionStickInputs;
     std::array<InputMap, 2> m_virtuaGunInputs;
     std::array<InputMap, 2> m_shuttleMouseInputs;
+
+    // Visionmir: the Home button of player 1, which follows player 1's device
+    InputMap m_homeInputs;
+    int m_homeContextTag = 0;
 
     InputMap &GetInputMapForContext(void *context);
 

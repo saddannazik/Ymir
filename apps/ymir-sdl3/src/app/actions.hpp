@@ -305,6 +305,13 @@ namespace shuttle_mouse {
 
 } // namespace shuttle_mouse
 
+// Visionmir actions. Kept at the end of the file so the IDs of the actions above don't change.
+namespace visionmir {
+
+    DEF_ACTION(Home)::Trigger(ACTION_ID, "Visionmir", "Home (close the game and return to the library)");
+
+} // namespace visionmir
+
 } // namespace app::actions
 
 #undef DEF_ACTION

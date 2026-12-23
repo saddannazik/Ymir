@@ -811,6 +811,9 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         m_virtuaGunInputs[i].context = &m_context.virtuaGunInputs[i];
         m_shuttleMouseInputs[i].context = &m_context.shuttleMouseInputs[i];
     }
+    {
+        m_homeInputs.context = &m_homeContextTag;
+    }
 
     mapInput(m_actionInputs, hotkeys.openSettings);
     mapInput(m_actionInputs, hotkeys.toggleWindowedVideoOutput);
@@ -1015,6 +1018,7 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         mapVirtuaGun(m_virtuaGunInputs[i], input.ports[i].virtuaGun.binds);
         mapShuttleMouse(m_shuttleMouseInputs[i], input.ports[i].shuttleMouse.binds);
     }
+    mapInput(m_homeInputs, input.ports[0].home);
 
     ResetToDefaults();
 }
@@ -1418,6 +1422,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             if (auto tblPort = tblInput[name]) {
                 Parse(tblPort, "PeripheralType", portSettings.type);
                 Parse(tblPort, "Device", portSettings.device, -1, -1, 15);
+                Parse(tblPort, "Home", portSettings.home);
 
                 auto parseControlPadBinds = [&](auto &tblBinds) {
                     Parse(tblBinds, "A", portSettings.controlPad.binds.a);
@@ -1756,6 +1761,7 @@ SettingsSaveResult Settings::Save() {
         return toml::table{{
             {"PeripheralType", ToTOML(port.type)},
             {"Device", port.device},
+            {"Home", ToTOML(port.home)},
             {"ControlPad", toml::table{{
                 {"Binds", toml::table{{
                     {"A", ToTOML(port.controlPad.binds.a)},
@@ -2175,28 +2181,11 @@ void Settings::RebindInputs() {
     auto &inputContext = m_context.inputContext;
     inputContext.UnmapAllActions();
 
-    // device: kAnyDevice for hotkeys; for a player, -1 keeps only keyboard and mouse inputs and 0 or more keeps only
-    // the inputs of that gamepad
-    static constexpr int kAnyDevice = -100;
-    auto fromDevice = [](const input::InputElement &element, int device) {
-        using Type = input::InputElement::Type;
-        switch (element.type) {
-        case Type::GamepadButton: return device == static_cast<int>(element.gamepadButton.id);
-        case Type::GamepadAxis1D: return device == static_cast<int>(element.gamepadAxis1D.id);
-        case Type::GamepadAxis2D: return device == static_cast<int>(element.gamepadAxis2D.id);
-        case Type::None: return true;
-        default: return device < 0; // keyboard and mouse
-        }
-    };
-
-    auto bindAll = [&](InputMap &map, int device = kAnyDevice) {
+    auto bindAll = [&](InputMap &map) {
         for (auto &[action, mappings] : map.map) {
             for (auto *bind : mappings) {
                 assert(bind != nullptr);
                 for (auto &element : bind->elements) {
-                    if (device != kAnyDevice && !fromDevice(element, device)) {
-                        continue;
-                    }
                     // Sanitize configuration in case the user tampered with the configuration file
 
                     // Skip ESC binds
@@ -2257,15 +2246,27 @@ void Settings::RebindInputs() {
 
     bindAll(m_actionInputs);
 
+    // Visionmir: each player only takes the keys or buttons of its chosen device (keyboard or one controller). All
+    // binds stay mapped and saved; the inputs of other devices are just ignored for that player.
+    bindAll(m_homeInputs);
+    inputContext.ClearContextDevices();
+    inputContext.SetContextDevice(m_homeInputs.context, input.ports[0].device);
+    for (uint32 i = 0; i < 2; ++i) {
+        for (InputMap *map : {&m_controlPadInputs[i], &m_analogPadInputs[i], &m_arcadeRacerInputs[i],
+                              &m_missionStickInputs[i], &m_virtuaGunInputs[i], &m_shuttleMouseInputs[i]}) {
+            inputContext.SetContextDevice(map->context, input.ports[i].device);
+        }
+    }
+
     for (uint32 i = 0; i < 2; ++i) {
         switch (input.ports[i].type) {
         case peripheral::PeripheralType::None: break;
-        case peripheral::PeripheralType::ControlPad: bindAll(m_controlPadInputs[i], input.ports[i].device); break;
-        case peripheral::PeripheralType::AnalogPad: bindAll(m_analogPadInputs[i], input.ports[i].device); break;
-        case peripheral::PeripheralType::ArcadeRacer: bindAll(m_arcadeRacerInputs[i], input.ports[i].device); break;
-        case peripheral::PeripheralType::MissionStick: bindAll(m_missionStickInputs[i], input.ports[i].device); break;
-        case peripheral::PeripheralType::VirtuaGun: bindAll(m_virtuaGunInputs[i], input.ports[i].device); break;
-        case peripheral::PeripheralType::ShuttleMouse: bindAll(m_shuttleMouseInputs[i], input.ports[i].device); break;
+        case peripheral::PeripheralType::ControlPad: bindAll(m_controlPadInputs[i]); break;
+        case peripheral::PeripheralType::AnalogPad: bindAll(m_analogPadInputs[i]); break;
+        case peripheral::PeripheralType::ArcadeRacer: bindAll(m_arcadeRacerInputs[i]); break;
+        case peripheral::PeripheralType::MissionStick: bindAll(m_missionStickInputs[i]); break;
+        case peripheral::PeripheralType::VirtuaGun: bindAll(m_virtuaGunInputs[i]); break;
+        case peripheral::PeripheralType::ShuttleMouse: bindAll(m_shuttleMouseInputs[i]); break;
         }
     }
 
@@ -2365,6 +2366,7 @@ void Settings::SyncInputSettings() {
     };
 
     sync(m_actionInputs);
+    sync(m_homeInputs);
 
     for (uint32 i = 0; i < 2; ++i) {
         switch (input.ports[i].type) {

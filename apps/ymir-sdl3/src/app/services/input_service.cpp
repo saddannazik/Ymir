@@ -124,6 +124,13 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
         });
     }
 
+    // Visionmir: Home button
+    {
+        inputContext.SetTriggerHandler(actions::visionmir::Home, [&](void *, const input::InputElement &) {
+            m_context.homeRequested = true;
+        });
+    }
+
     // Save states
     {
         inputContext.SetTriggerHandler(actions::save_states::QuickLoadState, [&](void *, const input::InputElement &) {

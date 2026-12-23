@@ -129,6 +129,9 @@ namespace grp {
 } // namespace grp
 
 struct SharedContext {
+    // Visionmir: set by the Home button; the app closes the game and shows the game library
+    bool homeRequested = false;
+
     util::ServiceLocator serviceLocator;
 
     struct SaturnContainer {

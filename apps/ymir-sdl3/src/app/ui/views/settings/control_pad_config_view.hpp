@@ -20,7 +20,9 @@ public:
     ControlPadConfigView(SharedContext &context);
 
     // device: -1 shows the keyboard keys, 0 or more shows the buttons of that gamepad
-    void Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex, int device);
+    // home: the Home button bind, shown under Start for player 1; nullptr hides it
+    void Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex, int device,
+                 input::InputBind *home = nullptr);
 
     void RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds);
     void ClearAll(Settings::Input::Port::ControlPad::Binds &binds);
@@ -49,6 +51,8 @@ private:
     // Binds whose key or button is held right now, shown lit on the picture and in the fields
     std::unordered_set<const input::InputBind *> m_pressedBinds;
     void UpdatePressedBinds(Settings::Input::Port::ControlPad::Binds &binds, int device);
+
+    int m_homeCaptureTag = 0;
 
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;

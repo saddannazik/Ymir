@@ -117,6 +117,9 @@ private:
     // Visionmir: the gamepad moves the selection and launches games in the library (and nowhere else)
     bool m_scrollToSelected = false;
     bool m_gamepadLaunch = false;
+    int m_padDir = 0;
+    double m_padRepeatAt = 0.0;
+    bool m_padConfirmHeld = false;
     void HandleGamepad(const std::vector<int> &visible, int columns);
     bool m_launchRequested = false;
 

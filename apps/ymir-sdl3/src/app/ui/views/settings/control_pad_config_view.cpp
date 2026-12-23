@@ -218,7 +218,7 @@ void ControlPadConfigView::UpdatePressedBinds(Settings::Input::Port::ControlPad:
 }
 
 void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex,
-                                   int device) {
+                                   int device, input::InputBind *home) {
     auto &binds = controllerSettings.binds;
 
     if (!m_picture.loaded) {
@@ -237,11 +237,13 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     const float cellWidth = std::max(fontSize * 6.0f, std::floor(availWidth * 0.105f));
     const float boxPadding = fontSize * 0.6f;
     const float sideWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
-    const float centerWidth = std::max(fontSize * 12.0f, availWidth - sideWidth * 2.0f - gap * 2.0f);
+    const float faceSideWidth = cellWidth * 3.0f + gap * 2.0f + boxPadding * 2.0f;
+    const float centerWidth = std::max(fontSize * 12.0f, availWidth - sideWidth - faceSideWidth - gap * 2.0f);
     void *inputCtx = &m_context.controlPadInputs[portIndex];
 
     // A cell: the button name centered above a bind button
-    auto cell = [&](const char *label, input::InputBind &bind, bool gamepadOnly = false) {
+    auto cell = [&](const char *label, input::InputBind &bind, bool gamepadOnly = false, void *ctx = nullptr) {
+        void *const bindCtx = ctx != nullptr ? ctx : inputCtx;
         ImGui::BeginGroup();
         const bool pressed = m_pressedBinds.contains(&bind);
         const bool highlighted = m_hoveredBind == &bind || pressed;
@@ -263,7 +265,7 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
                 ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(pressed ? kColPressed : kColAccent));
                 ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
             }
-            m_inputCaptureWidget.DrawInputBindButton(bind, SlotFor(bind, device), inputCtx, cellWidth);
+            m_inputCaptureWidget.DrawInputBindButton(bind, SlotFor(bind, device), bindCtx, cellWidth);
             if (ImGui::IsItemHovered()) {
                 m_nextHoveredBind = &bind;
             }
@@ -298,44 +300,67 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
                           fontSize * 0.25f);
     };
 
-    // ---- Left column: D-pad, then shoulders, Start and analog -------------------------------------------------------
+    // Moves the cursor so the next item of the given width is centered in a span starting at x
+    auto centerIn = [](float spanX, float spanWidth, float itemWidth) {
+        ImGui::SetCursorPosX(spanX + std::max(0.0f, std::floor((spanWidth - itemWidth) * 0.5f)));
+    };
+    const float innerWidth = cellWidth * 2.0f + gap;
+
+    // ---- Left column: the D-pad as a cross, then the analog D-pad -------------------------------------------------
     ImGui::BeginGroup();
     box("Direcional", sideWidth, [&] {
+        const float x = ImGui::GetCursorPosX();
+        centerIn(x, innerWidth, cellWidth);
         cell("Cima", binds.up);
-        ImGui::SameLine(0.0f, gap);
-        cell("Baixo", binds.down);
+        ImGui::SetCursorPosX(x);
         cell("Esquerda", binds.left);
         ImGui::SameLine(0.0f, gap);
         cell("Direita", binds.right);
+        centerIn(x, innerWidth, cellWidth);
+        cell("Baixo", binds.down);
     });
     ImGui::Dummy(ImVec2(0, gap * 0.5f));
-    box("Gatilhos e Start", sideWidth, [&] {
-        cell("L", binds.l);
-        ImGui::SameLine(0.0f, gap);
-        cell("R", binds.r);
-        cell("Start", binds.start);
-        ImGui::SameLine(0.0f, gap);
-        cell("Analógico", binds.dpad, true);
+    box("Analógico", sideWidth, [&] {
+        const float x = ImGui::GetCursorPosX();
+        centerIn(x, innerWidth, cellWidth);
+        cell("Direcional", binds.dpad, true);
     });
     ImGui::EndGroup();
     m_sideHeight = ImGui::GetItemRectSize().y;
 
-    // ---- Center: the picture, centered against the side columns -----------------------------------------------------
+    // ---- Center: L and R over the shoulders, the picture, then Start (and Home for player 1) under it --------------
     ImGui::SameLine(0.0f, gap);
-    DrawPicture(binds, portIndex, device, centerWidth);
+    ImGui::BeginGroup();
+    {
+        const float x = ImGui::GetCursorPosX();
+        ImGui::SetCursorPosX(x + centerWidth * 0.08f);
+        cell("L", binds.l);
+        ImGui::SameLine(x + centerWidth * 0.92f - cellWidth);
+        cell("R", binds.r);
+        DrawPicture(binds, portIndex, device, centerWidth);
+        centerIn(x, centerWidth, cellWidth);
+        cell("Start", binds.start);
+        if (home != nullptr) {
+            centerIn(x, centerWidth, cellWidth);
+            cell("Home", *home, false, &m_homeCaptureTag);
+            ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
+        }
+    }
+    ImGui::EndGroup();
 
-    // ---- Right column: face buttons in two columns, as on the controller --------------------------------------------
+    // ---- Right column: face buttons as on the controller, X Y Z over A B C -----------------------------------------
     ImGui::SameLine(0.0f, gap);
-    box("Botões", sideWidth, [&] {
-        cell("A", binds.a);
-        ImGui::SameLine(0.0f, gap);
+    box("Botões", faceSideWidth, [&] {
         cell("X", binds.x);
-        cell("B", binds.b);
         ImGui::SameLine(0.0f, gap);
         cell("Y", binds.y);
-        cell("C", binds.c);
         ImGui::SameLine(0.0f, gap);
         cell("Z", binds.z);
+        cell("A", binds.a);
+        ImGui::SameLine(0.0f, gap);
+        cell("B", binds.b);
+        ImGui::SameLine(0.0f, gap);
+        cell("C", binds.c);
     });
 
     m_unboundActionsWidget.Display();
@@ -353,19 +378,19 @@ void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds 
         return;
     }
 
-    // Never taller than the side columns, so the window keeps its size
+    // L/R sit above the picture and Start (and Home) under it, so keep it a bit shorter than the side columns
     float drawWidth = width;
     const float aspect = m_picture.size.y / m_picture.size.x;
-    if (m_sideHeight > 0.0f && drawWidth * aspect > m_sideHeight) {
-        drawWidth = std::floor(m_sideHeight / aspect);
+    const float maxHeight = m_sideHeight * 0.8f;
+    if (maxHeight > 0.0f && drawWidth * aspect > maxHeight) {
+        drawWidth = std::floor(maxHeight / aspect);
     }
     const float height = std::floor(drawWidth * aspect);
 
     ImGui::BeginGroup();
     const ImVec2 groupPos = ImGui::GetCursorScreenPos();
-    const ImVec2 pos(groupPos.x + std::floor((width - drawWidth) * 0.5f),
-                     groupPos.y + std::max(0.0f, std::floor((m_sideHeight - height) * 0.5f)));
-    ImGui::Dummy(ImVec2(width, std::max(m_sideHeight, height)));
+    const ImVec2 pos(groupPos.x + std::floor((width - drawWidth) * 0.5f), groupPos.y);
+    ImGui::Dummy(ImVec2(width, height));
     ImGui::SetCursorScreenPos(pos);
     ImGui::InvisibleButton("##pad_picture", ImVec2(drawWidth, height));
     const bool pictureHovered = ImGui::IsItemHovered();

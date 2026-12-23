@@ -49,6 +49,7 @@ private:
         std::array<std::array<BindElements, kNumPadBinds>, 2> controlPad;
         std::array<ymir::peripheral::PeripheralType, 2> type;
         std::array<int, 2> device{-1, -1};
+        BindElements home{};
         float deadzone = 0.0f;
         bool valid = false;
     };

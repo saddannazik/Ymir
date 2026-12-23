@@ -1,5 +1,7 @@
 #include "game_library_view.hpp"
 
+#include <app/settings.hpp>
+
 #include <app/events/emu_event_factory.hpp>
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
@@ -904,6 +906,56 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
 
 void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns) {
     m_gamepadLaunch = false;
+
+    // The gamepad buttons player 1 configured in the Controles window: D-pad, A and Start. Only gamepad inputs count
+    // here; the keyboard already works through the interface.
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    auto &binds = settings.input.ports[0].controlPad.binds;
+    auto &inputContext = m_context.inputContext;
+    auto held = [&](const input::InputBind &bind) {
+        for (const input::InputElement &element : bind.elements) {
+            if (element.type == input::InputElement::Type::GamepadButton &&
+                inputContext.IsPressed(element.gamepadButton.id, element.gamepadButton.button)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    // The analog D-pad bind (D-pad and stick of a controller)
+    float dpadX = 0.0f;
+    float dpadY = 0.0f;
+    for (const input::InputElement &element : binds.dpad.elements) {
+        if (element.type == input::InputElement::Type::GamepadAxis2D) {
+            auto [x, y] = inputContext.GetAxis2D(element.gamepadAxis2D.id, element.gamepadAxis2D.axis);
+            if (std::abs(x) > std::abs(dpadX)) {
+                dpadX = x;
+            }
+            if (std::abs(y) > std::abs(dpadY)) {
+                dpadY = y;
+            }
+        }
+    }
+    const bool left = held(binds.left) || dpadX < -0.5f;
+    const bool right = held(binds.right) || dpadX > 0.5f;
+    const bool up = held(binds.up) || dpadY < -0.5f;
+    const bool down = held(binds.down) || dpadY > 0.5f;
+    const bool confirm = held(binds.a) || held(binds.start);
+
+    // Edge detection with key repeat while a direction is held
+    const double now = ImGui::GetTime();
+    const int dir = left ? 1 : right ? 2 : up ? 3 : down ? 4 : 0;
+    bool step = false;
+    if (dir != 0 && dir != m_padDir) {
+        step = true;
+        m_padRepeatAt = now + 0.35;
+    } else if (dir != 0 && now >= m_padRepeatAt) {
+        step = true;
+        m_padRepeatAt = now + 0.09;
+    }
+    m_padDir = dir;
+    const bool confirmPressed = confirm && !m_padConfirmHeld;
+    m_padConfirmHeld = confirm;
+
     if (visible.empty() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
         return;
     }
@@ -913,16 +965,14 @@ void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns
         return;
     }
 
-    auto pressed = [](ImGuiKey a, ImGuiKey b) { return ImGui::IsKeyPressed(a, true) || ImGui::IsKeyPressed(b, true); };
     int move = 0;
-    if (pressed(ImGuiKey_GamepadDpadLeft, ImGuiKey_GamepadLStickLeft)) {
-        move = -1;
-    } else if (pressed(ImGuiKey_GamepadDpadRight, ImGuiKey_GamepadLStickRight)) {
-        move = 1;
-    } else if (pressed(ImGuiKey_GamepadDpadUp, ImGuiKey_GamepadLStickUp)) {
-        move = -columns;
-    } else if (pressed(ImGuiKey_GamepadDpadDown, ImGuiKey_GamepadLStickDown)) {
-        move = columns;
+    if (step) {
+        switch (dir) {
+        case 1: move = -1; break;
+        case 2: move = 1; break;
+        case 3: move = -columns; break;
+        case 4: move = columns; break;
+        }
     }
 
     int pos = -1;
@@ -937,9 +987,8 @@ void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns
         m_selected = visible[pos];
         m_scrollToSelected = true;
     }
-    // A (or Start) launches the selected game
-    if (pos >= 0 &&
-        (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false))) {
+    // A or Start launches the selected game
+    if (pos >= 0 && confirmPressed) {
         m_gamepadLaunch = true;
     }
 }

@@ -623,20 +623,23 @@ void InputContext::ProcessEvent(const InputEvent &event, bool changed) {
                 ProcessButtonAction(event.element, event.buttonPressed);
             }
             if (event.buttonPressed && (action->second.action.kind == Action::Kind::RepeatableTrigger || changed)) {
-                if (auto handler = m_triggerHandlers.find(action->second.action); handler != m_triggerHandlers.end()) {
+                if (auto handler = m_triggerHandlers.find(action->second.action);
+                    handler != m_triggerHandlers.end() && IsFromContextDevice(action->second.context, event.element)) {
                     handler->second(action->second.context, event.element);
                 }
             }
             break;
         case InputElement::Type::MouseAxis1D: [[fallthrough]];
         case InputElement::Type::GamepadAxis1D:
-            if (auto handler = m_axis1DHandlers.find(action->second.action); handler != m_axis1DHandlers.end()) {
+            if (auto handler = m_axis1DHandlers.find(action->second.action);
+                handler != m_axis1DHandlers.end() && IsFromContextDevice(action->second.context, event.element)) {
                 handler->second(action->second.context, event.element, event.axis1DValue);
             }
             break;
         case InputElement::Type::MouseAxis2D: [[fallthrough]];
         case InputElement::Type::GamepadAxis2D:
-            if (auto handler = m_axis2DHandlers.find(action->second.action); handler != m_axis2DHandlers.end()) {
+            if (auto handler = m_axis2DHandlers.find(action->second.action);
+                handler != m_axis2DHandlers.end() && IsFromContextDevice(action->second.context, event.element)) {
                 handler->second(action->second.context, event.element, event.axis2D.x, event.axis2D.y);
             }
             break;
@@ -646,9 +649,24 @@ void InputContext::ProcessEvent(const InputEvent &event, bool changed) {
 
 void InputContext::ProcessButtonAction(const InputElement &element, bool pressed) {
     if (auto action = m_actions.find(element); action != m_actions.end()) {
-        if (auto handler = m_buttonHandlers.find(action->second.action); handler != m_buttonHandlers.end()) {
+        if (auto handler = m_buttonHandlers.find(action->second.action);
+            handler != m_buttonHandlers.end() && IsFromContextDevice(action->second.context, element)) {
             handler->second(action->second.context, element, pressed);
         }
+    }
+}
+
+bool InputContext::IsFromContextDevice(void *context, const InputElement &element) const {
+    auto it = m_contextDevices.find(context);
+    if (it == m_contextDevices.end()) {
+        return true; // hotkeys and anything else without a device take every input
+    }
+    const int device = it->second;
+    switch (element.type) {
+    case InputElement::Type::GamepadButton: return device == static_cast<int>(element.gamepadButton.id);
+    case InputElement::Type::GamepadAxis1D: return device == static_cast<int>(element.gamepadAxis1D.id);
+    case InputElement::Type::GamepadAxis2D: return device == static_cast<int>(element.gamepadAxis2D.id);
+    default: return device < 0; // keyboard and mouse
     }
 }
 

@@ -201,6 +201,15 @@ public:
     // Clears all action mappings.
     void UnmapAllActions();
 
+    /// @brief Visionmir: restricts the actions of a context (a player) to one device: -1 is the keyboard and mouse,
+    /// 0 or more is that gamepad. Inputs from other devices are ignored for that context.
+    void SetContextDevice(void *context, int device) {
+        m_contextDevices[context] = device;
+    }
+    void ClearContextDevices() {
+        m_contextDevices.clear();
+    }
+
 public:
     // -----------------------------------------------------------------------------------------------------------------
     // Button and axis handler mapping
@@ -270,6 +279,9 @@ private:
 
     std::unordered_map<Action, TriggerHandler> m_triggerHandlers;
     std::unordered_map<Action, ButtonHandler> m_buttonHandlers;
+
+    std::unordered_map<void *, int> m_contextDevices;
+    bool IsFromContextDevice(void *context, const InputElement &element) const;
     std::unordered_map<Action, Axis1DHandler> m_axis1DHandlers;
     std::unordered_map<Action, Axis2DHandler> m_axis2DHandlers;
 };

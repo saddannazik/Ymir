@@ -3172,6 +3172,15 @@ void App::RunEmulator() {
                     m_showGameLibrary = false;
                 }
 
+                // Home button: close the game and go back to the game library
+                if (m_context.homeRequested) {
+                    m_context.homeRequested = false;
+                    if (!m_showGameLibrary) {
+                        m_context.EnqueueEvent(events::emu::EjectDisc());
+                        m_showGameLibrary = true;
+                    }
+                }
+
                 // Pause while the library is open; resume when it closes, if the library was what paused it.
                 // (Loading a game also unpauses on its own when "Despausar ao carregar um disco" is enabled.)
                 if (m_showGameLibrary) {
