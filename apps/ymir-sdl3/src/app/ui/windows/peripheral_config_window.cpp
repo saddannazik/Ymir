@@ -84,6 +84,7 @@ void PeripheralConfigWindow::TakeSnapshot() {
             m_snapshot.controlPad[port][i] = (binds.*kPadBinds[i]).elements;
         }
         m_snapshot.type[port] = settings.input.ports[port].type;
+        m_snapshot.device[port] = settings.input.ports[port].device;
     }
     m_snapshot.deadzone = settings.input.gamepad.lsDeadzone;
     m_snapshot.valid = true;
@@ -100,6 +101,7 @@ void PeripheralConfigWindow::RestoreSnapshot() {
         for (size_t i = 0; i < kPadBinds.size(); i++) {
             (binds.*kPadBinds[i]).elements = m_snapshot.controlPad[port][i];
         }
+        settings.input.ports[port].device = m_snapshot.device[port];
         if (settings.input.ports[port].type != m_snapshot.type[port]) {
             std::unique_lock lock{m_context.locks.peripherals};
             settings.input.ports[port].type = m_snapshot.type[port];
@@ -233,38 +235,76 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
     };
 
     const auto gamepads = inputContext.GetConnectedGamepads();
-    int &device = m_device[portIndex];
+    int &device = settings.input.ports[portIndex].device;
     const bool connected = device < 0 || gamepads.contains(static_cast<uint32>(device));
+
+    // The device's own name, as Windows gives it, without the "(Standard system devices)" part and with each word
+    // capitalized: "6B Controller"
+    auto cleanName = [](std::string_view raw) {
+        if (raw.starts_with("(")) {
+            const size_t close = raw.find(") ");
+            if (close != std::string_view::npos) {
+                raw.remove_prefix(close + 2);
+            }
+        }
+        std::string name{raw};
+        bool wordStart = true;
+        for (char &ch : name) {
+            if (wordStart && ch >= 'a' && ch <= 'z') {
+                ch = static_cast<char>(ch - 'a' + 'A');
+            }
+            wordStart = ch == ' ';
+        }
+        return name;
+    };
     auto deviceName = [&](int dev) {
         if (dev < 0) {
             return std::string{"Teclado"};
         }
+        if (!gamepads.contains(static_cast<uint32>(dev))) {
+            return fmt::format("Controle {} (desconectado)", dev + 1);
+        }
         std::string name = fmt::format("Controle {}", dev + 1);
-        // Add the device name, e.g. "Controle 1 - 6B controller"
         int numPads = 0;
         if (SDL_JoystickID *pads = SDL_GetGamepads(&numPads)) {
+            int sameName = 0;
+            std::string found;
             for (int i = 0; i < numPads; i++) {
+                const char *raw = SDL_GetJoystickNameForID(pads[i]);
+                const std::string padName = cleanName(raw != nullptr ? raw : "");
                 if (SDL_GetGamepadPlayerIndexForID(pads[i]) == dev) {
-                    if (const char *padName = SDL_GetGamepadNameForID(pads[i])) {
-                        std::string_view clean{padName};
-                        if (clean.starts_with("(")) {
-                            // Windows puts "(Standard system devices)" in front of DirectInput names
-                            const size_t close = clean.find(") ");
-                            if (close != std::string_view::npos) {
-                                clean.remove_prefix(close + 2);
-                            }
-                        }
-                        name += fmt::format(" - {}", clean);
-                    }
+                    found = padName;
                     break;
                 }
+                if (!padName.empty() && padName == found) {
+                    sameName++;
+                }
             }
+            if (!found.empty()) {
+                // Two controllers with the same name: "6B Controller (2)"
+                int before = 0;
+                for (int i = 0; i < numPads; i++) {
+                    if (SDL_GetGamepadPlayerIndexForID(pads[i]) == dev) {
+                        break;
+                    }
+                    const char *raw = SDL_GetJoystickNameForID(pads[i]);
+                    if (cleanName(raw != nullptr ? raw : "") == found) {
+                        before++;
+                    }
+                }
+                name = before > 0 ? fmt::format("{} ({})", found, before + 1) : found;
+            }
+            (void)sameName;
             SDL_free(pads);
         }
-        if (!gamepads.contains(static_cast<uint32>(dev))) {
-            name += " (desconectado)";
-        }
         return name;
+    };
+    auto setDevice = [&](int dev) {
+        if (device != dev) {
+            device = dev;
+            settings.MakeDirty();
+            m_context.EnqueueEvent(events::gui::RebindInputs());
+        }
     };
 
     // Status square: green when the chosen device is connected
@@ -284,11 +324,11 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
     labeled("Dispositivo", deviceWidth, [&] {
         if (ImGui::BeginCombo("##device", deviceName(device).c_str())) {
             if (ImGui::Selectable("Teclado", device < 0)) {
-                device = -1;
+                setDevice(-1);
             }
             for (uint32 id : gamepads) {
                 if (ImGui::Selectable(deviceName(static_cast<int>(id)).c_str(), device == static_cast<int>(id))) {
-                    device = static_cast<int>(id);
+                    setDevice(static_cast<int>(id));
                 }
             }
             if (device >= 0 && !gamepads.contains(static_cast<uint32>(device))) {
@@ -316,8 +356,8 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("Mostra as teclas do teclado ou os botões de um controle.\n"
-                              "Os dois funcionam ao mesmo tempo no jogo.");
+        ImGui::SetItemTooltip("Quem joga como este jogador: o teclado ou um controle.\n"
+                              "Só as teclas ou os botões do dispositivo escolhido funcionam no jogo.");
     });
 
     ImGui::SameLine(0.0f, gap);
@@ -408,7 +448,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     ImGui::Dummy(ImVec2(0, fontSize * 0.6f));
 
     const auto type = CurrentType(m_context, portIndex);
-    const int device = m_device[portIndex];
+    const int device = portSettings.device;
 
     switch (type) {
         using enum peripheral::PeripheralType;

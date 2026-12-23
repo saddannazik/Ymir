@@ -296,6 +296,10 @@ struct Settings {
         struct Port {
             util::Observable<ymir::peripheral::PeripheralType> type;
 
+            // Visionmir: the device that plays as this player. -1 is the keyboard (and mouse), 0 or more is
+            // "Controle N". Only the keys or buttons of that device are active for the player.
+            int device = -1;
+
             struct ControlPad {
                 struct Binds {
                     input::InputBind a{actions::control_pad::A};

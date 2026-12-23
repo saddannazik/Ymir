@@ -113,6 +113,11 @@ private:
     Filter m_filter = Filter::All;
     char m_search[128] = {};
     int m_selected = -1; // index into m_games
+
+    // Visionmir: the gamepad moves the selection and launches games in the library (and nowhere else)
+    bool m_scrollToSelected = false;
+    bool m_gamepadLaunch = false;
+    void HandleGamepad(const std::vector<int> &visible, int columns);
     bool m_launchRequested = false;
 
     bool PassesFilter(const Game &game) const;

@@ -161,6 +161,19 @@ void ControlPadConfigView::UpdatePressedBinds(Settings::Input::Port::ControlPad:
 
     auto elementHeld = [&](const input::InputElement &element) {
         using Type = input::InputElement::Type;
+        // Only the chosen device plays as this player, so only its keys or buttons light up
+        const bool isKeyboard = element.type == Type::KeyCombo;
+        if ((device < 0) != isKeyboard) {
+            return false;
+        }
+        if (device >= 0 && element.type == Type::GamepadButton &&
+            element.gamepadButton.id != static_cast<uint32>(device)) {
+            return false;
+        }
+        if (device >= 0 && element.type == Type::GamepadAxis1D &&
+            element.gamepadAxis1D.id != static_cast<uint32>(device)) {
+            return false;
+        }
         switch (element.type) {
         case Type::KeyCombo: {
             if (element.keyCombo.key == input::KeyboardKey::None || keyStates == nullptr) {
@@ -186,7 +199,8 @@ void ControlPadConfigView::UpdatePressedBinds(Settings::Input::Port::ControlPad:
 
     // Sticks and D-pads bound to the analog D-pad action light up the matching directions
     for (const input::InputElement &element : binds.dpad.elements) {
-        if (element.type != input::InputElement::Type::GamepadAxis2D) {
+        if (element.type != input::InputElement::Type::GamepadAxis2D || device < 0 ||
+            element.gamepadAxis2D.id != static_cast<uint32>(device)) {
             continue;
         }
         auto [x, y] = inputContext.GetAxis2D(element.gamepadAxis2D.id, element.gamepadAxis2D.axis);
@@ -201,7 +215,6 @@ void ControlPadConfigView::UpdatePressedBinds(Settings::Input::Port::ControlPad:
             m_pressedBinds.insert(&binds.down);
         }
     }
-    (void)device;
 }
 
 void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex,

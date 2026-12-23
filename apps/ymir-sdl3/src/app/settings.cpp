@@ -1079,6 +1079,8 @@ void Settings::ResetToDefaults() {
         using PeriphType = peripheral::PeripheralType;
         input.ports[0].type = PeriphType::ControlPad;
         input.ports[1].type = PeriphType::None;
+        input.ports[0].device = -1;
+        input.ports[1].device = -1;
 
         using namespace app::config_defaults::input;
 
@@ -1415,6 +1417,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             Input::Port &portSettings = input.ports[portIndex];
             if (auto tblPort = tblInput[name]) {
                 Parse(tblPort, "PeripheralType", portSettings.type);
+                Parse(tblPort, "Device", portSettings.device, -1, -1, 15);
 
                 auto parseControlPadBinds = [&](auto &tblBinds) {
                     Parse(tblBinds, "A", portSettings.controlPad.binds.a);
@@ -1752,6 +1755,7 @@ SettingsSaveResult Settings::Save() {
         // clang-format off
         return toml::table{{
             {"PeripheralType", ToTOML(port.type)},
+            {"Device", port.device},
             {"ControlPad", toml::table{{
                 {"Binds", toml::table{{
                     {"A", ToTOML(port.controlPad.binds.a)},
@@ -2171,11 +2175,28 @@ void Settings::RebindInputs() {
     auto &inputContext = m_context.inputContext;
     inputContext.UnmapAllActions();
 
-    auto bindAll = [&](InputMap &map) {
+    // device: kAnyDevice for hotkeys; for a player, -1 keeps only keyboard and mouse inputs and 0 or more keeps only
+    // the inputs of that gamepad
+    static constexpr int kAnyDevice = -100;
+    auto fromDevice = [](const input::InputElement &element, int device) {
+        using Type = input::InputElement::Type;
+        switch (element.type) {
+        case Type::GamepadButton: return device == static_cast<int>(element.gamepadButton.id);
+        case Type::GamepadAxis1D: return device == static_cast<int>(element.gamepadAxis1D.id);
+        case Type::GamepadAxis2D: return device == static_cast<int>(element.gamepadAxis2D.id);
+        case Type::None: return true;
+        default: return device < 0; // keyboard and mouse
+        }
+    };
+
+    auto bindAll = [&](InputMap &map, int device = kAnyDevice) {
         for (auto &[action, mappings] : map.map) {
             for (auto *bind : mappings) {
                 assert(bind != nullptr);
                 for (auto &element : bind->elements) {
+                    if (device != kAnyDevice && !fromDevice(element, device)) {
+                        continue;
+                    }
                     // Sanitize configuration in case the user tampered with the configuration file
 
                     // Skip ESC binds
@@ -2239,12 +2260,12 @@ void Settings::RebindInputs() {
     for (uint32 i = 0; i < 2; ++i) {
         switch (input.ports[i].type) {
         case peripheral::PeripheralType::None: break;
-        case peripheral::PeripheralType::ControlPad: bindAll(m_controlPadInputs[i]); break;
-        case peripheral::PeripheralType::AnalogPad: bindAll(m_analogPadInputs[i]); break;
-        case peripheral::PeripheralType::ArcadeRacer: bindAll(m_arcadeRacerInputs[i]); break;
-        case peripheral::PeripheralType::MissionStick: bindAll(m_missionStickInputs[i]); break;
-        case peripheral::PeripheralType::VirtuaGun: bindAll(m_virtuaGunInputs[i]); break;
-        case peripheral::PeripheralType::ShuttleMouse: bindAll(m_shuttleMouseInputs[i]); break;
+        case peripheral::PeripheralType::ControlPad: bindAll(m_controlPadInputs[i], input.ports[i].device); break;
+        case peripheral::PeripheralType::AnalogPad: bindAll(m_analogPadInputs[i], input.ports[i].device); break;
+        case peripheral::PeripheralType::ArcadeRacer: bindAll(m_arcadeRacerInputs[i], input.ports[i].device); break;
+        case peripheral::PeripheralType::MissionStick: bindAll(m_missionStickInputs[i], input.ports[i].device); break;
+        case peripheral::PeripheralType::VirtuaGun: bindAll(m_virtuaGunInputs[i], input.ports[i].device); break;
+        case peripheral::PeripheralType::ShuttleMouse: bindAll(m_shuttleMouseInputs[i], input.ports[i].device); break;
         }
     }
 

@@ -902,6 +902,48 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     }
 }
 
+void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns) {
+    m_gamepadLaunch = false;
+    if (visible.empty() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+        return;
+    }
+    // Only while the library is the window in use: not when a menu, the settings or another window has focus
+    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+        ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow)) {
+        return;
+    }
+
+    auto pressed = [](ImGuiKey a, ImGuiKey b) { return ImGui::IsKeyPressed(a, true) || ImGui::IsKeyPressed(b, true); };
+    int move = 0;
+    if (pressed(ImGuiKey_GamepadDpadLeft, ImGuiKey_GamepadLStickLeft)) {
+        move = -1;
+    } else if (pressed(ImGuiKey_GamepadDpadRight, ImGuiKey_GamepadLStickRight)) {
+        move = 1;
+    } else if (pressed(ImGuiKey_GamepadDpadUp, ImGuiKey_GamepadLStickUp)) {
+        move = -columns;
+    } else if (pressed(ImGuiKey_GamepadDpadDown, ImGuiKey_GamepadLStickDown)) {
+        move = columns;
+    }
+
+    int pos = -1;
+    for (size_t n = 0; n < visible.size(); ++n) {
+        if (visible[n] == m_selected) {
+            pos = static_cast<int>(n);
+            break;
+        }
+    }
+    if (move != 0) {
+        pos = pos < 0 ? 0 : std::clamp(pos + move, 0, static_cast<int>(visible.size()) - 1);
+        m_selected = visible[pos];
+        m_scrollToSelected = true;
+    }
+    // A (or Start) launches the selected game
+    if (pos >= 0 &&
+        (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false))) {
+        m_gamepadLaunch = true;
+    }
+}
+
 void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
     const float fontSize = ImGui::GetFontSize();
     const float gap = fontSize * 1.15f;
@@ -927,6 +969,8 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
     ImDrawList *drawList = ImGui::GetWindowDrawList();
 
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gap, gap));
+    HandleGamepad(visible, columns);
+
     for (size_t n = 0; n < visible.size(); ++n) {
         const int index = visible[n];
         const Game &game = m_games[index];
@@ -946,7 +990,15 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
         if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
             m_selected = index;
         }
+        if (m_scrollToSelected && m_selected == index) {
+            ImGui::SetScrollHereY(0.5f);
+            m_scrollToSelected = false;
+        }
         bool launch = hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+        if (m_gamepadLaunch && m_selected == index) {
+            launch = true;
+            m_gamepadLaunch = false;
+        }
         if (m_selected == index && ImGui::IsWindowFocused() &&
             (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter))) {
             launch = true;
@@ -1068,6 +1120,8 @@ void GameLibraryView::DrawList(const std::vector<int> &visible) {
     ImGui::TableSetupColumn("Pasta", ImGuiTableColumnFlags_WidthStretch, 2.0f);
     ImGui::TableHeadersRow();
 
+    HandleGamepad(visible, 1);
+
     for (const int index : visible) {
         const Game &game = m_games[index];
         ImGui::PushID(index);
@@ -1093,7 +1147,15 @@ void GameLibraryView::DrawList(const std::vector<int> &visible) {
                 Launch(game);
             }
         }
+        if (m_scrollToSelected && selected) {
+            ImGui::SetScrollHereY(0.5f);
+            m_scrollToSelected = false;
+        }
         DrawGameContextMenu(game);
+        if (selected && m_gamepadLaunch) {
+            m_gamepadLaunch = false;
+            Launch(game);
+        }
         if (selected && ImGui::IsWindowFocused() &&
             (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter))) {
             Launch(game);

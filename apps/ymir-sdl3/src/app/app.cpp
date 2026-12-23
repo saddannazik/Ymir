@@ -2347,13 +2347,9 @@ void App::RunEmulator() {
             ImGui::SetMouseCursor(ImGuiMouseCursor_None);
         }
 
-        // Selectively enable gamepad navigation if ImGui navigation is active
-        // Visionmir: not while the Controles window is open, where the gamepad is being configured
-        if (io.NavActive && !m_windowManagerService.PeripheralConfigWindow().IsOpen() && !inputContext.IsCapturing()) {
-            io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
-        } else {
-            io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
-        }
+        // Visionmir: the gamepad never moves around the menus and windows; only the game library reads it, to pick
+        // and launch a game (see GameLibraryView::HandleGamepad)
+        io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
 
         // ---------------------------------------------------------------------
         // Draw ImGui widgets

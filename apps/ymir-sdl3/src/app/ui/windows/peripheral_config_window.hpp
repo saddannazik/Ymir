@@ -35,9 +35,6 @@ private:
     uint32 m_slotIndex = 0;
     bool m_selectTab = false;
 
-    // Device whose binds are shown on each player tab: -1 is the keyboard, 0 or more is a gamepad
-    std::array<int, 2> m_device{-1, -1};
-
     ControlPadConfigView m_controlPadView;
     AnalogPadConfigView m_analogPadView;
     ArcadeRacerConfigView m_arcadeRacerView;
@@ -51,6 +48,7 @@ private:
     struct Snapshot {
         std::array<std::array<BindElements, kNumPadBinds>, 2> controlPad;
         std::array<ymir::peripheral::PeripheralType, 2> type;
+        std::array<int, 2> device{-1, -1};
         float deadzone = 0.0f;
         bool valid = false;
     };
