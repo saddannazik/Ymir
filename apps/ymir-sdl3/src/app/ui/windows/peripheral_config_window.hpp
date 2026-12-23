@@ -22,6 +22,9 @@ public:
     PeripheralConfigWindow(SharedContext &context);
 
     void Open(uint32 portIndex, uint32 slotIndex);
+    bool IsOpen() const {
+        return WindowBase::Open;
+    }
 
 protected:
     void PrepareWindow() override;

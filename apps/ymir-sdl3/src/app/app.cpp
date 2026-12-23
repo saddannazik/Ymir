@@ -144,6 +144,31 @@ using clk = std::chrono::steady_clock;
 
 namespace app {
 
+// Visionmir: tells whether SDL is only guessing the layout of a DirectInput controller. Those guesses mix up the
+// buttons (8BitDo 6B, for one), so such controllers get the plain generic mapping below instead, which reads the
+// buttons in order like BlastEm and Eden do. XInput, HIDAPI, RawInput and WGI devices are left alone.
+static bool HasGuessedGamepadMapping(SDL_JoystickID id) {
+    const SDL_GUID guid = SDL_GetJoystickGUIDForID(id);
+    if (guid.data[14] != 0) {
+        return false;
+    }
+    char *knownMapping = SDL_GetGamepadMappingForGUID(guid);
+    if (knownMapping == nullptr) {
+        return true;
+    }
+    SDL_free(knownMapping);
+
+    bool guessed = false;
+    if (char *mapping = SDL_GetGamepadMappingForID(id)) {
+        const std::string_view text{mapping};
+        const size_t nameStart = text.find(',');
+        const size_t nameEnd = nameStart == std::string_view::npos ? nameStart : text.find(',', nameStart + 1);
+        guessed = nameEnd != std::string_view::npos && text.substr(nameStart + 1, nameEnd - nameStart - 1) == "*";
+        SDL_free(mapping);
+    }
+    return guessed;
+}
+
 // Visionmir: builds a generic gamepad mapping for a joystick that SDL has no mapping for, so it can be used like any
 // other controller. Buttons are assigned in order, the first hat becomes the D-pad and the first axes become the sticks.
 static void AddGenericGamepadMapping(SDL_Joystick *joystick) {
@@ -1432,6 +1457,8 @@ void App::RunEmulator() {
         if (gamepad != nullptr) {
             const int playerIndex = gamepadPlayerIndices.AssignPlayerIndex(id);
             gamepads[id] = gamepad;
+            // So the Controles window can show which device is "Controle N"
+            SDL_SetGamepadPlayerIndex(gamepad, playerIndex);
             inputContext.ConnectGamepad(playerIndex);
             devlog::debug<grp::base>("Gamepad {} added -> player index {}", id, playerIndex);
         } else {
@@ -1704,7 +1731,7 @@ void App::RunEmulator() {
                 // show up as joysticks. Give them a generic mapping so they become gamepads too; SDL then sends
                 // SDL_EVENT_GAMEPAD_ADDED for them. The buttons can be remapped in the Controles window anyway.
                 const SDL_JoystickID joyID = evt.jdevice.which;
-                if (!SDL_IsGamepad(joyID)) {
+                if (!SDL_IsGamepad(joyID) || HasGuessedGamepadMapping(joyID)) {
                     if (SDL_Joystick *joystick = SDL_OpenJoystick(joyID)) {
                         AddGenericGamepadMapping(joystick);
                         SDL_CloseJoystick(joystick);
@@ -2222,7 +2249,8 @@ void App::RunEmulator() {
         }
 
         // Selectively enable gamepad navigation if ImGui navigation is active
-        if (io.NavActive) {
+        // Visionmir: not while the Controles window is open, where the gamepad is being configured
+        if (io.NavActive && !m_windowManagerService.PeripheralConfigWindow().IsOpen() && !inputContext.IsCapturing()) {
             io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
         } else {
             io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;

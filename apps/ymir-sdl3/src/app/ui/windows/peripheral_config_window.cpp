@@ -240,6 +240,27 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
             return std::string{"Teclado"};
         }
         std::string name = fmt::format("Controle {}", dev + 1);
+        // Add the device name, e.g. "Controle 1 - 6B controller"
+        int numPads = 0;
+        if (SDL_JoystickID *pads = SDL_GetGamepads(&numPads)) {
+            for (int i = 0; i < numPads; i++) {
+                if (SDL_GetGamepadPlayerIndexForID(pads[i]) == dev) {
+                    if (const char *padName = SDL_GetGamepadNameForID(pads[i])) {
+                        std::string_view clean{padName};
+                        if (clean.starts_with("(")) {
+                            // Windows puts "(Standard system devices)" in front of DirectInput names
+                            const size_t close = clean.find(") ");
+                            if (close != std::string_view::npos) {
+                                clean.remove_prefix(close + 2);
+                            }
+                        }
+                        name += fmt::format(" - {}", clean);
+                    }
+                    break;
+                }
+            }
+            SDL_free(pads);
+        }
         if (!gamepads.contains(static_cast<uint32>(dev))) {
             name += " (desconectado)";
         }
