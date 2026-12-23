@@ -20,6 +20,14 @@ namespace app::ui {
 namespace {
 
     using PadBinds = Settings::Input::Port::ControlPad::Binds;
+    using AnalogBinds = Settings::Input::Port::AnalogPad::Binds;
+    constexpr std::array<input::InputBind AnalogBinds::*, 18> kAnalogBinds{
+        &AnalogBinds::a,     &AnalogBinds::b,          &AnalogBinds::c,       &AnalogBinds::x,
+        &AnalogBinds::y,     &AnalogBinds::z,          &AnalogBinds::l,       &AnalogBinds::r,
+        &AnalogBinds::start, &AnalogBinds::up,         &AnalogBinds::down,    &AnalogBinds::left,
+        &AnalogBinds::right, &AnalogBinds::dpad,       &AnalogBinds::analogStick, &AnalogBinds::analogL,
+        &AnalogBinds::analogR, &AnalogBinds::switchMode,
+    };
     constexpr std::array<input::InputBind PadBinds::*, 14> kPadBinds{
         &PadBinds::a,  &PadBinds::b,     &PadBinds::c,  &PadBinds::x,    &PadBinds::y,
         &PadBinds::z,  &PadBinds::l,     &PadBinds::r,  &PadBinds::start, &PadBinds::up,
@@ -83,6 +91,10 @@ void PeripheralConfigWindow::TakeSnapshot() {
         for (size_t i = 0; i < kPadBinds.size(); i++) {
             m_snapshot.controlPad[port][i] = (binds.*kPadBinds[i]).elements;
         }
+        auto &analogBinds = settings.input.ports[port].analogPad.binds;
+        for (size_t i = 0; i < kAnalogBinds.size(); i++) {
+            m_snapshot.analogPad[port][i] = (analogBinds.*kAnalogBinds[i]).elements;
+        }
         m_snapshot.type[port] = settings.input.ports[port].type;
         m_snapshot.device[port] = settings.input.ports[port].device;
     }
@@ -101,6 +113,10 @@ void PeripheralConfigWindow::RestoreSnapshot() {
         auto &binds = settings.input.ports[port].controlPad.binds;
         for (size_t i = 0; i < kPadBinds.size(); i++) {
             (binds.*kPadBinds[i]).elements = m_snapshot.controlPad[port][i];
+        }
+        auto &analogBinds = settings.input.ports[port].analogPad.binds;
+        for (size_t i = 0; i < kAnalogBinds.size(); i++) {
+            (analogBinds.*kAnalogBinds[i]).elements = m_snapshot.analogPad[port][i];
         }
         settings.input.ports[port].device = m_snapshot.device[port];
         if (settings.input.ports[port].type != m_snapshot.type[port]) {
@@ -450,26 +466,36 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     ImGui::Dummy(ImVec2(0, fontSize * 0.6f));
 
     const auto type = CurrentType(m_context, portIndex);
+    input::InputBind *home = portIndex == 0 ? &portSettings.home : nullptr;
     const int device = portSettings.device;
 
     switch (type) {
         using enum peripheral::PeripheralType;
     case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
-    case ControlPad: m_controlPadView.Display(portSettings.controlPad, portIndex, device, portIndex == 0 ? &portSettings.home : nullptr); break;
-    case AnalogPad: m_analogPadView.Display(portSettings.analogPad, portIndex); break;
+    case ControlPad:
+        m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
+                                 ControlPadConfigView::PadKind::ControlPad, portIndex, device,
+                                 &m_context.controlPadInputs[portIndex], home);
+        break;
+    case AnalogPad:
+        m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.analogPad.binds),
+                                 ControlPadConfigView::PadKind::AnalogPad, portIndex, device,
+                                 &m_context.analogPadInputs[portIndex], home);
+        break;
     case ArcadeRacer: m_arcadeRacerView.Display(portSettings.arcadeRacer, portIndex); break;
     case MissionStick: m_missionStickView.Display(portSettings.missionStick, portIndex); break;
     case VirtuaGun: m_virtuaGunView.Display(portSettings.virtuaGun, portIndex); break;
     case ShuttleMouse: m_shuttleMouseView.Display(portSettings.shuttleMouse, portIndex); break;
     }
 
-    if (type != peripheral::PeripheralType::ControlPad) {
+    const bool isAnalogPad = type == peripheral::PeripheralType::AnalogPad;
+    if (type != peripheral::PeripheralType::ControlPad && !isAnalogPad) {
         ImGui::PopID();
         return;
     }
 
     // ---- Bottom of the tab: options on the left, Padrão and Limpar on the right -------------------------------------
-    auto &binds = portSettings.controlPad.binds;
+    input::InputBind &dpadBind = isAnalogPad ? portSettings.analogPad.binds.dpad : portSettings.controlPad.binds.dpad;
     const float buttonWidth = fontSize * 6.5f;
     const float rowHeight = ImGui::GetFrameHeightWithSpacing() * 2.0f;
     const float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
@@ -480,19 +506,19 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     {
         // The analog stick works as the D-pad when the D-pad bind has the stick of the chosen gamepad
         const uint32 padId = device >= 0 ? static_cast<uint32>(device) : portIndex;
-        bool analogAsDPad = std::any_of(binds.dpad.elements.begin(), binds.dpad.elements.end(),
+        bool analogAsDPad = std::any_of(dpadBind.elements.begin(), dpadBind.elements.end(),
                                         [&](const input::InputElement &e) { return IsLeftStickOf(e, padId); });
         if (ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad)) {
             m_context.inputContext.CancelCapture();
             if (analogAsDPad) {
-                auto it = std::find_if(binds.dpad.elements.begin(), binds.dpad.elements.end(),
+                auto it = std::find_if(dpadBind.elements.begin(), dpadBind.elements.end(),
                                        [](const input::InputElement &e) { return e.type == input::InputElement::Type::None; });
-                if (it == binds.dpad.elements.end()) {
-                    it = binds.dpad.elements.end() - 1;
+                if (it == dpadBind.elements.end()) {
+                    it = dpadBind.elements.end() - 1;
                 }
                 *it = input::InputElement{padId, input::GamepadAxis2D::LeftStick};
             } else {
-                for (auto &e : binds.dpad.elements) {
+                for (auto &e : dpadBind.elements) {
                     if (IsLeftStickOf(e, padId)) {
                         e = {};
                     }
@@ -520,12 +546,20 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
                                bottomY + ImGui::GetFrameHeightWithSpacing()));
     ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
     if (ImGui::Button("Padrão", ImVec2(buttonWidth, 0))) {
-        m_controlPadView.RestoreDefaults(binds);
+        if (isAnalogPad) {
+            m_controlPadView.RestoreDefaults(portSettings.analogPad.binds);
+        } else {
+            m_controlPadView.RestoreDefaults(portSettings.controlPad.binds);
+        }
     }
     ImGui::SetItemTooltip("Volta as teclas e os botões de fábrica deste jogador.");
     ImGui::SameLine();
     if (ImGui::Button("Limpar", ImVec2(buttonWidth, 0))) {
-        m_controlPadView.ClearAll(binds);
+        if (isAnalogPad) {
+            m_controlPadView.ClearAll(portSettings.analogPad.binds);
+        } else {
+            m_controlPadView.ClearAll(portSettings.controlPad.binds);
+        }
     }
     ImGui::SetItemTooltip("Apaga todas as teclas e botões deste jogador.");
     ImGui::PopStyleColor();

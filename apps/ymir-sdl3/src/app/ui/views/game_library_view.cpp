@@ -910,8 +910,17 @@ void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns
     // The gamepad buttons player 1 configured in the Controles window: D-pad, A and Start. Only gamepad inputs count
     // here; the keyboard already works through the interface.
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();
-    auto &binds = settings.input.ports[0].controlPad.binds;
     auto &inputContext = m_context.inputContext;
+    // Player 1's controller: the 3D Control Pad has its own binds
+    const bool analogPad = settings.input.ports[0].type == ymir::peripheral::PeripheralType::AnalogPad;
+    auto &padBinds = settings.input.ports[0].controlPad.binds;
+    auto &analogBinds = settings.input.ports[0].analogPad.binds;
+    struct {
+        input::InputBind &left, &right, &up, &down, &a, &start, &dpad;
+    } binds = analogPad ? decltype(binds){analogBinds.left, analogBinds.right, analogBinds.up, analogBinds.down,
+                                           analogBinds.a, analogBinds.start, analogBinds.dpad}
+                        : decltype(binds){padBinds.left, padBinds.right, padBinds.up, padBinds.down, padBinds.a,
+                                           padBinds.start, padBinds.dpad};
     auto held = [&](const input::InputBind &bind) {
         for (const input::InputElement &element : bind.elements) {
             if (element.type == input::InputElement::Type::GamepadButton &&

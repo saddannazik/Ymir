@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <span>
 #include <vector>
 
 CMRC_DECLARE(Ymir_sdl3_rc);
@@ -34,29 +35,78 @@ namespace {
 
     // Where each button is on the picture, as fractions of its width and height, and the hotspot radius as a fraction
     // of the picture width. L and R are on the top edge of the controller, so they get a spot near the shoulders.
+    using Key = ControlPadConfigView::PadKey;
     struct Hotspot {
-        input::InputBind Settings::Input::Port::ControlPad::Binds::*bind;
+        Key key;
         float x, y, radius;
         const char *name;
     };
-    using Binds = Settings::Input::Port::ControlPad::Binds;
-    constexpr std::array<Hotspot, 13> kHotspots{{
-        {&Binds::up, 0.2431f, 0.3564f, 0.032f, "Cima"},
-        {&Binds::down, 0.2431f, 0.5773f, 0.032f, "Baixo"},
-        {&Binds::left, 0.1686f, 0.4669f, 0.032f, "Esquerda"},
-        {&Binds::right, 0.3183f, 0.4669f, 0.032f, "Direita"},
-        {&Binds::start, 0.4882f, 0.6084f, 0.034f, "Start"},
-        {&Binds::x, 0.6242f, 0.4639f, 0.034f, "X"},
-        {&Binds::y, 0.6915f, 0.3865f, 0.034f, "Y"},
-        {&Binds::z, 0.7895f, 0.3514f, 0.034f, "Z"},
-        {&Binds::a, 0.6484f, 0.6295f, 0.038f, "A"},
-        {&Binds::b, 0.7386f, 0.5492f, 0.038f, "B"},
-        {&Binds::c, 0.8510f, 0.4970f, 0.038f, "C"},
-        {&Binds::l, 0.2092f, 0.2008f, 0.034f, "L"},
-        {&Binds::r, 0.7876f, 0.2008f, 0.034f, "R"},
+    constexpr std::array<Hotspot, 13> kControlPadHotspots{{
+        {Key::Up, 0.2431f, 0.3564f, 0.032f, "Cima"},
+        {Key::Down, 0.2431f, 0.5773f, 0.032f, "Baixo"},
+        {Key::Left, 0.1686f, 0.4669f, 0.032f, "Esquerda"},
+        {Key::Right, 0.3183f, 0.4669f, 0.032f, "Direita"},
+        {Key::Start, 0.4882f, 0.6084f, 0.034f, "Start"},
+        {Key::X, 0.6242f, 0.4639f, 0.034f, "X"},
+        {Key::Y, 0.6915f, 0.3865f, 0.034f, "Y"},
+        {Key::Z, 0.7895f, 0.3514f, 0.034f, "Z"},
+        {Key::A, 0.6484f, 0.6295f, 0.038f, "A"},
+        {Key::B, 0.7386f, 0.5492f, 0.038f, "B"},
+        {Key::C, 0.8510f, 0.4970f, 0.038f, "C"},
+        {Key::L, 0.2092f, 0.2008f, 0.034f, "L"},
+        {Key::R, 0.7876f, 0.2008f, 0.034f, "R"},
+    }};
+    constexpr std::array<Hotspot, 15> kAnalogPadHotspots{{
+        {Key::Up, 0.2938f, 0.5734f, 0.0334f, "Cima"},
+        {Key::Down, 0.2938f, 0.7022f, 0.0334f, "Baixo"},
+        {Key::Left, 0.2254f, 0.6357f, 0.0334f, "Esquerda"},
+        {Key::Right, 0.3648f, 0.6357f, 0.0334f, "Direita"},
+        {Key::Start, 0.5192f, 0.7313f, 0.0459f, "Start"},
+        {Key::Mode, 0.5150f, 0.8410f, 0.0459f, "Modo (analógico/digital)"},
+        {Key::X, 0.6377f, 0.4488f, 0.0417f, "X"},
+        {Key::Y, 0.7362f, 0.4031f, 0.0417f, "Y"},
+        {Key::Z, 0.8573f, 0.3698f, 0.0417f, "Z"},
+        {Key::A, 0.6653f, 0.5776f, 0.0417f, "A"},
+        {Key::B, 0.7629f, 0.5219f, 0.0417f, "B"},
+        {Key::C, 0.9015f, 0.4862f, 0.0417f, "C"},
+        {Key::Stick, 0.2110f, 0.3450f, 0.0850f, "Analógico (alavanca 3D)"},
+        {Key::L, 0.1300f, 0.2000f, 0.0500f, "L"},
+        {Key::R, 0.8700f, 0.2000f, 0.0500f, "R"},
     }};
 
+    std::span<const Hotspot> HotspotsFor(ControlPadConfigView::PadKind kind) {
+        if (kind == ControlPadConfigView::PadKind::AnalogPad) {
+            return kAnalogPadHotspots;
+        }
+        return kControlPadHotspots;
+    }
+
+    const char *PictureFor(ControlPadConfigView::PadKind kind) {
+        if (kind == ControlPadConfigView::PadKind::AnalogPad) {
+            return "images/controllers/saturn_3d_pad.png";
+        }
+        return "images/controllers/saturn_pad.png";
+    }
+
 } // namespace
+
+ControlPadConfigView::PadBinds ControlPadConfigView::PadBinds::From(Settings::Input::Port::ControlPad::Binds &b) {
+    PadBinds pb;
+    pb.Set(PadKey::Up, b.up).Set(PadKey::Down, b.down).Set(PadKey::Left, b.left).Set(PadKey::Right, b.right);
+    pb.Set(PadKey::Start, b.start).Set(PadKey::A, b.a).Set(PadKey::B, b.b).Set(PadKey::C, b.c);
+    pb.Set(PadKey::X, b.x).Set(PadKey::Y, b.y).Set(PadKey::Z, b.z).Set(PadKey::L, b.l).Set(PadKey::R, b.r);
+    pb.Set(PadKey::DPad, b.dpad);
+    return pb;
+}
+
+ControlPadConfigView::PadBinds ControlPadConfigView::PadBinds::From(Settings::Input::Port::AnalogPad::Binds &b) {
+    PadBinds pb;
+    pb.Set(PadKey::Up, b.up).Set(PadKey::Down, b.down).Set(PadKey::Left, b.left).Set(PadKey::Right, b.right);
+    pb.Set(PadKey::Start, b.start).Set(PadKey::A, b.a).Set(PadKey::B, b.b).Set(PadKey::C, b.c);
+    pb.Set(PadKey::X, b.x).Set(PadKey::Y, b.y).Set(PadKey::Z, b.z).Set(PadKey::L, b.l).Set(PadKey::R, b.r);
+    pb.Set(PadKey::DPad, b.dpad).Set(PadKey::Stick, b.analogStick).Set(PadKey::Mode, b.switchMode);
+    return pb;
+}
 
 ControlPadConfigView::ControlPadConfigView(SharedContext &context)
     : SettingsViewBase(context)
@@ -66,7 +116,8 @@ ControlPadConfigView::ControlPadConfigView(SharedContext &context)
     m_inputCaptureWidget.SetOnePerDevice(true);
 }
 
-void ControlPadConfigView::LoadPicture() {
+void ControlPadConfigView::LoadPicture(PadKind kind) {
+    Picture &m_picture = m_pictures[static_cast<size_t>(kind)];
     m_picture.loaded = true;
     m_picture.failed = true;
 
@@ -76,10 +127,10 @@ void ControlPadConfigView::LoadPicture() {
     }
 
     auto embedfs = cmrc::Ymir_sdl3_rc::get_filesystem();
-    if (!embedfs.exists("images/controllers/saturn_pad.png")) {
+    if (!embedfs.exists(PictureFor(kind))) {
         return;
     }
-    cmrc::file file = embedfs.open("images/controllers/saturn_pad.png");
+    cmrc::file file = embedfs.open(PictureFor(kind));
 
     int w = 0, h = 0, channels = 0;
     stbi_uc *pixels = stbi_load_from_memory((const stbi_uc *)file.begin(), (int)file.size(), &w, &h, &channels, 4);
@@ -97,7 +148,7 @@ void ControlPadConfigView::LoadPicture() {
             .format = gfx::PixelFormat::R8G8B8A8_UNORM,
             .access = gfx::TextureAccess::Static,
             .filterMode = gfx::TextureFilterMode::Linear,
-            .name = "[Visionmir] Control pad picture",
+            .name = "[Visionmir] Controller picture",
         },
         [data, w, h](gfx::GUITextureHandle, bool, void *dst, size_t pitch) {
             auto *bytes = static_cast<uint8_t *>(dst);
@@ -150,7 +201,18 @@ void ControlPadConfigView::ClearAll(Settings::Input::Port::ControlPad::Binds &bi
     MakeDirty();
 }
 
-void ControlPadConfigView::UpdatePressedBinds(Settings::Input::Port::ControlPad::Binds &binds, int device) {
+void ControlPadConfigView::RestoreDefaults(Settings::Input::Port::AnalogPad::Binds &binds) {
+    m_unboundActionsWidget.Capture(GetSettings().ResetBinds(binds, true));
+    MakeDirty();
+}
+
+void ControlPadConfigView::ClearAll(Settings::Input::Port::AnalogPad::Binds &binds) {
+    m_unboundActionsWidget.Capture(GetSettings().ResetBinds(binds, false));
+    MakeDirty();
+}
+
+void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, int device) {
+    auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     m_pressedBinds.clear();
     auto &inputContext = m_context.inputContext;
 
@@ -190,45 +252,65 @@ void ControlPadConfigView::UpdatePressedBinds(Settings::Input::Port::ControlPad:
         }
     };
 
-    for (const Hotspot &spot : kHotspots) {
-        const input::InputBind &bind = binds.*spot.bind;
+    for (const Hotspot &spot : HotspotsFor(kind)) {
+        const input::InputBind &bind = B(spot.key);
         if (std::any_of(bind.elements.begin(), bind.elements.end(), elementHeld)) {
             m_pressedBinds.insert(&bind);
         }
     }
 
-    // Sticks and D-pads bound to the analog D-pad action light up the matching directions
-    for (const input::InputElement &element : binds.dpad.elements) {
+    // Sticks and D-pads bound to the analog D-pad action light up the matching directions, and moving the 3D pad's
+    // analog stick lights the stick
+    auto axisOf = [&](const input::InputElement &element, float &x, float &y) {
         if (element.type != input::InputElement::Type::GamepadAxis2D || device < 0 ||
             element.gamepadAxis2D.id != static_cast<uint32>(device)) {
+            return false;
+        }
+        auto [ax, ay] = inputContext.GetAxis2D(element.gamepadAxis2D.id, element.gamepadAxis2D.axis);
+        x = ax;
+        y = ay;
+        return true;
+    };
+    for (const input::InputElement &element : B(PadKey::DPad).elements) {
+        float x = 0.0f, y = 0.0f;
+        if (!axisOf(element, x, y)) {
             continue;
         }
-        auto [x, y] = inputContext.GetAxis2D(element.gamepadAxis2D.id, element.gamepadAxis2D.axis);
         if (x < -0.5f) {
-            m_pressedBinds.insert(&binds.left);
+            m_pressedBinds.insert(&B(PadKey::Left));
         } else if (x > 0.5f) {
-            m_pressedBinds.insert(&binds.right);
+            m_pressedBinds.insert(&B(PadKey::Right));
         }
         if (y < -0.5f) {
-            m_pressedBinds.insert(&binds.up);
+            m_pressedBinds.insert(&B(PadKey::Up));
         } else if (y > 0.5f) {
-            m_pressedBinds.insert(&binds.down);
+            m_pressedBinds.insert(&B(PadKey::Down));
+        }
+    }
+    if (input::InputBind *stick = pb.Get(PadKey::Stick)) {
+        for (const input::InputElement &element : stick->elements) {
+            float x = 0.0f, y = 0.0f;
+            if (axisOf(element, x, y) && x * x + y * y > 0.25f) {
+                m_pressedBinds.insert(stick);
+            }
         }
     }
 }
 
-void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex,
-                                   int device, input::InputBind *home) {
-    auto &binds = controllerSettings.binds;
+void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 portIndex, int device, void *inputCtx,
+                                   input::InputBind *home) {
+    auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
+    const bool analogPad = kind == PadKind::AnalogPad;
+    (void)portIndex;
 
-    if (!m_picture.loaded) {
-        LoadPicture();
+    if (!m_pictures[static_cast<size_t>(kind)].loaded) {
+        LoadPicture(kind);
     }
 
     // Hover state is collected during the frame and applied on the next one
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
-    UpdatePressedBinds(binds, device);
+    UpdatePressedBinds(pb, kind, device);
 
     // Layout of the Controles window: framed boxes on both sides of the picture, each button with its name above
     const float fontSize = ImGui::GetFontSize();
@@ -239,7 +321,6 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     const float sideWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
     const float faceSideWidth = cellWidth * 3.0f + gap * 2.0f + boxPadding * 2.0f;
     const float centerWidth = std::max(fontSize * 12.0f, availWidth - sideWidth - faceSideWidth - gap * 2.0f);
-    void *inputCtx = &m_context.controlPadInputs[portIndex];
 
     // A cell: the button name centered above a bind button
     auto cell = [&](const char *label, input::InputBind &bind, bool gamepadOnly = false, void *ctx = nullptr) {
@@ -311,19 +392,27 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     box("Direcional", sideWidth, [&] {
         const float x = ImGui::GetCursorPosX();
         centerIn(x, innerWidth, cellWidth);
-        cell("Cima", binds.up);
+        cell("Cima", B(PadKey::Up));
         ImGui::SetCursorPosX(x);
-        cell("Esquerda", binds.left);
+        cell("Esquerda", B(PadKey::Left));
         ImGui::SameLine(0.0f, gap);
-        cell("Direita", binds.right);
+        cell("Direita", B(PadKey::Right));
         centerIn(x, innerWidth, cellWidth);
-        cell("Baixo", binds.down);
+        cell("Baixo", B(PadKey::Down));
     });
     ImGui::Dummy(ImVec2(0, gap * 0.5f));
     box("Analógico", sideWidth, [&] {
-        const float x = ImGui::GetCursorPosX();
-        centerIn(x, innerWidth, cellWidth);
-        cell("Direcional", binds.dpad, true);
+        if (analogPad) {
+            // The 3D pad: its analog stick, and the D-pad as analog input
+            cell("Stick", B(PadKey::Stick), true);
+            ImGui::SetItemTooltip("A alavanca 3D do controle.");
+            ImGui::SameLine(0.0f, gap);
+            cell("Direcional", B(PadKey::DPad), true);
+        } else {
+            const float x = ImGui::GetCursorPosX();
+            centerIn(x, innerWidth, cellWidth);
+            cell("Direcional", B(PadKey::DPad), true);
+        }
     });
     ImGui::EndGroup();
     m_sideHeight = ImGui::GetItemRectSize().y;
@@ -334,16 +423,24 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     {
         const float x = ImGui::GetCursorPosX();
         ImGui::SetCursorPosX(x + centerWidth * 0.08f);
-        cell("L", binds.l);
+        cell("L", B(PadKey::L));
         // SetCursorPosX, not SameLine(offset): inside a group SameLine adds the group's indent a second time
         ImGui::SameLine();
         ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
-        cell("R", binds.r);
-        DrawPicture(binds, portIndex, device, centerWidth);
-        centerIn(x, centerWidth, cellWidth);
-        cell("Start", binds.start);
+        cell("R", B(PadKey::R));
+        DrawPicture(pb, kind, inputCtx, device, centerWidth);
+        // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
+        const int count = 1 + (analogPad ? 1 : 0) + (home != nullptr ? 1 : 0);
+        centerIn(x, centerWidth, cellWidth * count + gap * (count - 1));
+        cell("Start", B(PadKey::Start));
+        if (analogPad) {
+            ImGui::SameLine(0.0f, gap);
+            cell("Modo (A/D)", B(PadKey::Mode));
+            ImGui::SetItemTooltip("Faz o papel da chave seletora do controle: alterna entre o modo digital\n"
+                                  "(direcional) e o analógico (alavanca 3D), para jogos que não leem o analógico.");
+        }
         if (home != nullptr) {
-            centerIn(x, centerWidth, cellWidth);
+            ImGui::SameLine(0.0f, gap);
             cell("Home", *home, false, &m_homeCaptureTag);
             ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
         }
@@ -353,24 +450,24 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     // ---- Right column: face buttons as on the controller, X Y Z over A B C -----------------------------------------
     ImGui::SameLine(0.0f, gap);
     box("Botões", faceSideWidth, [&] {
-        cell("X", binds.x);
+        cell("X", B(PadKey::X));
         ImGui::SameLine(0.0f, gap);
-        cell("Y", binds.y);
+        cell("Y", B(PadKey::Y));
         ImGui::SameLine(0.0f, gap);
-        cell("Z", binds.z);
-        cell("A", binds.a);
+        cell("Z", B(PadKey::Z));
+        cell("A", B(PadKey::A));
         ImGui::SameLine(0.0f, gap);
-        cell("B", binds.b);
+        cell("B", B(PadKey::B));
         ImGui::SameLine(0.0f, gap);
-        cell("C", binds.c);
+        cell("C", B(PadKey::C));
     });
 
     m_unboundActionsWidget.Display();
     m_inputCaptureWidget.DrawCapturePopup();
 }
 
-void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, int device,
-                                       float width) {
+void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, void *inputCtx, int device, float width) {
+    const Picture &m_picture = m_pictures[static_cast<size_t>(kind)];
     auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
     if (m_picture.failed || graphics == nullptr) {
         ImGui::BeginGroup();
@@ -402,8 +499,8 @@ void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds 
     drawList->AddImage(graphics->GetImGuiTextureID(m_picture.texture), pos, ImVec2(pos.x + drawWidth, pos.y + height));
 
     const ImVec2 mouse = ImGui::GetMousePos();
-    for (const Hotspot &spot : kHotspots) {
-        input::InputBind &bind = binds.*spot.bind;
+    for (const Hotspot &spot : HotspotsFor(kind)) {
+        input::InputBind &bind = *pb.Get(spot.key);
         const ImVec2 center(pos.x + spot.x * drawWidth, pos.y + spot.y * height);
         const float radius = spot.radius * drawWidth;
 
@@ -420,7 +517,7 @@ void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds 
             }
             ImGui::SetTooltip("%s: %s\nClique para mapear, botão direito para apagar", spot.name, current.c_str());
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                m_inputCaptureWidget.BeginCapture(bind, slot, &m_context.controlPadInputs[portIndex]);
+                m_inputCaptureWidget.BeginCapture(bind, slot, inputCtx);
             } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
                 m_context.inputContext.CancelCapture();
                 bind.elements[slot] = {};

@@ -8,6 +8,7 @@
 
 #include <imgui.h>
 
+#include <array>
 #include <unordered_set>
 
 namespace app::ui {
@@ -19,13 +20,34 @@ class ControlPadConfigView : public SettingsViewBase {
 public:
     ControlPadConfigView(SharedContext &context);
 
+    // The buttons shown on the page; the Saturn Control Pad and the 3D Control Pad share them, the 3D pad adds the
+    // analog stick and the mode switch
+    enum class PadKey { Up, Down, Left, Right, Start, A, B, C, X, Y, Z, L, R, DPad, Stick, Mode, Count };
+    enum class PadKind { ControlPad, AnalogPad };
+
+    struct PadBinds {
+        std::array<input::InputBind *, static_cast<size_t>(PadKey::Count)> binds{};
+        input::InputBind *Get(PadKey key) const {
+            return binds[static_cast<size_t>(key)];
+        }
+        PadBinds &Set(PadKey key, input::InputBind &bind) {
+            binds[static_cast<size_t>(key)] = &bind;
+            return *this;
+        }
+        static PadBinds From(Settings::Input::Port::ControlPad::Binds &binds);
+        static PadBinds From(Settings::Input::Port::AnalogPad::Binds &binds);
+    };
+
     // device: -1 shows the keyboard keys, 0 or more shows the buttons of that gamepad
+    // inputCtx: the input context of the player (e.g. &SharedContext::controlPadInputs[port])
     // home: the Home button bind, shown under Start for player 1; nullptr hides it
-    void Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex, int device,
+    void Display(const PadBinds &binds, PadKind kind, uint32 portIndex, int device, void *inputCtx,
                  input::InputBind *home = nullptr);
 
     void RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds);
     void ClearAll(Settings::Input::Port::ControlPad::Binds &binds);
+    void RestoreDefaults(Settings::Input::Port::AnalogPad::Binds &binds);
+    void ClearAll(Settings::Input::Port::AnalogPad::Binds &binds);
 
     // Which of the bind's slots belongs to the device: the first one already used by it, or else the first free one
     static size_t SlotFor(const input::InputBind &bind, int device);
@@ -41,8 +63,8 @@ private:
         bool loaded = false;
         bool failed = false;
     };
-    Picture m_picture;
-    void LoadPicture();
+    std::array<Picture, 2> m_pictures; // by PadKind
+    void LoadPicture(PadKind kind);
 
     // Bind under the mouse, either on the picture or in the lists, so that both can be highlighted together
     const input::InputBind *m_hoveredBind = nullptr;
@@ -50,14 +72,14 @@ private:
 
     // Binds whose key or button is held right now, shown lit on the picture and in the fields
     std::unordered_set<const input::InputBind *> m_pressedBinds;
-    void UpdatePressedBinds(Settings::Input::Port::ControlPad::Binds &binds, int device);
+    void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int device);
 
     int m_homeCaptureTag = 0;
 
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;
 
-    void DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, int device, float width);
+    void DrawPicture(const PadBinds &binds, PadKind kind, void *inputCtx, int device, float width);
 };
 
 } // namespace app::ui

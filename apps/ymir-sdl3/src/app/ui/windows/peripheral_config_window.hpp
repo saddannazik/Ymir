@@ -47,6 +47,7 @@ private:
     using BindElements = std::array<input::InputElement, input::kNumBindsPerInput>;
     struct Snapshot {
         std::array<std::array<BindElements, kNumPadBinds>, 2> controlPad;
+        std::array<std::array<BindElements, 18>, 2> analogPad;
         std::array<ymir::peripheral::PeripheralType, 2> type;
         std::array<int, 2> device{-1, -1};
         BindElements home{};

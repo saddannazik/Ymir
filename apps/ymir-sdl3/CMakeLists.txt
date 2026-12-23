@@ -596,6 +596,7 @@ cmrc_add_resource_library(ymir-sdl3-rc
     res/embed/fonts/ZenDots-Regular.ttf
 
     res/embed/images/controllers/saturn_pad.png
+    res/embed/images/controllers/saturn_3d_pad.png
     res/embed/input/gamecontrollerdb.txt
     res/embed/images/ymir.png
 )
