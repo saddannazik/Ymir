@@ -17,7 +17,14 @@ class ControlPadConfigView : public SettingsViewBase {
 public:
     ControlPadConfigView(SharedContext &context);
 
-    void Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex);
+    // device: -1 shows the keyboard keys, 0 or more shows the buttons of that gamepad
+    void Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex, int device);
+
+    void RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds);
+    void ClearAll(Settings::Input::Port::ControlPad::Binds &binds);
+
+    // Which of the bind's slots belongs to the device: the first one already used by it, or else the first free one
+    static size_t SlotFor(const input::InputBind &bind, int device);
 
 private:
     widgets::InputCaptureWidget m_inputCaptureWidget;
@@ -37,9 +44,10 @@ private:
     const input::InputBind *m_hoveredBind = nullptr;
     const input::InputBind *m_nextHoveredBind = nullptr;
 
-    void DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, float width,
-                     bool alignWithColumns);
-    void DrawFullTable(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex);
+    // Height of the side columns on the last frame, to center the picture against them
+    float m_sideHeight = 0.0f;
+
+    void DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, int device, float width);
 };
 
 } // namespace app::ui

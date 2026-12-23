@@ -10,6 +10,7 @@
 #include <ymir/hw/smpc/smpc.hpp>
 
 #include <app/imgui_data.hpp>
+#include <app/ui/fonts/IconsMaterialSymbols.h>
 
 #include <SDL3/SDL_misc.h>
 
@@ -18,77 +19,18 @@ using namespace ymir;
 namespace app::ui {
 
 InputSettingsView::InputSettingsView(SharedContext &context)
-    : SettingsViewBase(context)
-    , m_controlPadView(context)
-    , m_analogPadView(context)
-    , m_arcadeRacerView(context)
-    , m_missionStickView(context)
-    , m_virtuaGunView(context)
-    , m_shuttleMouseView(context) {}
+    : SettingsViewBase(context) {}
 
 void InputSettingsView::Display() {
-    // Visionmir: one tab per player plus a tab with the general options
-    if (!ImGui::BeginTabBar("##input_tabs")) {
-        return;
+    // Visionmir: the buttons of each player are set in the Controles window; this page keeps the general options
+    if (ImGui::Button(ICON_MS_SPORTS_ESPORTS "  Abrir a janela Controles")) {
+        m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
     }
-    if (ImGui::BeginTabItem("Jogador 1")) {
-        DisplayPlayer(0);
-        ImGui::EndTabItem();
-    }
-    if (ImGui::BeginTabItem("Jogador 2")) {
-        DisplayPlayer(1);
-        ImGui::EndTabItem();
-    }
-
-    // Players 3 and 4 need a multitap, which Ymir doesn't emulate yet
-    ImGui::BeginDisabled();
-    if (ImGui::BeginTabItem("Jogador 3")) {
-        ImGui::EndTabItem();
-    }
-    ImGui::SetItemTooltip("Precisa de um multitap, que o Ymir ainda não emula.");
-    if (ImGui::BeginTabItem("Jogador 4")) {
-        ImGui::EndTabItem();
-    }
-    ImGui::SetItemTooltip("Precisa de um multitap, que o Ymir ainda não emula.");
-    ImGui::EndDisabled();
-
-    if (ImGui::BeginTabItem("Opções")) {
-        DisplayOptions();
-        ImGui::EndTabItem();
-    }
-    ImGui::EndTabBar();
-}
-
-void InputSettingsView::DisplayPlayer(uint32 portIndex) {
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("Os botões de cada jogador ficam na janela Controles.");
     ImGui::Spacing();
-
-    // Controller type for this player
-    if (MakeDirty(widgets::PeripheralSelector(m_context, portIndex + 1, false))) {
-        m_context.EnqueueEvent(events::gui::RebindInputs());
-    }
-    ImGui::Spacing();
-
-    peripheral::PeripheralType type;
-    {
-        std::unique_lock lock{m_context.locks.peripherals};
-        auto &smpc = m_context.saturn.GetSMPC();
-        auto &port = portIndex == 0 ? smpc.GetPeripheralPort1() : smpc.GetPeripheralPort2();
-        type = port.GetPeripheral().GetType();
-    }
-
-    auto &settings = GetSettings().input.ports[portIndex];
-    ImGui::PushID((int)portIndex);
-    switch (type) {
-        using enum peripheral::PeripheralType;
-    case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta."); break;
-    case ControlPad: m_controlPadView.Display(settings.controlPad, portIndex); break;
-    case AnalogPad: m_analogPadView.Display(settings.analogPad, portIndex); break;
-    case ArcadeRacer: m_arcadeRacerView.Display(settings.arcadeRacer, portIndex); break;
-    case MissionStick: m_missionStickView.Display(settings.missionStick, portIndex); break;
-    case VirtuaGun: m_virtuaGunView.Display(settings.virtuaGun, portIndex); break;
-    case ShuttleMouse: m_shuttleMouseView.Display(settings.shuttleMouse, portIndex); break;
-    }
-    ImGui::PopID();
+    DisplayOptions();
 }
 
 void InputSettingsView::DisplayOptions() {

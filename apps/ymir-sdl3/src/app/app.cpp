@@ -2655,7 +2655,7 @@ void App::RunEmulator() {
                         settingsWindow.OpenTab(ui::SettingsTab::IPL);
                     }
                     if (ImGui::MenuItem("Controles")) {
-                        settingsWindow.OpenTab(ui::SettingsTab::Input);
+                        m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
                     }
                     if (ImGui::MenuItem("Vídeo")) {
                         settingsWindow.OpenTab(ui::SettingsTab::Video);

@@ -106,8 +106,44 @@ void ControlPadConfigView::LoadPicture() {
     m_picture.failed = false;
 }
 
-void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex) {
-    auto &settings = GetSettings();
+size_t ControlPadConfigView::SlotFor(const input::InputBind &bind, int device) {
+    using Type = input::InputElement::Type;
+    auto belongs = [&](const input::InputElement &element) {
+        if (device < 0) {
+            return element.IsKeyboard();
+        }
+        switch (element.type) {
+        case Type::GamepadButton: return element.gamepadButton.id == static_cast<uint32>(device);
+        case Type::GamepadAxis1D: return element.gamepadAxis1D.id == static_cast<uint32>(device);
+        case Type::GamepadAxis2D: return element.gamepadAxis2D.id == static_cast<uint32>(device);
+        default: return false;
+        }
+    };
+    for (size_t i = 0; i < input::kNumBindsPerInput; i++) {
+        if (belongs(bind.elements[i])) {
+            return i;
+        }
+    }
+    for (size_t i = 0; i < input::kNumBindsPerInput; i++) {
+        if (bind.elements[i].type == Type::None) {
+            return i;
+        }
+    }
+    return input::kNumBindsPerInput - 1;
+}
+
+void ControlPadConfigView::RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds) {
+    m_unboundActionsWidget.Capture(GetSettings().ResetBinds(binds, true));
+    MakeDirty();
+}
+
+void ControlPadConfigView::ClearAll(Settings::Input::Port::ControlPad::Binds &binds) {
+    m_unboundActionsWidget.Capture(GetSettings().ResetBinds(binds, false));
+    MakeDirty();
+}
+
+void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex,
+                                   int device) {
     auto &binds = controllerSettings.binds;
 
     if (!m_picture.loaded) {
@@ -118,20 +154,18 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
 
-    // Layout in the style of Eden: framed boxes around the picture, each button with its name above its bind
+    // Layout of the Controles window: framed boxes on both sides of the picture, each button with its name above
     const float fontSize = ImGui::GetFontSize();
     const float gap = fontSize * 0.75f;
     const float availWidth = ImGui::GetContentRegionAvail().x;
-    const float cellWidth = std::max(fontSize * 5.5f, std::floor(availWidth * 0.09f));
-    const float boxPadding = fontSize * 0.5f;
-    const float smallBoxWidth = cellWidth + boxPadding * 2.0f;
-    const float wideBoxWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
-    const float sideWidth = cellWidth * 3.0f + gap * 2.0f + boxPadding * 2.0f;
-    const float centerWidth = std::max(fontSize * 12.0f, availWidth - wideBoxWidth - sideWidth - gap * 2.0f);
-    const ImVec2 origin = ImGui::GetCursorPos();
+    const float cellWidth = std::max(fontSize * 6.0f, std::floor(availWidth * 0.105f));
+    const float boxPadding = fontSize * 0.6f;
+    const float sideWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
+    const float centerWidth = std::max(fontSize * 12.0f, availWidth - sideWidth * 2.0f - gap * 2.0f);
+    void *inputCtx = &m_context.controlPadInputs[portIndex];
 
     // A cell: the button name centered above a bind button
-    auto cell = [&](const char *label, input::InputBind &bind) {
+    auto cell = [&](const char *label, input::InputBind &bind, bool gamepadOnly = false) {
         ImGui::BeginGroup();
         const bool highlighted = m_hoveredBind == &bind;
         const float textWidth = ImGui::CalcTextSize(label).x;
@@ -141,17 +175,25 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
         ImGui::TextUnformatted(label);
         ImGui::PopStyleColor();
         ImGui::SetCursorPosX(cellX);
-        if (highlighted) {
-            ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(kColAccent));
-            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
-        }
-        m_inputCaptureWidget.DrawInputBindButton(bind, 0, &m_context.controlPadInputs[portIndex], cellWidth);
-        if (ImGui::IsItemHovered()) {
-            m_nextHoveredBind = &bind;
-        }
-        if (highlighted) {
-            ImGui::PopStyleVar();
-            ImGui::PopStyleColor();
+        if (gamepadOnly && device < 0) {
+            // Analog inputs can't come from the keyboard
+            ImGui::BeginDisabled();
+            ImGui::Button(fmt::format("—##kb_only_{}", bind.action.id).c_str(), ImVec2(cellWidth, 0));
+            ImGui::EndDisabled();
+            ImGui::SetItemTooltip("Só para controle. Escolha um controle em Dispositivo.");
+        } else {
+            if (highlighted) {
+                ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(kColAccent));
+                ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
+            }
+            m_inputCaptureWidget.DrawInputBindButton(bind, SlotFor(bind, device), inputCtx, cellWidth);
+            if (ImGui::IsItemHovered()) {
+                m_nextHoveredBind = &bind;
+            }
+            if (highlighted) {
+                ImGui::PopStyleVar();
+                ImGui::PopStyleColor();
+            }
         }
         ImGui::EndGroup();
     };
@@ -166,7 +208,7 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
         ImGui::PushStyleColor(ImGuiCol_Text, kColSection);
         ImGui::TextUnformatted(title);
         ImGui::PopStyleColor();
-        const float frameTop = ImGui::GetCursorScreenPos().y;
+        const float frameTop = ImGui::GetCursorScreenPos().y + fontSize * 0.2f;
         ImGui::SetCursorScreenPos(ImVec2(start.x + boxPadding, frameTop + boxPadding * 0.6f));
         ImGui::BeginGroup();
         fn();
@@ -175,134 +217,109 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
         ImGui::SetCursorScreenPos(ImVec2(start.x, bottom));
         ImGui::Dummy(ImVec2(width, 0));
         ImGui::EndGroup();
-        drawList->AddRect(ImVec2(start.x, frameTop - fontSize * 0.1f), ImVec2(start.x + width, bottom),
-                          IM_COL32(255, 255, 255, 40), fontSize * 0.3f);
+        drawList->AddRect(ImVec2(start.x, frameTop), ImVec2(start.x + width, bottom), IM_COL32(255, 255, 255, 45),
+                          fontSize * 0.25f);
     };
 
-    // ---- Left column: shoulder L, D-pad, analog --------------------------------------------------------------------
+    // ---- Left column: D-pad, then shoulders, Start and analog -------------------------------------------------------
     ImGui::BeginGroup();
-    box("Ombro L", smallBoxWidth, [&] { cell("L", binds.l); });
-    ImGui::Dummy(ImVec2(0, gap));
-    box("Direcional", wideBoxWidth, [&] {
-        cell("Esquerda", binds.left);
-        ImGui::SameLine(0.0f, gap);
+    box("Direcional", sideWidth, [&] {
         cell("Cima", binds.up);
+        ImGui::SameLine(0.0f, gap);
         cell("Baixo", binds.down);
+        cell("Esquerda", binds.left);
         ImGui::SameLine(0.0f, gap);
         cell("Direita", binds.right);
     });
-    ImGui::Dummy(ImVec2(0, gap));
-    box("Analógico", wideBoxWidth, [&] { cell("Direcional", binds.dpad); });
+    ImGui::Dummy(ImVec2(0, gap * 0.5f));
+    box("Gatilhos e Start", sideWidth, [&] {
+        cell("L", binds.l);
+        ImGui::SameLine(0.0f, gap);
+        cell("R", binds.r);
+        cell("Start", binds.start);
+        ImGui::SameLine(0.0f, gap);
+        cell("Analógico", binds.dpad, true);
+    });
     ImGui::EndGroup();
+    m_sideHeight = ImGui::GetItemRectSize().y;
 
-    // ---- Center: Start above the picture ----------------------------------------------------------------------------
+    // ---- Center: the picture, centered against the side columns -----------------------------------------------------
     ImGui::SameLine(0.0f, gap);
-    ImGui::BeginGroup();
-    {
-        const ImVec2 colStart = ImGui::GetCursorScreenPos();
-        ImGui::SetCursorScreenPos(ImVec2(colStart.x + (centerWidth - smallBoxWidth) * 0.5f, colStart.y));
-        box("Start", smallBoxWidth, [&] { cell("Start", binds.start); });
-        ImGui::SetCursorScreenPos(ImVec2(colStart.x, ImGui::GetCursorScreenPos().y + gap));
-        DrawPicture(binds, portIndex, centerWidth, false);
-    }
-    ImGui::EndGroup();
+    DrawPicture(binds, portIndex, device, centerWidth);
 
-    // ---- Right column: shoulder R, face buttons ---------------------------------------------------------------------
+    // ---- Right column: face buttons in two columns, as on the controller --------------------------------------------
     ImGui::SameLine(0.0f, gap);
-    ImGui::BeginGroup();
-    {
-        const ImVec2 colStart = ImGui::GetCursorScreenPos();
-        ImGui::SetCursorScreenPos(ImVec2(colStart.x + sideWidth - smallBoxWidth, colStart.y));
-        box("Ombro R", smallBoxWidth, [&] { cell("R", binds.r); });
-        ImGui::SetCursorScreenPos(ImVec2(colStart.x, ImGui::GetCursorScreenPos().y + gap));
-        box("Botões", sideWidth, [&] {
-            cell("X", binds.x);
-            ImGui::SameLine(0.0f, gap);
-            cell("Y", binds.y);
-            ImGui::SameLine(0.0f, gap);
-            cell("Z", binds.z);
-            cell("A", binds.a);
-            ImGui::SameLine(0.0f, gap);
-            cell("B", binds.b);
-            ImGui::SameLine(0.0f, gap);
-            cell("C", binds.c);
-        });
-    }
-    ImGui::EndGroup();
+    box("Botões", sideWidth, [&] {
+        cell("A", binds.a);
+        ImGui::SameLine(0.0f, gap);
+        cell("X", binds.x);
+        cell("B", binds.b);
+        ImGui::SameLine(0.0f, gap);
+        cell("Y", binds.y);
+        cell("C", binds.c);
+        ImGui::SameLine(0.0f, gap);
+        cell("Z", binds.z);
+    });
 
-    // ---- Bottom: help on the left, Restore/Clear on the right ------------------------------------------------------
-    ImGui::Dummy(ImVec2(0, gap));
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("Clique num campo ou num botão da foto para mapear. Botão direito apaga.");
-    {
-        const char *restoreLabel = "Restaurar padrão";
-        const char *clearLabel = "Limpar tudo";
-        const ImGuiStyle &style = ImGui::GetStyle();
-        const float buttonsWidth = ImGui::CalcTextSize(restoreLabel).x + ImGui::CalcTextSize(clearLabel).x +
-                                   style.FramePadding.x * 4.0f + style.ItemSpacing.x;
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX(), origin.x + availWidth - buttonsWidth));
-        if (ImGui::Button(restoreLabel)) {
-            m_unboundActionsWidget.Capture(settings.ResetBinds(binds, true));
-            MakeDirty();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(clearLabel)) {
-            m_unboundActionsWidget.Capture(settings.ResetBinds(binds, false));
-            MakeDirty();
-        }
-    }
     m_unboundActionsWidget.Display();
-
-    ImGui::Spacing();
-    if (ImGui::CollapsingHeader("Mais teclas por botão (até 5)")) {
-        DrawFullTable(binds, portIndex);
-    }
-
     m_inputCaptureWidget.DrawCapturePopup();
 }
 
-void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, float width,
-                                       bool alignWithColumns) {
+void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex, int device,
+                                       float width) {
     auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
     if (m_picture.failed || graphics == nullptr) {
+        ImGui::BeginGroup();
         ImGui::Dummy(ImVec2(width, ImGui::GetFontSize() * 2.0f));
         ImGui::TextDisabled("(imagem do controle indisponível)");
+        ImGui::EndGroup();
         return;
     }
 
+    // Never taller than the side columns, so the window keeps its size
+    float drawWidth = width;
     const float aspect = m_picture.size.y / m_picture.size.x;
-    const float height = std::floor(width * aspect);
-
-    // Center the picture vertically against the side columns
-    if (alignWithColumns) {
-        ImGui::Dummy(ImVec2(width, ImGui::GetFontSize() * 2.5f));
+    if (m_sideHeight > 0.0f && drawWidth * aspect > m_sideHeight) {
+        drawWidth = std::floor(m_sideHeight / aspect);
     }
-    const ImVec2 pos = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton("##pad_picture", ImVec2(width, height));
+    const float height = std::floor(drawWidth * aspect);
+
+    ImGui::BeginGroup();
+    const ImVec2 groupPos = ImGui::GetCursorScreenPos();
+    const ImVec2 pos(groupPos.x + std::floor((width - drawWidth) * 0.5f),
+                     groupPos.y + std::max(0.0f, std::floor((m_sideHeight - height) * 0.5f)));
+    ImGui::Dummy(ImVec2(width, std::max(m_sideHeight, height)));
+    ImGui::SetCursorScreenPos(pos);
+    ImGui::InvisibleButton("##pad_picture", ImVec2(drawWidth, height));
     const bool pictureHovered = ImGui::IsItemHovered();
+    ImGui::EndGroup();
 
     ImDrawList *drawList = ImGui::GetWindowDrawList();
-    drawList->AddImage(graphics->GetImGuiTextureID(m_picture.texture), pos, ImVec2(pos.x + width, pos.y + height));
+    drawList->AddImage(graphics->GetImGuiTextureID(m_picture.texture), pos, ImVec2(pos.x + drawWidth, pos.y + height));
 
     const ImVec2 mouse = ImGui::GetMousePos();
     for (const Hotspot &spot : kHotspots) {
         input::InputBind &bind = binds.*spot.bind;
-        const ImVec2 center(pos.x + spot.x * width, pos.y + spot.y * height);
-        const float radius = spot.radius * width;
+        const ImVec2 center(pos.x + spot.x * drawWidth, pos.y + spot.y * height);
+        const float radius = spot.radius * drawWidth;
 
         const float dx = mouse.x - center.x;
         const float dy = mouse.y - center.y;
         const bool spotHovered = pictureHovered && dx * dx + dy * dy <= radius * radius;
+        const size_t slot = SlotFor(bind, device);
 
         if (spotHovered) {
             m_nextHoveredBind = &bind;
-            ImGui::SetTooltip("%s: %s\nClique para mapear, botão direito para apagar", spot.name,
-                              input::ToHumanString(bind.elements[0]).c_str());
+            std::string current = input::ToHumanString(bind.elements[slot]);
+            if (current.empty()) {
+                current = "não definido";
+            }
+            ImGui::SetTooltip("%s: %s\nClique para mapear, botão direito para apagar", spot.name, current.c_str());
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                m_inputCaptureWidget.BeginCapture(bind, 0, &m_context.controlPadInputs[portIndex]);
+                m_inputCaptureWidget.BeginCapture(bind, slot, &m_context.controlPadInputs[portIndex]);
             } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
                 m_context.inputContext.CancelCapture();
-                bind.elements[0] = {};
+                bind.elements[slot] = {};
                 m_context.EnqueueEvent(events::gui::RebindInputs());
                 MakeDirty();
             }
@@ -310,52 +327,11 @@ void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds 
 
         if (m_hoveredBind == &bind || spotHovered) {
             drawList->AddCircleFilled(center, radius, kColAccentFill);
-            drawList->AddCircle(center, radius, kColAccent, 0, std::max(2.0f, width * 0.004f));
+            drawList->AddCircle(center, radius, kColAccent, 0, std::max(2.0f, drawWidth * 0.004f));
         } else if (pictureHovered) {
             // While the mouse is over the picture, show faintly which buttons can be clicked
             drawList->AddCircle(center, radius, kColHint, 0, 1.0f);
         }
-    }
-}
-
-void ControlPadConfigView::DrawFullTable(Settings::Input::Port::ControlPad::Binds &binds, uint32 portIndex) {
-    const YmirImGuiData *imguiData = GetYmirImGuiData();
-    if (ImGui::BeginTable("hotkeys", 1 + input::kNumBindsPerInput, ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("Botão", ImGuiTableColumnFlags_WidthFixed, 70.0f * imguiData->displayScale);
-        for (size_t i = 0; i < input::kNumBindsPerInput; i++) {
-            ImGui::TableSetupColumn(fmt::format("Tecla {}", i + 1).c_str(), ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        }
-        ImGui::TableHeadersRow();
-
-        auto drawRow = [&](input::InputBind &bind) {
-            ImGui::TableNextRow();
-            if (ImGui::TableNextColumn()) {
-                ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(bind.action.name);
-            }
-            for (uint32 i = 0; i < input::kNumBindsPerInput; i++) {
-                if (ImGui::TableNextColumn()) {
-                    m_inputCaptureWidget.DrawInputBindButton(bind, i, &m_context.controlPadInputs[portIndex]);
-                }
-            }
-        };
-
-        drawRow(binds.a);
-        drawRow(binds.b);
-        drawRow(binds.c);
-        drawRow(binds.x);
-        drawRow(binds.y);
-        drawRow(binds.z);
-        drawRow(binds.l);
-        drawRow(binds.r);
-        drawRow(binds.start);
-        drawRow(binds.up);
-        drawRow(binds.down);
-        drawRow(binds.left);
-        drawRow(binds.right);
-        drawRow(binds.dpad);
-
-        ImGui::EndTable();
     }
 }
 

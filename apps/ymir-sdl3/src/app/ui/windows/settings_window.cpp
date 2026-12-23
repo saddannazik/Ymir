@@ -1,5 +1,6 @@
 #include "settings_window.hpp"
 
+#include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/ui/fonts/IconsMaterialSymbols.h>
 
@@ -86,6 +87,10 @@ void SettingsWindow::DrawContents() {
             if (ImGui::Selectable(label.c_str(), m_currentTab == category.tab, ImGuiSelectableFlags_None,
                                   ImVec2(0, fontSize * 2.0f))) {
                 m_currentTab = category.tab;
+                // Visionmir: Controles opens its own window right away, like Eden
+                if (category.tab == SettingsTab::Input) {
+                    m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
+                }
             }
         }
         ImGui::PopStyleVar();

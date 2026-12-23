@@ -9,8 +9,14 @@
 #include <app/ui/views/settings/shuttle_mouse_config_view.hpp>
 #include <app/ui/views/settings/virtua_gun_config_view.hpp>
 
+#include <ymir/hw/smpc/peripheral/peripheral_defs.hpp>
+
+#include <array>
+
 namespace app::ui {
 
+// Visionmir: the Controles window, in the style of Mega Blastem. One tab per player, the device, controller type and
+// dead zone on top, the buttons around a picture of the controller, and OK/Cancel at the bottom.
 class PeripheralConfigWindow : public WindowBase {
 public:
     PeripheralConfigWindow(SharedContext &context);
@@ -24,6 +30,10 @@ protected:
 private:
     uint32 m_portIndex = 0;
     uint32 m_slotIndex = 0;
+    bool m_selectTab = false;
+
+    // Device whose binds are shown on each player tab: -1 is the keyboard, 0 or more is a gamepad
+    std::array<int, 2> m_device{-1, -1};
 
     ControlPadConfigView m_controlPadView;
     AnalogPadConfigView m_analogPadView;
@@ -31,6 +41,22 @@ private:
     MissionStickConfigView m_missionStickView;
     VirtuaGunConfigView m_virtuaGunView;
     ShuttleMouseConfigView m_shuttleMouseView;
+
+    // What the settings were when the window was opened, so that Cancelar can put them back
+    static constexpr size_t kNumPadBinds = 14;
+    using BindElements = std::array<input::InputElement, input::kNumBindsPerInput>;
+    struct Snapshot {
+        std::array<std::array<BindElements, kNumPadBinds>, 2> controlPad;
+        std::array<ymir::peripheral::PeripheralType, 2> type;
+        float deadzone = 0.0f;
+        bool valid = false;
+    };
+    Snapshot m_snapshot;
+    void TakeSnapshot();
+    void RestoreSnapshot();
+
+    void DrawPlayer(uint32 portIndex);
+    void DrawTopRow(uint32 portIndex);
 };
 
 } // namespace app::ui

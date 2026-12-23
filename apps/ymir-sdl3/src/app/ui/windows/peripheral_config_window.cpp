@@ -1,13 +1,54 @@
 #include "peripheral_config_window.hpp"
 
+#include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/settings.hpp>
+#include <app/ui/fonts/IconsMaterialSymbols.h>
 
 #include <ymir/hw/smpc/smpc.hpp>
+
+#include <algorithm>
+#include <cmath>
 
 using namespace ymir;
 
 namespace app::ui {
+
+namespace {
+
+    using PadBinds = Settings::Input::Port::ControlPad::Binds;
+    constexpr std::array<input::InputBind PadBinds::*, 14> kPadBinds{
+        &PadBinds::a,  &PadBinds::b,     &PadBinds::c,  &PadBinds::x,    &PadBinds::y,
+        &PadBinds::z,  &PadBinds::l,     &PadBinds::r,  &PadBinds::start, &PadBinds::up,
+        &PadBinds::down, &PadBinds::left, &PadBinds::right, &PadBinds::dpad,
+    };
+
+    constexpr ImVec4 kColPanel{0.082f, 0.106f, 0.180f, 1.0f};     // #151B2E
+    constexpr ImVec4 kColField{0.055f, 0.071f, 0.125f, 1.0f};     // #0E1220
+    constexpr ImVec4 kColFieldHover{0.110f, 0.145f, 0.247f, 1.0f};
+    constexpr ImVec4 kColBorder{0.204f, 0.243f, 0.384f, 1.0f};    // #343E62
+    constexpr ImVec4 kColButton{0.102f, 0.133f, 0.220f, 1.0f};    // #1A2238
+    constexpr ImVec4 kColOk{0.184f, 0.373f, 0.816f, 1.0f};        // #2F5FD0
+    constexpr ImVec4 kColOkHover{0.239f, 0.482f, 1.0f, 1.0f};     // #3D7BFF
+    constexpr ImVec4 kColLabel{0.79f, 0.82f, 0.90f, 1.0f};
+    constexpr ImU32 kColConnected = IM_COL32(0x3F, 0xCF, 0x8E, 255);
+    constexpr ImU32 kColDisconnected = IM_COL32(0x7C, 0x86, 0xA3, 255);
+
+    constexpr float kDeadzoneSteps[] = {0.0f, 0.05f, 0.10f, 0.15f, 0.20f, 0.25f, 0.30f, 0.35f, 0.40f, 0.50f};
+
+    bool IsLeftStickOf(const input::InputElement &element, uint32 id) {
+        return element.type == input::InputElement::Type::GamepadAxis2D && element.gamepadAxis2D.id == id &&
+               element.gamepadAxis2D.axis == input::GamepadAxis2D::LeftStick;
+    }
+
+    peripheral::PeripheralType CurrentType(SharedContext &ctx, uint32 portIndex) {
+        std::unique_lock lock{ctx.locks.peripherals};
+        auto &smpc = ctx.saturn.GetSMPC();
+        auto &port = portIndex == 0 ? smpc.GetPeripheralPort1() : smpc.GetPeripheralPort2();
+        return port.GetPeripheral().GetType();
+    }
+
+} // namespace
 
 PeripheralConfigWindow::PeripheralConfigWindow(SharedContext &context)
     : WindowBase(context)
@@ -16,54 +57,357 @@ PeripheralConfigWindow::PeripheralConfigWindow(SharedContext &context)
     , m_arcadeRacerView(context)
     , m_missionStickView(context)
     , m_virtuaGunView(context)
-    , m_shuttleMouseView(context) {}
+    , m_shuttleMouseView(context) {
+
+    m_windowConfig.name = "Controles###periph_config_window";
+    m_windowConfig.flags = ImGuiWindowFlags_NoCollapse;
+}
 
 void PeripheralConfigWindow::Open(uint32 portIndex, uint32 slotIndex) {
     m_portIndex = std::min(portIndex, 1u);
     m_slotIndex = std::min(slotIndex, 0u); // TODO: support multi-tap
+    m_selectTab = true;
+    if (!WindowBase::Open) {
+        TakeSnapshot();
+    }
     WindowBase::Open = true;
+}
+
+void PeripheralConfigWindow::TakeSnapshot() {
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    for (uint32 port = 0; port < 2; port++) {
+        auto &binds = settings.input.ports[port].controlPad.binds;
+        for (size_t i = 0; i < kPadBinds.size(); i++) {
+            m_snapshot.controlPad[port][i] = (binds.*kPadBinds[i]).elements;
+        }
+        m_snapshot.type[port] = settings.input.ports[port].type;
+    }
+    m_snapshot.deadzone = settings.input.gamepad.lsDeadzone;
+    m_snapshot.valid = true;
+}
+
+void PeripheralConfigWindow::RestoreSnapshot() {
+    if (!m_snapshot.valid) {
+        return;
+    }
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    m_context.inputContext.CancelCapture();
+    for (uint32 port = 0; port < 2; port++) {
+        auto &binds = settings.input.ports[port].controlPad.binds;
+        for (size_t i = 0; i < kPadBinds.size(); i++) {
+            (binds.*kPadBinds[i]).elements = m_snapshot.controlPad[port][i];
+        }
+        if (settings.input.ports[port].type != m_snapshot.type[port]) {
+            std::unique_lock lock{m_context.locks.peripherals};
+            settings.input.ports[port].type = m_snapshot.type[port];
+        }
+    }
+    settings.input.gamepad.lsDeadzone = m_snapshot.deadzone;
+    settings.MakeDirty();
+    m_context.EnqueueEvent(events::gui::RebindInputs());
 }
 
 void PeripheralConfigWindow::PrepareWindow() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
-    auto &smpc = m_context.saturn.GetSMPC();
-    auto &port = m_portIndex == 0 ? smpc.GetPeripheralPort1() : smpc.GetPeripheralPort2();
-    auto &periph = port.GetPeripheral(/* TODO: m_slotIndex */);
-
-    m_windowConfig.name =
-        fmt::format("Porta {} - {}###periph_config_window", m_portIndex + 1, periph.GetName());
-
-    // TODO: include slot index in title when multi-tap is supported
-    // m_windowConfig.name = fmt::format("Port {} slot {} {} configuration###periph_config_window", m_portIndex + 1,
-    //                                   m_slotIndex + 1, periph.GetName());
-
-    // Visionmir: the control pad page shows a picture of the controller between two columns, so it needs more room
-    const bool isControlPad = periph.GetType() == peripheral::PeripheralType::ControlPad;
-    const float minWidth = isControlPad ? 900.0f : 500.0f;
-    ImGui::SetNextWindowSizeConstraints(ImVec2(minWidth * imguiData->displayScale, 300 * imguiData->displayScale),
-                                        ImVec2(1600 * imguiData->displayScale, 1000 * imguiData->displayScale));
+    const float scale = imguiData->displayScale;
+    ImGui::SetNextWindowSizeConstraints(ImVec2(880 * scale, 580 * scale), ImVec2(1600 * scale, 1000 * scale));
+    ImGui::SetNextWindowSize(ImVec2(920 * scale, 620 * scale), ImGuiCond_FirstUseEver);
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
 }
 
 void PeripheralConfigWindow::DrawContents() {
-    auto &smpc = m_context.saturn.GetSMPC();
-    auto &port = m_portIndex == 0 ? smpc.GetPeripheralPort1() : smpc.GetPeripheralPort2();
-    auto &periph = port.GetPeripheral(/* TODO: m_slotIndex */);
+    const float fontSize = ImGui::GetFontSize();
+    const ImGuiStyle &style = ImGui::GetStyle();
 
-    auto &settings = m_context.serviceLocator.GetRequired<Settings>().input.ports[m_portIndex];
+    // Flat look: dark fields with a thin border
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, fontSize * 0.2f);
+    ImGui::PushStyleColor(ImGuiCol_Border, kColBorder);
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, kColField);
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, kColFieldHover);
+    ImGui::PushStyleColor(ImGuiCol_Button, kColField);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColFieldHover);
 
-    switch (periph.GetType()) {
-        using enum peripheral::PeripheralType;
-    case None: break;
-    case ControlPad: m_controlPadView.Display(settings.controlPad, m_portIndex); break;
-    case AnalogPad: m_analogPadView.Display(settings.analogPad, m_portIndex); break;
-    case ArcadeRacer: m_arcadeRacerView.Display(settings.arcadeRacer, m_portIndex); break;
-    case MissionStick: m_missionStickView.Display(settings.missionStick, m_portIndex); break;
-    case VirtuaGun: m_virtuaGunView.Display(settings.virtuaGun, m_portIndex); break;
-    case ShuttleMouse: m_shuttleMouseView.Display(settings.shuttleMouse, m_portIndex); break;
+    // Footer height: the hint and the OK/Cancelar buttons
+    const float footerHeight = ImGui::GetFrameHeight() + style.ItemSpacing.y * 2.0f + fontSize * 0.5f;
+
+    if (ImGui::BeginTabBar("##controles_tabs")) {
+        for (uint32 port = 0; port < 2; port++) {
+            ImGuiTabItemFlags flags = ImGuiTabItemFlags_None;
+            if (m_selectTab && port == m_portIndex) {
+                flags |= ImGuiTabItemFlags_SetSelected;
+            }
+            const std::string label = fmt::format("   Jogador {}   ###jogador{}", port + 1, port + 1);
+            if (ImGui::BeginTabItem(label.c_str(), nullptr, flags)) {
+                if (!m_selectTab) {
+                    m_portIndex = port;
+                }
+                ImGui::PushStyleColor(ImGuiCol_ChildBg, kColPanel);
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fontSize * 1.1f, fontSize * 0.9f));
+                if (ImGui::BeginChild("##player", ImVec2(0, -footerHeight),
+                                      ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding)) {
+                    DrawPlayer(port);
+                }
+                ImGui::EndChild();
+                ImGui::PopStyleVar();
+                ImGui::PopStyleColor();
+                ImGui::EndTabItem();
+            }
+        }
+
+        // Players 3 and 4 need a multitap, which Ymir doesn't emulate yet
+        ImGui::BeginDisabled();
+        for (uint32 player = 3; player <= 4; player++) {
+            const std::string label = fmt::format("{} Jogador {}###jogador{}", ICON_MS_LOCK, player, player);
+            if (ImGui::BeginTabItem(label.c_str())) {
+                ImGui::EndTabItem();
+            }
+            ImGui::SetItemTooltip("Precisa de um multitap, que o Ymir ainda não emula.");
+        }
+        ImGui::EndDisabled();
+        ImGui::EndTabBar();
     }
+    m_selectTab = false;
+
+    // ---- Footer: hint on the left, OK and Cancelar on the right ----------------------------------------------------
+    ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
+    const float buttonWidth = fontSize * 6.5f;
+    const float footerY = ImGui::GetCursorPosY();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("Clique num campo e aperte o botão ou a tecla. Botão direito do mouse limpa o campo.");
+
+    const float right = ImGui::GetWindowContentRegionMax().x;
+    ImGui::SetCursorPos(ImVec2(right - buttonWidth * 2.0f - style.ItemSpacing.x, footerY));
+    ImGui::PushStyleColor(ImGuiCol_Button, kColOk);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColOkHover);
+    ImGui::PushStyleColor(ImGuiCol_Border, kColOk);
+    if (ImGui::Button("OK", ImVec2(buttonWidth, 0))) {
+        m_snapshot.valid = false;
+        WindowBase::Open = false;
+    }
+    ImGui::PopStyleColor(3);
+    ImGui::SameLine();
+    ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
+    if (ImGui::Button("Cancelar", ImVec2(buttonWidth, 0))) {
+        RestoreSnapshot();
+        m_snapshot.valid = false;
+        WindowBase::Open = false;
+    }
+    ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("Desfaz o que foi mudado desde que a janela foi aberta.");
+
+    ImGui::PopStyleColor(5);
+    ImGui::PopStyleVar(2);
+}
+
+void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    auto &inputContext = m_context.inputContext;
+    const float fontSize = ImGui::GetFontSize();
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const float availWidth = ImGui::GetContentRegionAvail().x;
+
+    const float squareSize = fontSize * 0.8f;
+    const float gap = fontSize * 1.2f;
+    const float deviceWidth = std::floor(availWidth * 0.27f);
+    const float deadzoneWidth = std::floor(availWidth * 0.15f);
+    const float typeWidth = availWidth - squareSize - deviceWidth - deadzoneWidth - gap * 3.0f;
+
+    // A combo with its name centered above it
+    auto labeled = [&](const char *label, float width, auto &&fn) {
+        ImGui::BeginGroup();
+        const float x = ImGui::GetCursorPosX();
+        ImGui::SetCursorPosX(x + std::max(0.0f, (width - ImGui::CalcTextSize(label).x) * 0.5f));
+        ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
+        ImGui::TextUnformatted(label);
+        ImGui::PopStyleColor();
+        ImGui::SetCursorPosX(x);
+        ImGui::SetNextItemWidth(width);
+        fn();
+        ImGui::EndGroup();
+    };
+
+    const auto gamepads = inputContext.GetConnectedGamepads();
+    int &device = m_device[portIndex];
+    const bool connected = device < 0 || gamepads.contains(static_cast<uint32>(device));
+    auto deviceName = [&](int dev) {
+        if (dev < 0) {
+            return std::string{"Teclado"};
+        }
+        std::string name = fmt::format("Controle {}", dev + 1);
+        if (!gamepads.contains(static_cast<uint32>(dev))) {
+            name += " (desconectado)";
+        }
+        return name;
+    };
+
+    // Status square: green when the chosen device is connected
+    {
+        ImGui::BeginGroup();
+        ImGui::Dummy(ImVec2(squareSize, ImGui::GetTextLineHeightWithSpacing()));
+        const ImVec2 pos = ImGui::GetCursorScreenPos();
+        const float y = pos.y + (ImGui::GetFrameHeight() - squareSize) * 0.5f;
+        ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(pos.x, y), ImVec2(pos.x + squareSize, y + squareSize),
+                                                  connected ? kColConnected : kColDisconnected, 2.0f);
+        ImGui::Dummy(ImVec2(squareSize, ImGui::GetFrameHeight()));
+        ImGui::EndGroup();
+        ImGui::SetItemTooltip(connected ? "Conectado" : "Controle desconectado");
+    }
+
+    ImGui::SameLine(0.0f, gap);
+    labeled("Dispositivo", deviceWidth, [&] {
+        if (ImGui::BeginCombo("##device", deviceName(device).c_str())) {
+            if (ImGui::Selectable("Teclado", device < 0)) {
+                device = -1;
+            }
+            for (uint32 id : gamepads) {
+                if (ImGui::Selectable(deviceName(static_cast<int>(id)).c_str(), device == static_cast<int>(id))) {
+                    device = static_cast<int>(id);
+                }
+            }
+            if (device >= 0 && !gamepads.contains(static_cast<uint32>(device))) {
+                ImGui::Selectable(deviceName(device).c_str(), true);
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("Mostra as teclas do teclado ou os botões de um controle.\n"
+                              "Os dois funcionam ao mesmo tempo no jogo.");
+    });
+
+    ImGui::SameLine(0.0f, gap);
+    labeled("Controle", typeWidth, [&] {
+        std::unique_lock lock{m_context.locks.peripherals};
+        auto &smpc = m_context.saturn.GetSMPC();
+        auto &port = portIndex == 0 ? smpc.GetPeripheralPort1() : smpc.GetPeripheralPort2();
+        auto &periph = port.GetPeripheral();
+        if (ImGui::BeginCombo("##periph_type", periph.GetName().data())) {
+            for (auto type : peripheral::kTypes) {
+                if (ImGui::Selectable(peripheral::GetPeripheralName(type).data(), periph.GetType() == type)) {
+                    settings.input.ports[portIndex].type = type;
+                    settings.MakeDirty();
+                    m_context.EnqueueEvent(events::gui::RebindInputs());
+                }
+            }
+            ImGui::EndCombo();
+        }
+    });
+
+    ImGui::SameLine(0.0f, gap);
+    labeled("Zona morta", deadzoneWidth, [&] {
+        const float current = settings.input.gamepad.lsDeadzone;
+        const std::string preview = fmt::format("{:.0f}%", current * 100.0f);
+        if (ImGui::BeginCombo("##deadzone", preview.c_str())) {
+            for (float step : kDeadzoneSteps) {
+                const std::string label = fmt::format("{:.0f}%", step * 100.0f);
+                if (ImGui::Selectable(label.c_str(), std::abs(current - step) < 0.001f)) {
+                    settings.input.gamepad.lsDeadzone = step;
+                    settings.MakeDirty();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("Quanto o analógico precisa sair do centro para contar.\n"
+                              "Aumente se o personagem anda sozinho.");
+    });
+
+    (void)style;
+}
+
+void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    auto &portSettings = settings.input.ports[portIndex];
+    const float fontSize = ImGui::GetFontSize();
+    const ImGuiStyle &style = ImGui::GetStyle();
+
+    ImGui::PushID(static_cast<int>(portIndex));
+
+    DrawTopRow(portIndex);
+    ImGui::Dummy(ImVec2(0, fontSize * 0.6f));
+
+    const auto type = CurrentType(m_context, portIndex);
+    const int device = m_device[portIndex];
+
+    switch (type) {
+        using enum peripheral::PeripheralType;
+    case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
+    case ControlPad: m_controlPadView.Display(portSettings.controlPad, portIndex, device); break;
+    case AnalogPad: m_analogPadView.Display(portSettings.analogPad, portIndex); break;
+    case ArcadeRacer: m_arcadeRacerView.Display(portSettings.arcadeRacer, portIndex); break;
+    case MissionStick: m_missionStickView.Display(portSettings.missionStick, portIndex); break;
+    case VirtuaGun: m_virtuaGunView.Display(portSettings.virtuaGun, portIndex); break;
+    case ShuttleMouse: m_shuttleMouseView.Display(portSettings.shuttleMouse, portIndex); break;
+    }
+
+    if (type != peripheral::PeripheralType::ControlPad) {
+        ImGui::PopID();
+        return;
+    }
+
+    // ---- Bottom of the tab: options on the left, Padrão and Limpar on the right -------------------------------------
+    auto &binds = portSettings.controlPad.binds;
+    const float buttonWidth = fontSize * 6.5f;
+    const float rowHeight = ImGui::GetFrameHeightWithSpacing() * 2.0f;
+    const float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
+                                   ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
+    ImGui::SetCursorPosY(bottomY);
+
+    ImGui::BeginGroup();
+    {
+        // The analog stick works as the D-pad when the D-pad bind has the stick of the chosen gamepad
+        const uint32 padId = device >= 0 ? static_cast<uint32>(device) : portIndex;
+        bool analogAsDPad = std::any_of(binds.dpad.elements.begin(), binds.dpad.elements.end(),
+                                        [&](const input::InputElement &e) { return IsLeftStickOf(e, padId); });
+        if (ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad)) {
+            m_context.inputContext.CancelCapture();
+            if (analogAsDPad) {
+                auto it = std::find_if(binds.dpad.elements.begin(), binds.dpad.elements.end(),
+                                       [](const input::InputElement &e) { return e.type == input::InputElement::Type::None; });
+                if (it == binds.dpad.elements.end()) {
+                    it = binds.dpad.elements.end() - 1;
+                }
+                *it = input::InputElement{padId, input::GamepadAxis2D::LeftStick};
+            } else {
+                for (auto &e : binds.dpad.elements) {
+                    if (IsLeftStickOf(e, padId)) {
+                        e = {};
+                    }
+                }
+            }
+            settings.MakeDirty();
+            m_context.EnqueueEvent(events::gui::RebindInputs());
+        }
+        ImGui::SetItemTooltip("O analógico esquerdo do Controle %u também mexe o direcional.", padId + 1);
+
+        ImGui::BeginDisabled();
+        bool multitap = false;
+        ImGui::Checkbox("Multitap (até 4 jogadores)", &multitap);
+        ImGui::SameLine(0.0f, fontSize);
+        ImGui::SetNextItemWidth(fontSize * 12.0f);
+        if (ImGui::BeginCombo("##multitap", "Em breve")) {
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+    }
+    ImGui::EndGroup();
+
+    const float right = ImGui::GetWindowContentRegionMax().x;
+    ImGui::SetCursorPos(ImVec2(right - buttonWidth * 2.0f - style.ItemSpacing.x,
+                               bottomY + ImGui::GetFrameHeightWithSpacing()));
+    ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
+    if (ImGui::Button("Padrão", ImVec2(buttonWidth, 0))) {
+        m_controlPadView.RestoreDefaults(binds);
+    }
+    ImGui::SetItemTooltip("Volta as teclas e os botões de fábrica deste jogador.");
+    ImGui::SameLine();
+    if (ImGui::Button("Limpar", ImVec2(buttonWidth, 0))) {
+        m_controlPadView.ClearAll(binds);
+    }
+    ImGui::SetItemTooltip("Apaga todas as teclas e botões deste jogador.");
+    ImGui::PopStyleColor();
+
+    ImGui::PopID();
 }
 
 } // namespace app::ui
