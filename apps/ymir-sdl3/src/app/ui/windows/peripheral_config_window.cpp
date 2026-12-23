@@ -356,6 +356,43 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
                               "Aumente se o personagem anda sozinho.");
     });
 
+    // Raw data of the chosen gamepad, to see what the controller really sends (like the test screen in BlastEm)
+    if (device >= 0) {
+        if (SDL_Gamepad *pad = SDL_GetGamepadFromPlayerIndex(device)) {
+            if (SDL_Joystick *joy = SDL_GetGamepadJoystick(pad)) {
+                std::string raw = "Teste (dados crus):  botões";
+                bool anyButton = false;
+                for (int i = 0; i < SDL_GetNumJoystickButtons(joy); i++) {
+                    if (SDL_GetJoystickButton(joy, i)) {
+                        raw += fmt::format(" b{}", i);
+                        anyButton = true;
+                    }
+                }
+                if (!anyButton) {
+                    raw += " -";
+                }
+                raw += "   eixos";
+                for (int i = 0; i < SDL_GetNumJoystickAxes(joy); i++) {
+                    raw += fmt::format(" a{}={:+.2f}", i, SDL_GetJoystickAxis(joy, i) / 32767.0f);
+                }
+                raw += "   hats";
+                for (int i = 0; i < SDL_GetNumJoystickHats(joy); i++) {
+                    raw += fmt::format(" h{}={}", i, SDL_GetJoystickHat(joy, i));
+                }
+                if (SDL_GetNumJoystickHats(joy) == 0) {
+                    raw += " -";
+                }
+                ImGui::TextDisabled("%s", raw.c_str());
+                if (ImGui::IsItemHovered()) {
+                    if (char *mapping = SDL_GetGamepadMapping(pad)) {
+                        ImGui::SetTooltip("Mapeamento em uso:\n%s", mapping);
+                        SDL_free(mapping);
+                    }
+                }
+            }
+        }
+    }
+
     (void)style;
 }
 

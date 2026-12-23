@@ -195,6 +195,9 @@ static void AddGenericGamepadMapping(SDL_Joystick *joystick) {
     }
     if (numHats > 0) {
         mapping += ",dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8";
+    } else if (numAxes >= 2) {
+        // No hat: Sega-style pads report the D-pad as the first two axes, so make those D-pad buttons too
+        mapping += ",dpleft:-a0,dpright:+a0,dpup:-a1,dpdown:+a1";
     }
     mapping += ",";
 
@@ -671,6 +674,17 @@ void App::RunEmulator() {
         return;
     }
     ScopeGuard sgQuit{[&] { SDL_Quit(); }};
+
+    // Visionmir: the controller list from SDL_GameControllerDB (the same one BlastEm ships), so that DirectInput
+    // controllers such as 8BitDo and Sega 6-button pads get their real layout instead of a guess
+    {
+        auto embedfs = cmrc::Ymir_sdl3_rc::get_filesystem();
+        if (embedfs.exists("input/gamecontrollerdb.txt")) {
+            cmrc::file db = embedfs.open("input/gamecontrollerdb.txt");
+            const int added = SDL_AddGamepadMappingsFromIO(SDL_IOFromConstMem(db.begin(), db.size()), true);
+            devlog::info<grp::base>("Added {} gamepad mappings from gamecontrollerdb.txt", added);
+        }
+    }
 
     // ---------------------------------
     // Setup Dear ImGui context
