@@ -59,13 +59,23 @@ void InputCaptureWidget::BeginCapture(input::InputBind &bind, size_t elementInde
 }
 
 void InputCaptureWidget::DrawCapturePopup() {
+    // Visionmir: a modal box, so the keyboard doesn't move around the menus while waiting for a key. It stays open
+    // until a key or button is captured, Esc is pressed or Cancelar is clicked.
     if (m_openPopupRequested) {
         m_openPopupRequested = false;
+        m_popupShown = false;
         ImGui::OpenPopup("input_capture");
     }
-    if (ImGui::BeginPopup("input_capture")) {
-        if (m_closePopup) {
+    const ImGuiViewport *vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
+                            ImVec2(0.5f, 0.5f));
+    if (ImGui::BeginPopupModal("input_capture", nullptr,
+                               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar |
+                                   ImGuiWindowFlags_NoSavedSettings)) {
+        m_popupShown = true;
+        if (m_closePopup || !m_context.inputContext.IsCapturing()) {
             m_closePopup = false;
+            m_capturing = false;
             ImGui::CloseCurrentPopup();
         }
 
@@ -75,32 +85,39 @@ void InputCaptureWidget::DrawCapturePopup() {
         case RepeatableTrigger: [[fallthrough]];
         case Button:
             ImGui::TextUnformatted("Aperte uma tecla ou um botão do controle.\n\n"
-                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
+                                   "Aperte Esc ou clique em Cancelar para desistir.");
             break;
         case ComboTrigger:
             ImGui::TextUnformatted("Aperte uma combinação de teclas com pelo menos uma tecla modificadora (Ctrl, Alt ou Shift).\n\n"
-                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
+                                   "Aperte Esc ou clique em Cancelar para desistir.");
             break;
         case AbsoluteMonopolarAxis1D:
             ImGui::TextUnformatted("Mova um eixo de um sentido só, como um gatilho analógico.\n\n"
-                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
+                                   "Aperte Esc ou clique em Cancelar para desistir.");
             break;
         case AbsoluteBipolarAxis1D: [[fallthrough]];
         case RelativeBipolarAxis1D:
             ImGui::TextUnformatted("Mova um eixo de dois sentidos, como um volante analógico ou uma direção de um analógico.\n\n"
                                    ""
-                                   "Aperte Esc ou clique fora deste quadro para cancelar.");
+                                   "Aperte Esc ou clique em Cancelar para desistir.");
             break;
         case AbsoluteBipolarAxis2D: [[fallthrough]];
         case RelativeBipolarAxis2D:
             ImGui::TextUnformatted(
                 "Mova um analógico ou um direcional.\n\n"
-                "Aperte Esc ou clique fora deste quadro para cancelar.");
+                "Aperte Esc ou clique em Cancelar para desistir.");
             break;
         }
 
+        ImGui::Spacing();
+        if (ImGui::Button("Cancelar##input_capture_cancel")) {
+            m_context.inputContext.CancelCapture();
+            m_capturing = false;
+            ImGui::CloseCurrentPopup();
+        }
+
         ImGui::EndPopup();
-    } else if (m_capturing) {
+    } else if (m_capturing && m_popupShown) {
         m_context.inputContext.CancelCapture();
         m_capturing = false;
     }

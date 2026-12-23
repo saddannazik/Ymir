@@ -144,6 +144,42 @@ using clk = std::chrono::steady_clock;
 
 namespace app {
 
+// Visionmir: builds a generic gamepad mapping for a joystick that SDL has no mapping for, so it can be used like any
+// other controller. Buttons are assigned in order, the first hat becomes the D-pad and the first axes become the sticks.
+static void AddGenericGamepadMapping(SDL_Joystick *joystick) {
+    char guid[64]{};
+    SDL_GUIDToString(SDL_GetJoystickGUID(joystick), guid, sizeof(guid));
+    std::string name = SDL_GetJoystickName(joystick) != nullptr ? SDL_GetJoystickName(joystick) : "Controle generico";
+    std::replace(name.begin(), name.end(), ',', ' ');
+
+    static constexpr const char *kButtons[] = {"a",         "b",          "x",    "y",          "leftshoulder",
+                                               "rightshoulder", "back",   "start", "leftstick", "rightstick",
+                                               "guide",     "misc1",      "lefttrigger", "righttrigger"};
+    static constexpr const char *kAxes[] = {"leftx", "lefty", "rightx", "righty"};
+
+    const int numButtons = std::min<int>(SDL_GetNumJoystickButtons(joystick), (int)std::size(kButtons));
+    const int numAxes = std::min<int>(SDL_GetNumJoystickAxes(joystick), (int)std::size(kAxes));
+    const int numHats = SDL_GetNumJoystickHats(joystick);
+
+    std::string mapping = fmt::format("{},{}", guid, name);
+    for (int i = 0; i < numButtons; i++) {
+        mapping += fmt::format(",{}:b{}", kButtons[i], i);
+    }
+    for (int i = 0; i < numAxes; i++) {
+        mapping += fmt::format(",{}:a{}", kAxes[i], i);
+    }
+    if (numHats > 0) {
+        mapping += ",dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8";
+    }
+    mapping += ",";
+
+    if (SDL_AddGamepadMapping(mapping.c_str()) < 0) {
+        devlog::warn<grp::base>("Could not add generic mapping for joystick {}: {}", name, SDL_GetError());
+    } else {
+        devlog::info<grp::base>("Added generic gamepad mapping for joystick {}", name);
+    }
+}
+
 template <typename... TArgs>
 static void ShowStartupFailure(fmt::format_string<TArgs...> fmt, TArgs &&...args) {
     std::string message = fmt::format(fmt, static_cast<TArgs &&>(args)...);
@@ -1646,6 +1682,20 @@ void App::RunEmulator() {
                 }
                 break;
 
+            case SDL_EVENT_JOYSTICK_ADDED: //
+            {
+                // Visionmir: controllers that SDL doesn't know as gamepads (DirectInput pads, some 8BitDo models) only
+                // show up as joysticks. Give them a generic mapping so they become gamepads too; SDL then sends
+                // SDL_EVENT_GAMEPAD_ADDED for them. The buttons can be remapped in the Controles window anyway.
+                const SDL_JoystickID joyID = evt.jdevice.which;
+                if (!SDL_IsGamepad(joyID)) {
+                    if (SDL_Joystick *joystick = SDL_OpenJoystick(joyID)) {
+                        AddGenericGamepadMapping(joystick);
+                        SDL_CloseJoystick(joystick);
+                    }
+                }
+                break;
+            }
             case SDL_EVENT_GAMEPAD_ADDED: //
             {
                 SDL_Gamepad *gamepad = SDL_OpenGamepad(evt.gdevice.which);

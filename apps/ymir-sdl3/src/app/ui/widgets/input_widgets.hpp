@@ -31,6 +31,7 @@ private:
     bool m_closePopup = false;
     bool m_capturing = false;
     bool m_openPopupRequested = false;
+    bool m_popupShown = false;
 
     UnboundActionsWidget &m_unboundActionsWidget;
 
