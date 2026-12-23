@@ -3,6 +3,9 @@
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/services/graphics_service.hpp>
+#include <app/input/input_backend_sdl3.hpp>
+
+#include <SDL3/SDL_keyboard.h>
 
 #include <cmrc/cmrc.hpp>
 #include <stb_image.h>
@@ -23,6 +26,8 @@ namespace {
     constexpr ImU32 kColAccent = IM_COL32(0x3D, 0x7B, 0xFF, 255);
     constexpr ImU32 kColAccentFill = IM_COL32(0x3D, 0x7B, 0xFF, 70);
     constexpr ImU32 kColHint = IM_COL32(255, 255, 255, 40);
+    constexpr ImU32 kColPressed = IM_COL32(0x3F, 0xCF, 0x8E, 255);
+    constexpr ImU32 kColPressedFill = IM_COL32(0x3F, 0xCF, 0x8E, 110);
     constexpr ImVec4 kColLabel{0.79f, 0.82f, 0.90f, 1.0f};
     constexpr ImVec4 kColLabelActive{0.56f, 0.69f, 1.0f, 1.0f};
     constexpr ImVec4 kColSection{0.60f, 0.64f, 0.74f, 1.0f};
@@ -142,6 +147,60 @@ void ControlPadConfigView::ClearAll(Settings::Input::Port::ControlPad::Binds &bi
     MakeDirty();
 }
 
+void ControlPadConfigView::UpdatePressedBinds(Settings::Input::Port::ControlPad::Binds &binds, int device) {
+    m_pressedBinds.clear();
+    auto &inputContext = m_context.inputContext;
+
+    // The keyboard is read straight from SDL: while this window has focus, key presses go to the interface, not to
+    // the emulator. Gamepads always reach the input context.
+    int numKeys = 0;
+    const bool *keyStates = SDL_GetKeyboardState(&numKeys);
+
+    auto elementHeld = [&](const input::InputElement &element) {
+        using Type = input::InputElement::Type;
+        switch (element.type) {
+        case Type::KeyCombo: {
+            if (element.keyCombo.key == input::KeyboardKey::None || keyStates == nullptr) {
+                return false;
+            }
+            const SDL_Scancode scancode = input::KeyboardKeyToSDL3Scancode(element.keyCombo.key);
+            return scancode > SDL_SCANCODE_UNKNOWN && scancode < numKeys && keyStates[scancode];
+        }
+        case Type::GamepadButton:
+            return inputContext.IsPressed(element.gamepadButton.id, element.gamepadButton.button);
+        case Type::GamepadAxis1D:
+            return inputContext.GetAxis1D(element.gamepadAxis1D.id, element.gamepadAxis1D.axis) > 0.5f;
+        default: return false;
+        }
+    };
+
+    for (const Hotspot &spot : kHotspots) {
+        const input::InputBind &bind = binds.*spot.bind;
+        if (std::any_of(bind.elements.begin(), bind.elements.end(), elementHeld)) {
+            m_pressedBinds.insert(&bind);
+        }
+    }
+
+    // Sticks and D-pads bound to the analog D-pad action light up the matching directions
+    for (const input::InputElement &element : binds.dpad.elements) {
+        if (element.type != input::InputElement::Type::GamepadAxis2D) {
+            continue;
+        }
+        auto [x, y] = inputContext.GetAxis2D(element.gamepadAxis2D.id, element.gamepadAxis2D.axis);
+        if (x < -0.5f) {
+            m_pressedBinds.insert(&binds.left);
+        } else if (x > 0.5f) {
+            m_pressedBinds.insert(&binds.right);
+        }
+        if (y < -0.5f) {
+            m_pressedBinds.insert(&binds.up);
+        } else if (y > 0.5f) {
+            m_pressedBinds.insert(&binds.down);
+        }
+    }
+    (void)device;
+}
+
 void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controllerSettings, uint32 portIndex,
                                    int device) {
     auto &binds = controllerSettings.binds;
@@ -153,6 +212,7 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     // Hover state is collected during the frame and applied on the next one
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
+    UpdatePressedBinds(binds, device);
 
     // Layout of the Controles window: framed boxes on both sides of the picture, each button with its name above
     const float fontSize = ImGui::GetFontSize();
@@ -167,7 +227,8 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
     // A cell: the button name centered above a bind button
     auto cell = [&](const char *label, input::InputBind &bind, bool gamepadOnly = false) {
         ImGui::BeginGroup();
-        const bool highlighted = m_hoveredBind == &bind;
+        const bool pressed = m_pressedBinds.contains(&bind);
+        const bool highlighted = m_hoveredBind == &bind || pressed;
         const float textWidth = ImGui::CalcTextSize(label).x;
         const float cellX = ImGui::GetCursorPosX();
         ImGui::SetCursorPosX(cellX + std::max(0.0f, (cellWidth - textWidth) * 0.5f));
@@ -183,7 +244,7 @@ void ControlPadConfigView::Display(Settings::Input::Port::ControlPad &controller
             ImGui::SetItemTooltip("Só para controle. Escolha um controle em Dispositivo.");
         } else {
             if (highlighted) {
-                ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(kColAccent));
+                ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(pressed ? kColPressed : kColAccent));
                 ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
             }
             m_inputCaptureWidget.DrawInputBindButton(bind, SlotFor(bind, device), inputCtx, cellWidth);
@@ -325,7 +386,11 @@ void ControlPadConfigView::DrawPicture(Settings::Input::Port::ControlPad::Binds 
             }
         }
 
-        if (m_hoveredBind == &bind || spotHovered) {
+        if (m_pressedBinds.contains(&bind)) {
+            // The key or button is held: light the button on the picture
+            drawList->AddCircleFilled(center, radius, kColPressedFill);
+            drawList->AddCircle(center, radius, kColPressed, 0, std::max(2.5f, drawWidth * 0.005f));
+        } else if (m_hoveredBind == &bind || spotHovered) {
             drawList->AddCircleFilled(center, radius, kColAccentFill);
             drawList->AddCircle(center, radius, kColAccent, 0, std::max(2.0f, drawWidth * 0.004f));
         } else if (pictureHovered) {

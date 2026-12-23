@@ -7,6 +7,9 @@
 
 #include <ymir/hw/smpc/smpc.hpp>
 
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_joystick.h>
+
 #include <algorithm>
 #include <cmath>
 
@@ -269,6 +272,26 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
             }
             if (device >= 0 && !gamepads.contains(static_cast<uint32>(device))) {
                 ImGui::Selectable(deviceName(device).c_str(), true);
+            }
+
+            // Everything SDL sees, to tell whether a controller is missing or just not recognized
+            int numJoysticks = 0;
+            if (SDL_JoystickID *joysticks = SDL_GetJoysticks(&numJoysticks)) {
+                if (numJoysticks > 0) {
+                    ImGui::Separator();
+                    ImGui::TextDisabled("Controles que o Windows entregou:");
+                    for (int i = 0; i < numJoysticks; i++) {
+                        const char *name = SDL_GetJoystickNameForID(joysticks[i]);
+                        const bool isGamepad = SDL_IsGamepad(joysticks[i]);
+                        ImGui::TextDisabled("  %s%s", name != nullptr ? name : "(sem nome)",
+                                            isGamepad ? "" : " - não reconhecido");
+                    }
+                }
+                SDL_free(joysticks);
+            }
+            if (numJoysticks == 0) {
+                ImGui::Separator();
+                ImGui::TextDisabled("Nenhum controle detectado pelo Windows.");
             }
             ImGui::EndCombo();
         }

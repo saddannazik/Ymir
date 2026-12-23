@@ -8,6 +8,8 @@
 
 #include <imgui.h>
 
+#include <unordered_set>
+
 namespace app::ui {
 
 // Visionmir: control pad configuration page with a picture of the controller, in the style of Eden.
@@ -43,6 +45,10 @@ private:
     // Bind under the mouse, either on the picture or in the lists, so that both can be highlighted together
     const input::InputBind *m_hoveredBind = nullptr;
     const input::InputBind *m_nextHoveredBind = nullptr;
+
+    // Binds whose key or button is held right now, shown lit on the picture and in the fields
+    std::unordered_set<const input::InputBind *> m_pressedBinds;
+    void UpdatePressedBinds(Settings::Input::Port::ControlPad::Binds &binds, int device);
 
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;

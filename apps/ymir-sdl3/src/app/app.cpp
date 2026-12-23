@@ -1423,6 +1423,22 @@ void App::RunEmulator() {
     std::unordered_map<SDL_JoystickID, SDL_Gamepad *> gamepads{};
     PlayerIndexMap gamepadPlayerIndices;
 
+    // Opens a gamepad once, whether it arrives as a gamepad or as a joystick that got a generic mapping
+    auto openGamepad = [&](SDL_JoystickID id) {
+        if (gamepads.contains(id)) {
+            return;
+        }
+        SDL_Gamepad *gamepad = SDL_OpenGamepad(id);
+        if (gamepad != nullptr) {
+            const int playerIndex = gamepadPlayerIndices.AssignPlayerIndex(id);
+            gamepads[id] = gamepad;
+            inputContext.ConnectGamepad(playerIndex);
+            devlog::debug<grp::base>("Gamepad {} added -> player index {}", id, playerIndex);
+        } else {
+            devlog::warn<grp::base>("Could not open gamepad {}: {}", id, SDL_GetError());
+        }
+    };
+
     std::array<GUIEvent, 64> evts{};
 
 #if Ymir_ENABLE_IMGUI_DEMO
@@ -1694,20 +1710,16 @@ void App::RunEmulator() {
                         SDL_CloseJoystick(joystick);
                     }
                 }
-                break;
-            }
-            case SDL_EVENT_GAMEPAD_ADDED: //
-            {
-                SDL_Gamepad *gamepad = SDL_OpenGamepad(evt.gdevice.which);
-                if (gamepad != nullptr) {
-                    // const int playerIndex = SDL_GetGamepadPlayerIndex(gamepad);
-                    const int playerIndex = gamepadPlayerIndices.AssignPlayerIndex(evt.gdevice.which);
-                    gamepads[evt.gdevice.which] = gamepad;
-                    inputContext.ConnectGamepad(playerIndex);
-                    devlog::debug<grp::base>("Gamepad {} added -> player index {}", evt.gdevice.which, playerIndex);
+                // Open it right away instead of waiting for SDL_EVENT_GAMEPAD_ADDED, which may not come for a mapping
+                // added after the joystick was connected
+                if (SDL_IsGamepad(joyID)) {
+                    openGamepad(joyID);
                 }
                 break;
             }
+            case SDL_EVENT_GAMEPAD_ADDED: //
+                openGamepad(evt.gdevice.which);
+                break;
             case SDL_EVENT_GAMEPAD_REMOVED: //
             {
                 if (gamepads.contains(evt.gdevice.which)) {
