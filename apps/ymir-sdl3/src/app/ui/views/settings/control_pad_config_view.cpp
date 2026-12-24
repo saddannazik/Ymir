@@ -490,11 +490,13 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, void *i
         return;
     }
 
-    // L/R sit above the picture and Start (and Home) under it, so keep it a bit shorter than the side columns
-    float drawWidth = width;
+    // As big as the center column allows, like in the mockup. Leave room under it for the Start row and for the options
+    // and buttons at the bottom of the tab.
+    const float fontSize = ImGui::GetFontSize();
+    float drawWidth = std::min(width, fontSize * 28.0f);
     const float aspect = m_picture.size.y / m_picture.size.x;
-    const float maxHeight = m_sideHeight * 0.8f;
-    if (maxHeight > 0.0f && drawWidth * aspect > maxHeight) {
+    const float maxHeight = std::max(fontSize * 8.0f, ImGui::GetContentRegionAvail().y - fontSize * 8.5f);
+    if (drawWidth * aspect > maxHeight) {
         drawWidth = std::floor(maxHeight / aspect);
     }
     const float height = std::floor(drawWidth * aspect);
