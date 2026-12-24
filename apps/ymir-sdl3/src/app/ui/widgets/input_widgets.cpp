@@ -19,7 +19,7 @@ void InputCaptureWidget::DrawInputBindButton(input::InputBind &bind, size_t elem
                                              float width) {
     std::string bindStr = input::ToHumanString(bind.elements[elementIndex]);
     if (bindStr.empty()) {
-        bindStr = "[não definido]";
+        bindStr = "(vazio)";
     }
     const std::string label = fmt::format("{}##bind_{}_{}", bindStr, elementIndex, bind.action.id);
     const float buttonWidth = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;

@@ -316,10 +316,13 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
     const float fontSize = ImGui::GetFontSize();
     const float gap = fontSize * 0.75f;
     const float availWidth = ImGui::GetContentRegionAvail().x;
-    const float cellWidth = std::max(fontSize * 6.0f, std::floor(availWidth * 0.105f));
+    // Small fields, about the size of a regular ImGui button
+    const float cellWidth = std::floor(std::clamp(availWidth * 0.09f, fontSize * 5.8f, fontSize * 7.0f));
     const float boxPadding = fontSize * 0.6f;
     const float sideWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
-    const float faceSideWidth = cellWidth * 3.0f + gap * 2.0f + boxPadding * 2.0f;
+    // Face buttons in the arc of the controller: Y on top, X and Z, A and C, then B at the bottom
+    const float faceInnerWidth = cellWidth * 2.0f + gap * 3.0f;
+    const float faceSideWidth = faceInnerWidth + boxPadding * 2.0f;
     const float centerWidth = std::max(fontSize * 12.0f, availWidth - sideWidth - faceSideWidth - gap * 2.0f);
 
     // A cell: the button name centered above a bind button
@@ -338,7 +341,9 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
         if (gamepadOnly && device < 0) {
             // Analog inputs can't come from the keyboard
             ImGui::BeginDisabled();
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 1.0f));
             ImGui::Button(fmt::format("—##kb_only_{}", bind.action.id).c_str(), ImVec2(cellWidth, 0));
+            ImGui::PopStyleVar();
             ImGui::EndDisabled();
             ImGui::SetItemTooltip("Só para controle. Escolha um controle em Dispositivo.");
         } else {
@@ -346,7 +351,9 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
                 ImGui::PushStyleColor(ImGuiCol_Border, ImGui::ColorConvertU32ToFloat4(pressed ? kColPressed : kColAccent));
                 ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
             }
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 1.0f));
             m_inputCaptureWidget.DrawInputBindButton(bind, SlotFor(bind, device), bindCtx, cellWidth);
+            ImGui::PopStyleVar();
             if (ImGui::IsItemHovered()) {
                 m_nextHoveredBind = &bind;
             }
@@ -450,16 +457,22 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
     // ---- Right column: face buttons as on the controller, X Y Z over A B C -----------------------------------------
     ImGui::SameLine(0.0f, gap);
     box("Botões", faceSideWidth, [&] {
-        cell("X", B(PadKey::X));
-        ImGui::SameLine(0.0f, gap);
+        const float x = ImGui::GetCursorPosX();
+        const float rightX = x + faceInnerWidth - cellWidth;
+        centerIn(x, faceInnerWidth, cellWidth);
         cell("Y", B(PadKey::Y));
-        ImGui::SameLine(0.0f, gap);
+        ImGui::SetCursorPosX(x);
+        cell("X", B(PadKey::X));
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(rightX);
         cell("Z", B(PadKey::Z));
+        ImGui::SetCursorPosX(x);
         cell("A", B(PadKey::A));
-        ImGui::SameLine(0.0f, gap);
-        cell("B", B(PadKey::B));
-        ImGui::SameLine(0.0f, gap);
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(rightX);
         cell("C", B(PadKey::C));
+        centerIn(x, faceInnerWidth, cellWidth);
+        cell("B", B(PadKey::B));
     });
 
     m_unboundActionsWidget.Display();
