@@ -72,7 +72,7 @@ private:
 
     // Binds whose key or button is held right now, shown lit on the picture and in the fields
     std::unordered_set<const input::InputBind *> m_pressedBinds;
-    void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int device);
+    void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int device, const input::InputBind *home);
 
     int m_homeCaptureTag = 0;
 

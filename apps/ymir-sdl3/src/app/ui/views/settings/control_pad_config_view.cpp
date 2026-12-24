@@ -211,7 +211,8 @@ void ControlPadConfigView::ClearAll(Settings::Input::Port::AnalogPad::Binds &bin
     MakeDirty();
 }
 
-void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, int device) {
+void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, int device,
+                                              const input::InputBind *home) {
     auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     m_pressedBinds.clear();
     auto &inputContext = m_context.inputContext;
@@ -257,6 +258,10 @@ void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, 
         if (std::any_of(bind.elements.begin(), bind.elements.end(), elementHeld)) {
             m_pressedBinds.insert(&bind);
         }
+    }
+    // The Home button isn't on the picture, but its field lights up too
+    if (home != nullptr && std::any_of(home->elements.begin(), home->elements.end(), elementHeld)) {
+        m_pressedBinds.insert(home);
     }
 
     // Sticks and D-pads bound to the analog D-pad action light up the matching directions, and moving the 3D pad's
@@ -310,7 +315,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
     // Hover state is collected during the frame and applied on the next one
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
-    UpdatePressedBinds(pb, kind, device);
+    UpdatePressedBinds(pb, kind, device, home);
 
     // Layout of the Controles window: framed boxes on both sides of the picture, each button with its name above
     const float fontSize = ImGui::GetFontSize();
