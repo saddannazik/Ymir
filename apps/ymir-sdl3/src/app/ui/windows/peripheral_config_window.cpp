@@ -101,7 +101,6 @@ void PeripheralConfigWindow::TakeSnapshot() {
         m_snapshot.proEnabled[port] = settings.input.ports[port].pro.enabled;
         m_snapshot.proMirror[port] = settings.input.ports[port].pro.mirror;
         m_snapshot.stickShortcuts[port] = settings.input.ports[port].pro.stickShortcuts;
-        m_snapshot.proToggle[port] = settings.input.ports[port].pro.toggle.elements;
     }
     m_snapshot.home = settings.input.ports[0].home.elements;
     m_snapshot.deadzone = settings.input.gamepad.lsDeadzone;
@@ -128,7 +127,6 @@ void PeripheralConfigWindow::RestoreSnapshot() {
         settings.input.ports[port].pro.enabled = m_snapshot.proEnabled[port];
         settings.input.ports[port].pro.mirror = m_snapshot.proMirror[port];
         settings.input.ports[port].pro.stickShortcuts = m_snapshot.stickShortcuts[port];
-        settings.input.ports[port].pro.toggle.elements = m_snapshot.proToggle[port];
         if (settings.input.ports[port].type != m_snapshot.type[port]) {
             std::unique_lock lock{m_context.locks.peripherals};
             settings.input.ports[port].type = m_snapshot.type[port];
@@ -541,7 +539,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
             return IsLeftStickOf(e, stickPad);
         });
         // With Pro Controller mode on, the page shows the modern controller and the trigger mirror lists
-        ControlPadConfigView::ProUi proUi{portSettings.pro, m_context.proActive[portIndex], device >= 0};
+        ControlPadConfigView::ProUi proUi{portSettings.pro, device >= 0};
         m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
                                  proPage ? ControlPadConfigView::PadKind::ProPad
                                          : ControlPadConfigView::PadKind::ControlPad,

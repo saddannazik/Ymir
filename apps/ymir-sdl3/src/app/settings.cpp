@@ -811,9 +811,6 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         m_virtuaGunInputs[i].context = &m_context.virtuaGunInputs[i];
         m_shuttleMouseInputs[i].context = &m_context.shuttleMouseInputs[i];
     }
-    for (uint32 i = 0; i < 2; ++i) {
-        m_proToggleInputs[i].context = &m_context.proActive[i];
-    }
     {
         m_homeInputs.context = &m_homeContextTag;
     }
@@ -1022,9 +1019,6 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         mapShuttleMouse(m_shuttleMouseInputs[i], input.ports[i].shuttleMouse.binds);
     }
     mapInput(m_homeInputs, input.ports[0].home);
-    for (uint32 i = 0; i < 2; ++i) {
-        mapInput(m_proToggleInputs[i], input.ports[i].pro.toggle);
-    }
 
     ResetToDefaults();
 }
@@ -1431,7 +1425,6 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                 Parse(tblPort, "Color", portSettings.color, -1, -1, 2);
                 Parse(tblPort, "Home", portSettings.home);
                 Parse(tblPort, "ProEnabled", portSettings.pro.enabled);
-                Parse(tblPort, "ProToggle", portSettings.pro.toggle);
                 Parse(tblPort, "ProMirrorPrev", portSettings.pro.mirror[0], 0, 0, 9);
                 Parse(tblPort, "ProMirrorNext", portSettings.pro.mirror[1], 0, 0, 9);
                 Parse(tblPort, "ProMirrorBack", portSettings.pro.mirror[2], 0, 0, 9);
@@ -1780,7 +1773,6 @@ SettingsSaveResult Settings::Save() {
             {"Color", port.color},
             {"Home", ToTOML(port.home)},
             {"ProEnabled", port.pro.enabled},
-            {"ProToggle", ToTOML(port.pro.toggle)},
             {"ProMirrorPrev", port.pro.mirror[0]},
             {"ProMirrorNext", port.pro.mirror[1]},
             {"ProMirrorBack", port.pro.mirror[2]},
@@ -2296,12 +2288,7 @@ void Settings::RebindInputs() {
         }
     }
 
-    // Visionmir: Pro Controller toggle buttons, then the Pro mirrors (after syncing, so they never reach the saved binds)
-    for (uint32 i = 0; i < 2; ++i) {
-        bindAll(m_proToggleInputs[i]);
-        inputContext.SetContextDevice(m_proToggleInputs[i].context, input.ports[i].device);
-    }
-
+    // Visionmir: the Pro mirrors go after syncing, so they never reach the saved binds
     SyncInputSettings();
     ApplyProMirrors();
 }
@@ -2310,7 +2297,7 @@ void Settings::ApplyProMirrors() {
     auto &inputContext = m_context.inputContext;
     for (uint32 i = 0; i < 2; ++i) {
         auto &port = input.ports[i];
-        if (!port.pro.enabled || port.device < 0 || !m_context.proActive[i]) {
+        if (!port.pro.enabled || port.device < 0) {
             continue;
         }
         const uint32 pad = static_cast<uint32>(port.device);
@@ -2444,9 +2431,6 @@ void Settings::SyncInputSettings() {
 
     sync(m_actionInputs);
     sync(m_homeInputs);
-    for (auto &map : m_proToggleInputs) {
-        sync(map);
-    }
 
     for (uint32 i = 0; i < 2; ++i) {
         switch (input.ports[i].type) {

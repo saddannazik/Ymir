@@ -44,7 +44,6 @@ public:
     // The Pro Controller mode box of a player (Saturn Control Pad only); usable is false with the keyboard
     struct ProUi {
         Settings::Input::Port::ProController &cfg;
-        bool &active;
         bool usable;
     };
 
@@ -89,7 +88,6 @@ private:
     void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int color, int device, const input::InputBind *home);
 
     int m_homeCaptureTag = 0;
-    int m_proCaptureTag = 0;
 
     // Pro page: fields holding a physical button that a mirror list also uses (shown in yellow)
     std::unordered_set<const input::InputBind *> m_conflictBinds;

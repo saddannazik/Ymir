@@ -4014,7 +4014,7 @@ void App::UpdateProStickShortcuts() {
         auto &held = m_proStickDirs[port];
         std::array<int, 4> shortcut{};
         bool enabled = !m_showGameLibrary && portSettings.pro.enabled && portSettings.device >= 0 &&
-                       m_context.proActive[port] && portSettings.type == ymir::peripheral::PeripheralType::ControlPad;
+                       portSettings.type == ymir::peripheral::PeripheralType::ControlPad;
         if (enabled) {
             const uint32 pad = static_cast<uint32>(portSettings.device);
             for (const auto &e : portSettings.controlPad.binds.dpad.elements) {

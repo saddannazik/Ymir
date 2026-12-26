@@ -307,11 +307,10 @@ struct Settings {
             // Visionmir: the Home button (player 1 only) closes the game and returns to the game library
             input::InputBind home{actions::visionmir::Home};
 
-            // Visionmir: Pro Controller mode. With a modern controller, its button turns on extra functions for the
-            // shoulder buttons (⏮, ⏭) and the ◀ button: each can mirror a Saturn button.
+            // Visionmir: Pro Controller mode. With a modern controller, the shoulder buttons (⏮, ⏭) and the ◀ button
+            // can each mirror a Saturn button. It is on whenever the box is checked.
             struct ProController {
                 bool enabled = false;
-                input::InputBind toggle{actions::visionmir::ProToggle};
                 // ⏮, ⏭, ◀ (the last entry is unused): 0 = off, 1..9 = A, B, C, X, Y, Z, L, R, Start
                 std::array<int, 4> mirror{0, 0, 0, 0};
                 // Shortcuts on the left stick (up, down, left, right) while it doesn't play as the D-pad:
@@ -660,7 +659,6 @@ private:
 
     // Visionmir: the Home button of player 1, which follows player 1's device
     InputMap m_homeInputs;
-    std::array<InputMap, 2> m_proToggleInputs;
     void ApplyProMirrors();
     int m_homeContextTag = 0;
 

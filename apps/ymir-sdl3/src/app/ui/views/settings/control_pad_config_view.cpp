@@ -511,7 +511,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             }
             if (conflict) {
                 ImGui::SetItemTooltip(ICON_MS_WARNING " Este botão também é usado por um espelho do modo Pro.\n"
-                                                      "Com o modo Pro ligado, vale o espelho.");
+                                                      "Com o modo Pro ativado, vale o espelho.");
             }
             if (highlighted || conflict) {
                 ImGui::PopStyleVar();
@@ -584,7 +584,6 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                 ImGui::BeginDisabled();
             }
             if (ImGui::Checkbox("Usar Pro Controller", &pro->cfg.enabled)) {
-                pro->active = false;
                 MakeDirty();
                 m_context.EnqueueEvent(events::gui::RebindInputs());
             }
@@ -592,21 +591,17 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                 ImGui::EndDisabled();
                 ImGui::SetItemTooltip("Escolha um controle em Dispositivo para usar o modo Pro.");
             } else {
-                ImGui::SetItemTooltip("Para controles modernos: com o modo Pro ligado, os botões " ICON_MS_SKIP_PREVIOUS
+                ImGui::SetItemTooltip("Para controles modernos: com esta caixa marcada, os botões " ICON_MS_SKIP_PREVIOUS
                                       " " ICON_MS_SKIP_NEXT " e " ICON_MS_ARROW_LEFT
                                       " fazem o que estiver escolhido nas listas.\nL e R funcionam como os outros botões.");
             }
-            if (pro->cfg.enabled && pro->usable) {
-                const float x = ImGui::GetCursorPosX();
-                centerIn(x, innerWidth, cellWidth);
-                cell("Liga / desliga", pro->cfg.toggle, false, &m_proCaptureTag);
-                ImGui::SetItemTooltip("Aperte este botão no jogo para ligar ou desligar o espelho dos botões "
-                                      ICON_MS_SKIP_PREVIOUS " " ICON_MS_SKIP_NEXT " " ICON_MS_ARROW_LEFT ".");
-                const char *status = pro->active ? "ligado" : "desligado";
-                centerIn(x, innerWidth, ImGui::CalcTextSize(status).x);
-                ImGui::TextColored(pro->active ? ImVec4(0.25f, 0.81f, 0.56f, 1.0f) : ImVec4(0.49f, 0.53f, 0.64f, 1.0f),
-                                   "%s", status);
-            }
+            // One short line saying what the box does
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + innerWidth);
+            ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
+            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos e os atalhos do analógico valem no jogo."
+                                                    : "O controle funciona no modo normal.");
+            ImGui::PopStyleColor();
+            ImGui::PopTextWrapPos();
         });
     }
     ImGui::EndGroup();
@@ -635,7 +630,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             ImGui::EndCombo();
         }
         ImGui::PopStyleVar();
-        ImGui::SetItemTooltip("Com o modo Pro ligado, este botão faz o mesmo que o botão escolhido do\n"
+        ImGui::SetItemTooltip("Com o modo Pro ativado, este botão faz o mesmo que o botão escolhido do\n"
                               "Saturn. \"Deslig.\" deixa ele sem função.");
         if (!conflicts.empty()) {
             ImGui::PushTextWrapPos(cx + cellWidth);
@@ -670,26 +665,36 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             cell("R", B(PadKey::R));
         }
         DrawPicture(pb, kind, color, inputCtx, device, centerWidth);
-        // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
         const bool proRow = kind == PadKind::ProPad && pro != nullptr;
-        const int count = 1 + (analogPad ? 1 : 0) + (home != nullptr ? 1 : 0) + (proRow ? 1 : 0);
-        centerIn(x, centerWidth, cellWidth * count + gap * (count - 1));
         if (proRow) {
-            // The ◀ button of the modern controller mirrors a Saturn button too
+            // Modern controller: Start alone, then ◀ (a mirror list) and ○ Home (player 1) under it
+            centerIn(x, centerWidth, cellWidth);
+            cell("Start", B(PadKey::Start));
+            const int count = 1 + (home != nullptr ? 1 : 0);
+            centerIn(x, centerWidth, cellWidth * count + gap * (count - 1));
             mirrorCombo(ICON_MS_ARROW_LEFT, "##pro_back", pro->cfg.mirror[2], mirrorConflicts[2]);
-            ImGui::SameLine(0.0f, gap);
-        }
-        cell("Start", B(PadKey::Start));
-        if (analogPad) {
-            ImGui::SameLine(0.0f, gap);
-            cell("Modo (A/D)", B(PadKey::Mode));
-            ImGui::SetItemTooltip("Faz o papel da chave seletora do controle: alterna entre o modo digital\n"
-                                  "(direcional) e o analógico (alavanca 3D), para jogos que não leem o analógico.");
-        }
-        if (home != nullptr) {
-            ImGui::SameLine(0.0f, gap);
-            cell(proRow ? ICON_MS_RADIO_BUTTON_UNCHECKED " Home" : "Home", *home, false, &m_homeCaptureTag);
-            ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
+            if (home != nullptr) {
+                ImGui::SameLine(0.0f, gap);
+                cell(ICON_MS_RADIO_BUTTON_UNCHECKED " Home", *home, false, &m_homeCaptureTag);
+                ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
+                                      "Deixe vazio para usar este botão como atalho.");
+            }
+        } else {
+            // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
+            const int count = 1 + (analogPad ? 1 : 0) + (home != nullptr ? 1 : 0);
+            centerIn(x, centerWidth, cellWidth * count + gap * (count - 1));
+            cell("Start", B(PadKey::Start));
+            if (analogPad) {
+                ImGui::SameLine(0.0f, gap);
+                cell("Modo (A/D)", B(PadKey::Mode));
+                ImGui::SetItemTooltip("Faz o papel da chave seletora do controle: alterna entre o modo digital\n"
+                                      "(direcional) e o analógico (alavanca 3D), para jogos que não leem o analógico.");
+            }
+            if (home != nullptr) {
+                ImGui::SameLine(0.0f, gap);
+                cell("Home", *home, false, &m_homeCaptureTag);
+                ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
+            }
         }
         if (kind == PadKind::ProPad) {
             // Both sticks of the modern controller, moving live, with the dead zone in the middle
@@ -770,7 +775,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             centerIn(x, faceInnerWidth, comboWidth);
             shortcutCombo("Baixo", "##stick_down", sc[1]);
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + faceInnerWidth);
-            ImGui::TextDisabled("Funcionam com o modo Pro ligado.");
+            ImGui::TextDisabled("Funcionam com o modo Pro ativado.");
             ImGui::PopTextWrapPos();
         });
     }
