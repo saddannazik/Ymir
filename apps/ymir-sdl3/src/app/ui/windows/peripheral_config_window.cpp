@@ -479,10 +479,10 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
 
     // ---- Color of the controller picture (just the look) ------------------------------------------------------------
     const bool proPage = type == peripheral::PeripheralType::ControlPad && portSettings.pro.enabled && device >= 0;
-    const bool greenAvailable = type == peripheral::PeripheralType::ControlPad && !proPage;
+    const bool grayAvailable = type == peripheral::PeripheralType::ControlPad && !proPage;
     const int defaultColor = portIndex == 1 ? 1 : 0; // player 1 black, player 2 white
     int color = portSettings.color < 0 ? defaultColor : portSettings.color;
-    if (color == 2 && !greenAvailable) {
+    if (color == 2 && !grayAvailable) {
         color = defaultColor;
     }
     if (type == peripheral::PeripheralType::ControlPad || type == peripheral::PeripheralType::AnalogPad) {
@@ -495,12 +495,12 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         static constexpr ColorChoice kColors[] = {
             {"Preto", IM_COL32(0x1A, 0x1A, 0x1A, 255)},
             {"Branco", IM_COL32(0xE9, 0xE7, 0xE2, 255)},
-            {"Verde", IM_COL32(0x5E, 0x63, 0x42, 255)},
+            {"Cinza", IM_COL32(0xA8, 0xAA, 0xAE, 255)},
         };
         const float buttonWidth = fontSize * 6.0f;
         for (int n = 0; n < 3; ++n) {
-            if (n == 2 && !greenAvailable) {
-                continue; // the green controller exists only as a Saturn Control Pad
+            if (n == 2 && !grayAvailable) {
+                continue; // the gray controller exists only as a Saturn Control Pad
             }
             ImGui::SameLine(0.0f, n == 0 ? fontSize * 0.75f : style.ItemSpacing.x);
             const bool selected = color == n;

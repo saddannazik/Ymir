@@ -107,20 +107,20 @@ namespace {
         {Key::L, 0.1941f, 0.1520f, 0.0340f, "L"},
         {Key::R, 0.8059f, 0.1520f, 0.0340f, "R"},
     }};
-    constexpr std::array<Hotspot, 13> kControlPadGreenHotspots{{
-        {Key::Up, 0.2534f, 0.4396f, 0.0293f, "Cima"},
-        {Key::Down, 0.2534f, 0.5894f, 0.0293f, "Baixo"},
-        {Key::Left, 0.2046f, 0.5145f, 0.0293f, "Esquerda"},
-        {Key::Right, 0.3023f, 0.5145f, 0.0293f, "Direita"},
-        {Key::Start, 0.4977f, 0.6543f, 0.0326f, "Start"},
-        {Key::X, 0.6430f, 0.5045f, 0.0391f, "X"},
-        {Key::Y, 0.7212f, 0.4146f, 0.0391f, "Y"},
-        {Key::Z, 0.8137f, 0.3646f, 0.0391f, "Z"},
-        {Key::A, 0.6723f, 0.6593f, 0.0391f, "A"},
-        {Key::B, 0.7700f, 0.5724f, 0.0391f, "B"},
-        {Key::C, 0.8756f, 0.5115f, 0.0391f, "C"},
-        {Key::L, 0.1948f, 0.1499f, 0.0339f, "L"},
-        {Key::R, 0.8046f, 0.1499f, 0.0339f, "R"},
+    constexpr std::array<Hotspot, 13> kControlPadGrayHotspots{{
+        {Key::Up, 0.2551f, 0.4175f, 0.0295f, "Cima"},
+        {Key::Down, 0.2551f, 0.5703f, 0.0295f, "Baixo"},
+        {Key::Left, 0.2059f, 0.4939f, 0.0295f, "Esquerda"},
+        {Key::Right, 0.3043f, 0.4939f, 0.0295f, "Direita"},
+        {Key::Start, 0.4990f, 0.6314f, 0.0328f, "Start"},
+        {Key::X, 0.6334f, 0.4633f, 0.0393f, "X"},
+        {Key::Y, 0.7174f, 0.3921f, 0.0393f, "Y"},
+        {Key::Z, 0.8111f, 0.3360f, 0.0393f, "Z"},
+        {Key::A, 0.6649f, 0.6365f, 0.0393f, "A"},
+        {Key::B, 0.7646f, 0.5550f, 0.0393f, "B"},
+        {Key::C, 0.8715f, 0.4969f, 0.0393f, "C"},
+        {Key::L, 0.1750f, 0.1527f, 0.0341f, "L"},
+        {Key::R, 0.8250f, 0.1527f, 0.0341f, "R"},
     }};
     constexpr std::array<Hotspot, 15> kAnalogPadWhiteHotspots{{
         {Key::Up, 0.2913f, 0.5437f, 0.0373f, "Cima"},
@@ -153,7 +153,7 @@ namespace {
         {Key::C, 0.9004f, 0.4429f, 0.036f, "C"},
     }};
 
-    // color: 0 = black, 1 = white, 2 = green (Saturn Control Pad only)
+    // color: 0 = black, 1 = white, 2 = gray (Saturn Control Pad only)
     std::span<const Hotspot> HotspotsFor(ControlPadConfigView::PadKind kind, int color) {
         const bool white = color == 1;
         switch (kind) {
@@ -163,7 +163,7 @@ namespace {
             return white ? std::span<const Hotspot>{kProPadWhiteHotspots} : kProPadHotspots;
         default:
             if (color == 2) {
-                return kControlPadGreenHotspots;
+                return kControlPadGrayHotspots;
             }
             return white ? std::span<const Hotspot>{kControlPadWhiteHotspots} : kControlPadHotspots;
         }
@@ -178,7 +178,7 @@ namespace {
             return white ? "images/controllers/saturn_pro_pad_white.png" : "images/controllers/saturn_pro_pad.png";
         default:
             if (color == 2) {
-                return "images/controllers/saturn_pad_green.png";
+                return "images/controllers/saturn_pad_gray.png";
             }
             return white ? "images/controllers/saturn_pad_white.png" : "images/controllers/saturn_pad.png";
         }
@@ -408,7 +408,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     (void)portIndex;
     color = std::clamp(color, 0, 2);
     if (color == 2 && kind != PadKind::ControlPad) {
-        color = 0; // green exists only for the Saturn Control Pad
+        color = 0; // gray exists only for the Saturn Control Pad
     }
 
     if (!m_pictures[PictureIndex(kind, color)].loaded) {

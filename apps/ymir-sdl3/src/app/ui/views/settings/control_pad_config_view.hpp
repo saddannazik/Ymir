@@ -48,7 +48,7 @@ public:
         bool usable;
     };
 
-    // color: 0 = black, 1 = white, 2 = green (green exists only for the Saturn Control Pad)
+    // color: 0 = black, 1 = white, 2 = gray (gray exists only for the Saturn Control Pad)
     void Display(const PadBinds &binds, PadKind kind, int color, uint32 portIndex, int device, void *inputCtx,
                  input::InputBind *home = nullptr, ProUi *pro = nullptr);
 

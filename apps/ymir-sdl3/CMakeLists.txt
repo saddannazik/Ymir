@@ -599,7 +599,7 @@ cmrc_add_resource_library(ymir-sdl3-rc
     res/embed/images/controllers/saturn_3d_pad.png
     res/embed/images/controllers/saturn_pro_pad.png
     res/embed/images/controllers/saturn_pad_white.png
-    res/embed/images/controllers/saturn_pad_green.png
+    res/embed/images/controllers/saturn_pad_gray.png
     res/embed/images/controllers/saturn_3d_pad_white.png
     res/embed/images/controllers/saturn_pro_pad_white.png
     res/embed/input/gamecontrollerdb.txt
