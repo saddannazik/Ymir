@@ -91,19 +91,70 @@ namespace {
         {Key::C, 0.9059f, 0.4420f, 0.037f, "C"},
     }};
 
-    std::span<const Hotspot> HotspotsFor(ControlPadConfigView::PadKind kind) {
+    // Player 2's controllers are white (just the look). They are other photos, so their buttons sit elsewhere.
+    constexpr std::array<Hotspot, 13> kControlPadWhiteHotspots{{
+        {Key::Up, 0.2529f, 0.4343f, 0.0293f, "Cima"},
+        {Key::Down, 0.2529f, 0.5824f, 0.0293f, "Baixo"},
+        {Key::Left, 0.2040f, 0.5084f, 0.0293f, "Esquerda"},
+        {Key::Right, 0.3018f, 0.5084f, 0.0293f, "Direita"},
+        {Key::Start, 0.4974f, 0.6466f, 0.0330f, "Start"},
+        {Key::X, 0.6428f, 0.4985f, 0.0390f, "X"},
+        {Key::Y, 0.7210f, 0.4097f, 0.0390f, "Y"},
+        {Key::Z, 0.8136f, 0.3603f, 0.0390f, "Z"},
+        {Key::A, 0.6721f, 0.6515f, 0.0390f, "A"},
+        {Key::B, 0.7699f, 0.5656f, 0.0390f, "B"},
+        {Key::C, 0.8755f, 0.5054f, 0.0390f, "C"},
+        {Key::L, 0.1943f, 0.1481f, 0.0340f, "L"},
+        {Key::R, 0.8044f, 0.1481f, 0.0340f, "R"},
+    }};
+    constexpr std::array<Hotspot, 15> kAnalogPadWhiteHotspots{{
+        {Key::Up, 0.2913f, 0.5437f, 0.0373f, "Cima"},
+        {Key::Down, 0.2913f, 0.6755f, 0.0373f, "Baixo"},
+        {Key::Left, 0.2224f, 0.6096f, 0.0373f, "Esquerda"},
+        {Key::Right, 0.3602f, 0.6096f, 0.0373f, "Direita"},
+        {Key::Start, 0.5137f, 0.7216f, 0.0456f, "Start"},
+        {Key::Mode, 0.5129f, 0.8150f, 0.0456f, "Modo (analógico/digital)"},
+        {Key::X, 0.6274f, 0.4366f, 0.0456f, "X"},
+        {Key::Y, 0.7311f, 0.3937f, 0.0456f, "Y"},
+        {Key::Z, 0.8448f, 0.3666f, 0.0456f, "Z"},
+        {Key::A, 0.6564f, 0.5601f, 0.0456f, "A"},
+        {Key::B, 0.7726f, 0.5124f, 0.0456f, "B"},
+        {Key::C, 0.8929f, 0.4843f, 0.0456f, "C"},
+        {Key::Stick, 0.2025f, 0.3460f, 0.0910f, "Analógico (alavanca 3D)"},
+        {Key::L, 0.1300f, 0.2000f, 0.0500f, "L"},
+        {Key::R, 0.8700f, 0.2000f, 0.0500f, "R"},
+    }};
+    constexpr std::array<Hotspot, 11> kProPadWhiteHotspots{{
+        {Key::Up, 0.2254f, 0.3675f, 0.030f, "Cima"},
+        {Key::Down, 0.2254f, 0.5291f, 0.030f, "Baixo"},
+        {Key::Left, 0.1785f, 0.4483f, 0.030f, "Esquerda"},
+        {Key::Right, 0.2724f, 0.4483f, 0.030f, "Direita"},
+        {Key::Start, 0.4966f, 0.5205f, 0.035f, "Start"},
+        {Key::X, 0.6719f, 0.4353f, 0.036f, "X"},
+        {Key::Y, 0.7514f, 0.3427f, 0.036f, "Y"},
+        {Key::Z, 0.8410f, 0.2737f, 0.036f, "Z"},
+        {Key::A, 0.7095f, 0.6045f, 0.036f, "A"},
+        {Key::B, 0.7972f, 0.5043f, 0.036f, "B"},
+        {Key::C, 0.9004f, 0.4429f, 0.036f, "C"},
+    }};
+
+    std::span<const Hotspot> HotspotsFor(ControlPadConfigView::PadKind kind, bool white) {
         switch (kind) {
-        case ControlPadConfigView::PadKind::AnalogPad: return kAnalogPadHotspots;
-        case ControlPadConfigView::PadKind::ProPad: return kProPadHotspots;
-        default: return kControlPadHotspots;
+        case ControlPadConfigView::PadKind::AnalogPad:
+            return white ? std::span<const Hotspot>{kAnalogPadWhiteHotspots} : kAnalogPadHotspots;
+        case ControlPadConfigView::PadKind::ProPad:
+            return white ? std::span<const Hotspot>{kProPadWhiteHotspots} : kProPadHotspots;
+        default: return white ? std::span<const Hotspot>{kControlPadWhiteHotspots} : kControlPadHotspots;
         }
     }
 
-    const char *PictureFor(ControlPadConfigView::PadKind kind) {
+    const char *PictureFor(ControlPadConfigView::PadKind kind, bool white) {
         switch (kind) {
-        case ControlPadConfigView::PadKind::AnalogPad: return "images/controllers/saturn_3d_pad.png";
-        case ControlPadConfigView::PadKind::ProPad: return "images/controllers/saturn_pro_pad.png";
-        default: return "images/controllers/saturn_pad.png";
+        case ControlPadConfigView::PadKind::AnalogPad:
+            return white ? "images/controllers/saturn_3d_pad_white.png" : "images/controllers/saturn_3d_pad.png";
+        case ControlPadConfigView::PadKind::ProPad:
+            return white ? "images/controllers/saturn_pro_pad_white.png" : "images/controllers/saturn_pro_pad.png";
+        default: return white ? "images/controllers/saturn_pad_white.png" : "images/controllers/saturn_pad.png";
         }
     }
 
@@ -138,8 +189,8 @@ ControlPadConfigView::ControlPadConfigView(SharedContext &context)
     m_inputCaptureWidget.SetOnePerDevice(true);
 }
 
-void ControlPadConfigView::LoadPicture(PadKind kind) {
-    Picture &m_picture = m_pictures[static_cast<size_t>(kind)];
+void ControlPadConfigView::LoadPicture(PadKind kind, bool white) {
+    Picture &m_picture = m_pictures[PictureIndex(kind, white)];
     m_picture.loaded = true;
     m_picture.failed = true;
 
@@ -149,10 +200,10 @@ void ControlPadConfigView::LoadPicture(PadKind kind) {
     }
 
     auto embedfs = cmrc::Ymir_sdl3_rc::get_filesystem();
-    if (!embedfs.exists(PictureFor(kind))) {
+    if (!embedfs.exists(PictureFor(kind, white))) {
         return;
     }
-    cmrc::file file = embedfs.open(PictureFor(kind));
+    cmrc::file file = embedfs.open(PictureFor(kind, white));
 
     int w = 0, h = 0, channels = 0;
     stbi_uc *pixels = stbi_load_from_memory((const stbi_uc *)file.begin(), (int)file.size(), &w, &h, &channels, 4);
@@ -233,7 +284,7 @@ void ControlPadConfigView::ClearAll(Settings::Input::Port::AnalogPad::Binds &bin
     MakeDirty();
 }
 
-void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, int device,
+void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, bool white, int device,
                                               const input::InputBind *home) {
     auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     m_pressedBinds.clear();
@@ -275,7 +326,7 @@ void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, 
         }
     };
 
-    for (const Hotspot &spot : HotspotsFor(kind)) {
+    for (const Hotspot &spot : HotspotsFor(kind, white)) {
         const input::InputBind &bind = B(spot.key);
         if (std::any_of(bind.elements.begin(), bind.elements.end(), elementHeld)) {
             m_pressedBinds.insert(&bind);
@@ -328,16 +379,17 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
                                    input::InputBind *home, ProUi *pro) {
     auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     const bool analogPad = kind == PadKind::AnalogPad;
-    (void)portIndex;
+    // Player 2 gets the white controllers
+    const bool white = portIndex == 1;
 
-    if (!m_pictures[static_cast<size_t>(kind)].loaded) {
-        LoadPicture(kind);
+    if (!m_pictures[PictureIndex(kind, white)].loaded) {
+        LoadPicture(kind, white);
     }
 
     // Hover state is collected during the frame and applied on the next one
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
-    UpdatePressedBinds(pb, kind, device, home);
+    UpdatePressedBinds(pb, kind, white, device, home);
 
     // Layout of the Controles window: framed boxes on both sides of the picture, each button with its name above
     const float fontSize = ImGui::GetFontSize();
@@ -532,7 +584,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
             ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
             cell("R", B(PadKey::R));
         }
-        DrawPicture(pb, kind, inputCtx, device, centerWidth);
+        DrawPicture(pb, kind, white, inputCtx, device, centerWidth);
         // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
         const int count = 1 + (analogPad ? 1 : 0) + (home != nullptr ? 1 : 0);
         centerIn(x, centerWidth, cellWidth * count + gap * (count - 1));
@@ -576,8 +628,9 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
     m_inputCaptureWidget.DrawCapturePopup();
 }
 
-void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, void *inputCtx, int device, float width) {
-    const Picture &m_picture = m_pictures[static_cast<size_t>(kind)];
+void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, bool white, void *inputCtx, int device,
+                                       float width) {
+    const Picture &m_picture = m_pictures[PictureIndex(kind, white)];
     auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
     if (m_picture.failed || graphics == nullptr) {
         ImGui::BeginGroup();
@@ -611,7 +664,7 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, void *i
     drawList->AddImage(graphics->GetImGuiTextureID(m_picture.texture), pos, ImVec2(pos.x + drawWidth, pos.y + height));
 
     const ImVec2 mouse = ImGui::GetMousePos();
-    for (const Hotspot &spot : HotspotsFor(kind)) {
+    for (const Hotspot &spot : HotspotsFor(kind, white)) {
         input::InputBind &bind = *pb.Get(spot.key);
         const ImVec2 center(pos.x + spot.x * drawWidth, pos.y + spot.y * height);
         const float radius = spot.radius * drawWidth;

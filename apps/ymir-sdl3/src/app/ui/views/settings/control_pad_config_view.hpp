@@ -70,8 +70,11 @@ private:
         bool loaded = false;
         bool failed = false;
     };
-    std::array<Picture, 3> m_pictures; // by PadKind
-    void LoadPicture(PadKind kind);
+    std::array<Picture, 6> m_pictures; // by PadKind, black (player 1) and white (player 2)
+    static size_t PictureIndex(PadKind kind, bool white) {
+        return static_cast<size_t>(kind) * 2 + (white ? 1 : 0);
+    }
+    void LoadPicture(PadKind kind, bool white);
 
     // Bind under the mouse, either on the picture or in the lists, so that both can be highlighted together
     const input::InputBind *m_hoveredBind = nullptr;
@@ -79,7 +82,7 @@ private:
 
     // Binds whose key or button is held right now, shown lit on the picture and in the fields
     std::unordered_set<const input::InputBind *> m_pressedBinds;
-    void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int device, const input::InputBind *home);
+    void UpdatePressedBinds(const PadBinds &binds, PadKind kind, bool white, int device, const input::InputBind *home);
 
     int m_homeCaptureTag = 0;
     int m_proCaptureTag = 0;
@@ -87,7 +90,7 @@ private:
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;
 
-    void DrawPicture(const PadBinds &binds, PadKind kind, void *inputCtx, int device, float width);
+    void DrawPicture(const PadBinds &binds, PadKind kind, bool white, void *inputCtx, int device, float width);
 };
 
 } // namespace app::ui
