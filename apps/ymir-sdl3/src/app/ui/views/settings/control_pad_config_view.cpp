@@ -75,8 +75,10 @@ namespace {
         {Key::R, 0.8700f, 0.2000f, 0.0500f, "R"},
     }};
 
-    // The modern "Pro" controller: L and R are on its back, so they have no hotspot
-    constexpr std::array<Hotspot, 11> kProPadHotspots{{
+    // The modern "Pro" controller: L and R are on its back, so their spots sit on the top edge, by the shoulders
+    constexpr std::array<Hotspot, 13> kProPadHotspots{{
+        {Key::L, 0.2000f, 0.0450f, 0.0400f, "L"},
+        {Key::R, 0.8000f, 0.0450f, 0.0400f, "R"},
         {Key::Up, 0.2268f, 0.3662f, 0.030f, "Cima"},
         {Key::Down, 0.2268f, 0.5341f, 0.030f, "Baixo"},
         {Key::Left, 0.1769f, 0.4474f, 0.030f, "Esquerda"},
@@ -138,7 +140,9 @@ namespace {
         {Key::L, 0.1300f, 0.2000f, 0.0500f, "L"},
         {Key::R, 0.8700f, 0.2000f, 0.0500f, "R"},
     }};
-    constexpr std::array<Hotspot, 11> kProPadWhiteHotspots{{
+    constexpr std::array<Hotspot, 13> kProPadWhiteHotspots{{
+        {Key::L, 0.1900f, 0.0400f, 0.0400f, "L"},
+        {Key::R, 0.8100f, 0.0400f, 0.0400f, "R"},
         {Key::Up, 0.2254f, 0.3675f, 0.030f, "Cima"},
         {Key::Down, 0.2254f, 0.5291f, 0.030f, "Baixo"},
         {Key::Left, 0.1785f, 0.4483f, 0.030f, "Esquerda"},
