@@ -604,6 +604,12 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             ImGui::PopTextWrapPos();
         });
     }
+    if (m_leftExtra) {
+        // Options from the window (e.g. "Usar analógico como direcional"), under the boxes
+        ImGui::Dummy(ImVec2(0, gap * 0.5f));
+        m_leftExtra(sideWidth);
+        m_leftExtra = nullptr;
+    }
     ImGui::EndGroup();
     m_sideHeight = ImGui::GetItemRectSize().y;
 
@@ -667,18 +673,41 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         DrawPicture(pb, kind, color, inputCtx, device, centerWidth);
         const bool proRow = kind == PadKind::ProPad && pro != nullptr;
         if (proRow) {
-            // Modern controller: Start alone, then ◀ (a mirror list) and ○ Home (player 1) under it
-            centerIn(x, centerWidth, cellWidth);
-            cell("Start", B(PadKey::Start));
-            const int count = 1 + (home != nullptr ? 1 : 0);
-            centerIn(x, centerWidth, cellWidth * count + gap * (count - 1));
-            mirrorCombo(ICON_MS_ARROW_LEFT, "##pro_back", pro->cfg.mirror[2], mirrorConflicts[2]);
-            if (home != nullptr) {
+            // Modern controller: two boxes side by side under the picture. "Botões do meio": Start alone, then ◀ (a
+            // mirror list) and ○ Home (player 1) under it. "Analógicos": both sticks, moving live, with the dead zone.
+            const float middleWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
+            const float stickSize = std::floor(
+                std::clamp((centerWidth - middleWidth - gap * 0.5f - boxPadding * 2.0f - gap) * 0.5f, fontSize * 4.0f,
+                           fontSize * 5.5f));
+            const float sticksWidth = stickSize * 2.0f + gap + boxPadding * 2.0f;
+            ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
+            centerIn(x, centerWidth, middleWidth + gap * 0.5f + sticksWidth);
+            box("Botões do meio", middleWidth, [&] {
+                const float bx = ImGui::GetCursorPosX();
+                centerIn(bx, innerWidth, cellWidth);
+                cell("Start", B(PadKey::Start));
+                const int count = 1 + (home != nullptr ? 1 : 0);
+                centerIn(bx, innerWidth, cellWidth * count + gap * (count - 1));
+                mirrorCombo(ICON_MS_ARROW_LEFT " espelho", "##pro_back", pro->cfg.mirror[2], mirrorConflicts[2]);
+                if (home != nullptr) {
+                    ImGui::SameLine(0.0f, gap);
+                    cell(ICON_MS_RADIO_BUTTON_UNCHECKED " Home", *home, false, &m_homeCaptureTag);
+                    ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
+                                          "Deixe vazio para usar este botão como atalho.");
+                }
+            });
+            ImGui::SameLine(0.0f, gap * 0.5f);
+            box("Analógicos", sticksWidth, [&] {
+                // The D-pad only moves the left stick's dot while the stick plays as the D-pad ("Usar analógico como
+                // direcional"); unchecked, the stick is free (for emulator shortcuts)
+                DrawStickBox("Esquerdo", device, false, stickSize, showLeftStick ? &pb : nullptr);
                 ImGui::SameLine(0.0f, gap);
-                cell(ICON_MS_RADIO_BUTTON_UNCHECKED " Home", *home, false, &m_homeCaptureTag);
-                ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
-                                      "Deixe vazio para usar este botão como atalho.");
-            }
+                DrawStickBox("Direito", device, true, stickSize);
+                const char *dz = "zona morta";
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
+                                     std::max(0.0f, (stickSize * 2.0f + gap - ImGui::CalcTextSize(dz).x) * 0.5f));
+                ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 0.8f), "%s", dz);
+            });
         } else {
             // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
             const int count = 1 + (analogPad ? 1 : 0) + (home != nullptr ? 1 : 0);
@@ -695,17 +724,6 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                 cell("Home", *home, false, &m_homeCaptureTag);
                 ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
             }
-        }
-        if (kind == PadKind::ProPad) {
-            // Both sticks of the modern controller, moving live, with the dead zone in the middle
-            const float boxSize = std::floor(fontSize * 5.5f);
-            ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
-            centerIn(x, centerWidth, boxSize * 2.0f + gap * 2.0f);
-            // The D-pad only moves the left stick's dot while the stick plays as the D-pad ("Usar analógico como
-            // direcional"); unchecked, the stick is free (for emulator shortcuts)
-            DrawStickBox("Analógico esq.", device, false, boxSize, showLeftStick ? &pb : nullptr);
-            ImGui::SameLine(0.0f, gap * 2.0f);
-            DrawStickBox("Analógico dir.", device, true, boxSize);
         }
     }
     ImGui::EndGroup();
@@ -847,9 +865,12 @@ void ControlPadConfigView::DrawStickBox(const char *label, int device, bool righ
     dl->AddCircleFilled(pos, 4.5f, dot);
     ImGui::Dummy(ImVec2(size, size));
 
-    const std::string values = fmt::format("x {:+.2f}  y {:+.2f}", x, y);
+    // The values in a smaller font, so they fit under the box
+    const std::string values = fmt::format("{:+.2f}, {:+.2f}", x, y);
+    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 0.8f);
     ImGui::SetCursorPosX(startX + std::max(0.0f, (size - ImGui::CalcTextSize(values.c_str()).x) * 0.5f));
     ImGui::TextDisabled("%s", values.c_str());
+    ImGui::PopFont();
     ImGui::EndGroup();
 }
 
@@ -870,8 +891,8 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
     const float fontSize = ImGui::GetFontSize();
     float drawWidth = std::min(width, fontSize * 28.0f);
     const float aspect = m_picture.size.y / m_picture.size.x;
-    // The Pro page also has the two stick boxes under the Start row
-    const float reserve = fontSize * (kind == PadKind::ProPad ? 16.0f : 8.5f);
+    // The Pro page has the "Botões do meio" and "Analógicos" boxes under it
+    const float reserve = fontSize * (kind == PadKind::ProPad ? 14.0f : 8.5f);
     const float maxHeight = std::max(fontSize * 8.0f, ImGui::GetContentRegionAvail().y - reserve);
     if (drawWidth * aspect > maxHeight) {
         drawWidth = std::floor(maxHeight / aspect);

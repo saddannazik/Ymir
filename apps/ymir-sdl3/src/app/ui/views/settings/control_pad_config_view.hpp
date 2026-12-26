@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "settings_view_base.hpp"
 
 #include <app/services/gfx/gfx_gui_types.hpp>
@@ -52,6 +54,11 @@ public:
     void Display(const PadBinds &binds, PadKind kind, int color, uint32 portIndex, int device, void *inputCtx,
                  input::InputBind *home = nullptr, ProUi *pro = nullptr, bool showLeftStick = false);
 
+    // Extra content for the bottom of the left column, drawn by the next Display only (it gets the column width)
+    void SetLeftExtra(std::function<void(float)> fn) {
+        m_leftExtra = std::move(fn);
+    }
+
     void RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds);
     void ClearAll(Settings::Input::Port::ControlPad::Binds &binds);
     void RestoreDefaults(Settings::Input::Port::AnalogPad::Binds &binds);
@@ -91,6 +98,8 @@ private:
 
     // Pro page: fields holding a physical button that a mirror list also uses (shown in yellow)
     std::unordered_set<const input::InputBind *> m_conflictBinds;
+
+    std::function<void(float)> m_leftExtra;
 
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;

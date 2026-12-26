@@ -528,52 +528,12 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         ImGui::Dummy(ImVec2(0, fontSize * 0.3f));
     }
 
-    switch (type) {
-        using enum peripheral::PeripheralType;
-    case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
-    case ControlPad: {
-        // "Usar analógico como direcional": the left stick is in the D-pad bind, so show its box on the page
-        const uint32 stickPad = device >= 0 ? static_cast<uint32>(device) : portIndex;
-        const auto &padDpad = portSettings.controlPad.binds.dpad.elements;
-        const bool stickAsDPad = std::any_of(padDpad.begin(), padDpad.end(), [&](const input::InputElement &e) {
-            return IsLeftStickOf(e, stickPad);
-        });
-        // With Pro Controller mode on, the page shows the modern controller and the trigger mirror lists
-        ControlPadConfigView::ProUi proUi{portSettings.pro, device >= 0};
-        m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
-                                 proPage ? ControlPadConfigView::PadKind::ProPad
-                                         : ControlPadConfigView::PadKind::ControlPad,
-                                 color, portIndex, device, &m_context.controlPadInputs[portIndex], home, &proUi,
-                                 stickAsDPad);
-        break;
-    }
-    case AnalogPad:
-        m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.analogPad.binds),
-                                 ControlPadConfigView::PadKind::AnalogPad, color, portIndex, device,
-                                 &m_context.analogPadInputs[portIndex], home);
-        break;
-    case ArcadeRacer: m_arcadeRacerView.Display(portSettings.arcadeRacer, portIndex); break;
-    case MissionStick: m_missionStickView.Display(portSettings.missionStick, portIndex); break;
-    case VirtuaGun: m_virtuaGunView.Display(portSettings.virtuaGun, portIndex); break;
-    case ShuttleMouse: m_shuttleMouseView.Display(portSettings.shuttleMouse, portIndex); break;
-    }
-
     const bool isAnalogPad = type == peripheral::PeripheralType::AnalogPad;
-    if (type != peripheral::PeripheralType::ControlPad && !isAnalogPad) {
-        ImGui::PopID();
-        return;
-    }
-
-    // ---- Bottom of the tab: options on the left, Padrão and Limpar on the right -------------------------------------
     input::InputBind &dpadBind = isAnalogPad ? portSettings.analogPad.binds.dpad : portSettings.controlPad.binds.dpad;
-    const float buttonWidth = fontSize * 6.5f;
-    const float rowHeight = ImGui::GetFrameHeightWithSpacing() * 2.0f;
-    const float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
-                                   ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
-    ImGui::SetCursorPosY(bottomY);
 
-    ImGui::BeginGroup();
-    {
+    // Options of the player: "Usar analógico como direcional" and Multitap. At the bottom of the tab (stackedWidth 0) or,
+    // on the Pro page, in the left column under the Modo Pro-Controller box (stackedWidth = the column width).
+    auto drawOptions = [&](float stackedWidth) {
         // The analog stick works as the D-pad when the D-pad bind has the stick of the chosen gamepad. Only the Saturn
         // Control Pad has this option: the 3D Control Pad has its own analog stick.
         const uint32 padId = device >= 0 ? static_cast<uint32>(device) : portIndex;
@@ -674,18 +634,74 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         ImGui::BeginDisabled();
         bool multitap = false;
         ImGui::Checkbox("Multitap (até 4 jogadores)", &multitap);
-        ImGui::SameLine(0.0f, fontSize);
-        ImGui::SetNextItemWidth(fontSize * 12.0f);
+        if (stackedWidth > 0.0f) {
+            // In the left column: the list goes under the box
+            ImGui::SetNextItemWidth(stackedWidth);
+        } else {
+            ImGui::SameLine(0.0f, fontSize);
+            ImGui::SetNextItemWidth(fontSize * 12.0f);
+        }
         if (ImGui::BeginCombo("##multitap", "Em breve")) {
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
+    };
+    if (proPage) {
+        m_controlPadView.SetLeftExtra(drawOptions);
     }
-    ImGui::EndGroup();
+
+    switch (type) {
+        using enum peripheral::PeripheralType;
+    case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
+    case ControlPad: {
+        // "Usar analógico como direcional": the left stick is in the D-pad bind, so show its box on the page
+        const uint32 stickPad = device >= 0 ? static_cast<uint32>(device) : portIndex;
+        const auto &padDpad = portSettings.controlPad.binds.dpad.elements;
+        const bool stickAsDPad = std::any_of(padDpad.begin(), padDpad.end(), [&](const input::InputElement &e) {
+            return IsLeftStickOf(e, stickPad);
+        });
+        // With Pro Controller mode on, the page shows the modern controller and the trigger mirror lists
+        ControlPadConfigView::ProUi proUi{portSettings.pro, device >= 0};
+        m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
+                                 proPage ? ControlPadConfigView::PadKind::ProPad
+                                         : ControlPadConfigView::PadKind::ControlPad,
+                                 color, portIndex, device, &m_context.controlPadInputs[portIndex], home, &proUi,
+                                 stickAsDPad);
+        break;
+    }
+    case AnalogPad:
+        m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.analogPad.binds),
+                                 ControlPadConfigView::PadKind::AnalogPad, color, portIndex, device,
+                                 &m_context.analogPadInputs[portIndex], home);
+        break;
+    case ArcadeRacer: m_arcadeRacerView.Display(portSettings.arcadeRacer, portIndex); break;
+    case MissionStick: m_missionStickView.Display(portSettings.missionStick, portIndex); break;
+    case VirtuaGun: m_virtuaGunView.Display(portSettings.virtuaGun, portIndex); break;
+    case ShuttleMouse: m_shuttleMouseView.Display(portSettings.shuttleMouse, portIndex); break;
+    }
+
+    if (type != peripheral::PeripheralType::ControlPad && !isAnalogPad) {
+        ImGui::PopID();
+        return;
+    }
+
+    // ---- Bottom of the tab: options on the left, Padrão and Limpar on the right -------------------------------------
+    const float buttonWidth = fontSize * 6.5f;
+    // The Pro page draws the options in its left column, so only Padrão and Limpar stay at the bottom
+    const float rowHeight = ImGui::GetFrameHeightWithSpacing() * (proPage ? 1.0f : 2.0f);
+    const float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
+                                   ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
+    ImGui::SetCursorPosY(bottomY);
+
+    if (!proPage) {
+        ImGui::BeginGroup();
+        drawOptions(0.0f);
+        ImGui::EndGroup();
+    }
 
     const float right = ImGui::GetWindowContentRegionMax().x;
     ImGui::SetCursorPos(ImVec2(right - buttonWidth * 2.0f - style.ItemSpacing.x,
-                               bottomY + ImGui::GetFrameHeightWithSpacing()));
+                               bottomY + (proPage ? 0.0f : ImGui::GetFrameHeightWithSpacing())));
     ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
     if (ImGui::Button("Padrão", ImVec2(buttonWidth, 0))) {
         if (isAnalogPad) {
