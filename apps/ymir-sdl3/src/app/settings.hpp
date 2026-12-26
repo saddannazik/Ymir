@@ -300,6 +300,10 @@ struct Settings {
             // "Controle N". Only the keys or buttons of that device are active for the player.
             int device = -1;
 
+            // Visionmir: color of the controller picture (just the look): -1 = player default (player 1 black, player
+            // 2 white), 0 = black, 1 = white, 2 = green (Saturn Control Pad only)
+            int color = -1;
+
             // Visionmir: the Home button (player 1 only) closes the game and returns to the game library
             input::InputBind home{actions::visionmir::Home};
 

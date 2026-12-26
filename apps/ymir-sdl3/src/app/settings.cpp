@@ -1428,6 +1428,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             if (auto tblPort = tblInput[name]) {
                 Parse(tblPort, "PeripheralType", portSettings.type);
                 Parse(tblPort, "Device", portSettings.device, -1, -1, 15);
+                Parse(tblPort, "Color", portSettings.color, -1, -1, 2);
                 Parse(tblPort, "Home", portSettings.home);
                 Parse(tblPort, "ProEnabled", portSettings.pro.enabled);
                 Parse(tblPort, "ProToggle", portSettings.pro.toggle);
@@ -1773,6 +1774,7 @@ SettingsSaveResult Settings::Save() {
         return toml::table{{
             {"PeripheralType", ToTOML(port.type)},
             {"Device", port.device},
+            {"Color", port.color},
             {"Home", ToTOML(port.home)},
             {"ProEnabled", port.pro.enabled},
             {"ProToggle", ToTOML(port.pro.toggle)},

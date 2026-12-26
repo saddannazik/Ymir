@@ -48,7 +48,8 @@ public:
         bool usable;
     };
 
-    void Display(const PadBinds &binds, PadKind kind, uint32 portIndex, int device, void *inputCtx,
+    // color: 0 = black, 1 = white, 2 = green (green exists only for the Saturn Control Pad)
+    void Display(const PadBinds &binds, PadKind kind, int color, uint32 portIndex, int device, void *inputCtx,
                  input::InputBind *home = nullptr, ProUi *pro = nullptr);
 
     void RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds);
@@ -70,11 +71,12 @@ private:
         bool loaded = false;
         bool failed = false;
     };
-    std::array<Picture, 6> m_pictures; // by PadKind, black (player 1) and white (player 2)
-    static size_t PictureIndex(PadKind kind, bool white) {
-        return static_cast<size_t>(kind) * 2 + (white ? 1 : 0);
+    std::array<Picture, 9> m_pictures; // by PadKind and color
+    static size_t PictureIndex(PadKind kind, int color) {
+        return static_cast<size_t>(kind) * 3 + static_cast<size_t>(color);
     }
-    void LoadPicture(PadKind kind, bool white);
+    void LoadPicture(PadKind kind, int color);
+    void DrawStickBox(const char *label, int device, bool rightStick, float size);
 
     // Bind under the mouse, either on the picture or in the lists, so that both can be highlighted together
     const input::InputBind *m_hoveredBind = nullptr;
@@ -82,7 +84,7 @@ private:
 
     // Binds whose key or button is held right now, shown lit on the picture and in the fields
     std::unordered_set<const input::InputBind *> m_pressedBinds;
-    void UpdatePressedBinds(const PadBinds &binds, PadKind kind, bool white, int device, const input::InputBind *home);
+    void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int color, int device, const input::InputBind *home);
 
     int m_homeCaptureTag = 0;
     int m_proCaptureTag = 0;
@@ -90,7 +92,7 @@ private:
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;
 
-    void DrawPicture(const PadBinds &binds, PadKind kind, bool white, void *inputCtx, int device, float width);
+    void DrawPicture(const PadBinds &binds, PadKind kind, int color, void *inputCtx, int device, float width);
 };
 
 } // namespace app::ui

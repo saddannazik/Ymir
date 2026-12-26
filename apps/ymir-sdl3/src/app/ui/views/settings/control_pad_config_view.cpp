@@ -93,19 +93,34 @@ namespace {
 
     // Player 2's controllers are white (just the look). They are other photos, so their buttons sit elsewhere.
     constexpr std::array<Hotspot, 13> kControlPadWhiteHotspots{{
-        {Key::Up, 0.2529f, 0.4343f, 0.0293f, "Cima"},
-        {Key::Down, 0.2529f, 0.5824f, 0.0293f, "Baixo"},
-        {Key::Left, 0.2040f, 0.5084f, 0.0293f, "Esquerda"},
-        {Key::Right, 0.3018f, 0.5084f, 0.0293f, "Direita"},
-        {Key::Start, 0.4974f, 0.6466f, 0.0330f, "Start"},
-        {Key::X, 0.6428f, 0.4985f, 0.0390f, "X"},
-        {Key::Y, 0.7210f, 0.4097f, 0.0390f, "Y"},
-        {Key::Z, 0.8136f, 0.3603f, 0.0390f, "Z"},
-        {Key::A, 0.6721f, 0.6515f, 0.0390f, "A"},
-        {Key::B, 0.7699f, 0.5656f, 0.0390f, "B"},
-        {Key::C, 0.8755f, 0.5054f, 0.0390f, "C"},
-        {Key::L, 0.1943f, 0.1481f, 0.0340f, "L"},
-        {Key::R, 0.8044f, 0.1481f, 0.0340f, "R"},
+        {Key::Up, 0.2529f, 0.4458f, 0.0294f, "Cima"},
+        {Key::Down, 0.2529f, 0.5978f, 0.0294f, "Baixo"},
+        {Key::Left, 0.2039f, 0.5218f, 0.0294f, "Esquerda"},
+        {Key::Right, 0.3020f, 0.5218f, 0.0294f, "Direita"},
+        {Key::Start, 0.4980f, 0.6636f, 0.0327f, "Start"},
+        {Key::X, 0.6438f, 0.5117f, 0.0392f, "X"},
+        {Key::Y, 0.7222f, 0.4205f, 0.0392f, "Y"},
+        {Key::Z, 0.8150f, 0.3698f, 0.0392f, "Z"},
+        {Key::A, 0.6732f, 0.6687f, 0.0392f, "A"},
+        {Key::B, 0.7712f, 0.5805f, 0.0392f, "B"},
+        {Key::C, 0.8771f, 0.5187f, 0.0392f, "C"},
+        {Key::L, 0.1941f, 0.1520f, 0.0340f, "L"},
+        {Key::R, 0.8059f, 0.1520f, 0.0340f, "R"},
+    }};
+    constexpr std::array<Hotspot, 13> kControlPadGreenHotspots{{
+        {Key::Up, 0.2534f, 0.4396f, 0.0293f, "Cima"},
+        {Key::Down, 0.2534f, 0.5894f, 0.0293f, "Baixo"},
+        {Key::Left, 0.2046f, 0.5145f, 0.0293f, "Esquerda"},
+        {Key::Right, 0.3023f, 0.5145f, 0.0293f, "Direita"},
+        {Key::Start, 0.4977f, 0.6543f, 0.0326f, "Start"},
+        {Key::X, 0.6430f, 0.5045f, 0.0391f, "X"},
+        {Key::Y, 0.7212f, 0.4146f, 0.0391f, "Y"},
+        {Key::Z, 0.8137f, 0.3646f, 0.0391f, "Z"},
+        {Key::A, 0.6723f, 0.6593f, 0.0391f, "A"},
+        {Key::B, 0.7700f, 0.5724f, 0.0391f, "B"},
+        {Key::C, 0.8756f, 0.5115f, 0.0391f, "C"},
+        {Key::L, 0.1948f, 0.1499f, 0.0339f, "L"},
+        {Key::R, 0.8046f, 0.1499f, 0.0339f, "R"},
     }};
     constexpr std::array<Hotspot, 15> kAnalogPadWhiteHotspots{{
         {Key::Up, 0.2913f, 0.5437f, 0.0373f, "Cima"},
@@ -138,23 +153,34 @@ namespace {
         {Key::C, 0.9004f, 0.4429f, 0.036f, "C"},
     }};
 
-    std::span<const Hotspot> HotspotsFor(ControlPadConfigView::PadKind kind, bool white) {
+    // color: 0 = black, 1 = white, 2 = green (Saturn Control Pad only)
+    std::span<const Hotspot> HotspotsFor(ControlPadConfigView::PadKind kind, int color) {
+        const bool white = color == 1;
         switch (kind) {
         case ControlPadConfigView::PadKind::AnalogPad:
             return white ? std::span<const Hotspot>{kAnalogPadWhiteHotspots} : kAnalogPadHotspots;
         case ControlPadConfigView::PadKind::ProPad:
             return white ? std::span<const Hotspot>{kProPadWhiteHotspots} : kProPadHotspots;
-        default: return white ? std::span<const Hotspot>{kControlPadWhiteHotspots} : kControlPadHotspots;
+        default:
+            if (color == 2) {
+                return kControlPadGreenHotspots;
+            }
+            return white ? std::span<const Hotspot>{kControlPadWhiteHotspots} : kControlPadHotspots;
         }
     }
 
-    const char *PictureFor(ControlPadConfigView::PadKind kind, bool white) {
+    const char *PictureFor(ControlPadConfigView::PadKind kind, int color) {
+        const bool white = color == 1;
         switch (kind) {
         case ControlPadConfigView::PadKind::AnalogPad:
             return white ? "images/controllers/saturn_3d_pad_white.png" : "images/controllers/saturn_3d_pad.png";
         case ControlPadConfigView::PadKind::ProPad:
             return white ? "images/controllers/saturn_pro_pad_white.png" : "images/controllers/saturn_pro_pad.png";
-        default: return white ? "images/controllers/saturn_pad_white.png" : "images/controllers/saturn_pad.png";
+        default:
+            if (color == 2) {
+                return "images/controllers/saturn_pad_green.png";
+            }
+            return white ? "images/controllers/saturn_pad_white.png" : "images/controllers/saturn_pad.png";
         }
     }
 
@@ -189,8 +215,8 @@ ControlPadConfigView::ControlPadConfigView(SharedContext &context)
     m_inputCaptureWidget.SetOnePerDevice(true);
 }
 
-void ControlPadConfigView::LoadPicture(PadKind kind, bool white) {
-    Picture &m_picture = m_pictures[PictureIndex(kind, white)];
+void ControlPadConfigView::LoadPicture(PadKind kind, int color) {
+    Picture &m_picture = m_pictures[PictureIndex(kind, color)];
     m_picture.loaded = true;
     m_picture.failed = true;
 
@@ -200,10 +226,10 @@ void ControlPadConfigView::LoadPicture(PadKind kind, bool white) {
     }
 
     auto embedfs = cmrc::Ymir_sdl3_rc::get_filesystem();
-    if (!embedfs.exists(PictureFor(kind, white))) {
+    if (!embedfs.exists(PictureFor(kind, color))) {
         return;
     }
-    cmrc::file file = embedfs.open(PictureFor(kind, white));
+    cmrc::file file = embedfs.open(PictureFor(kind, color));
 
     int w = 0, h = 0, channels = 0;
     stbi_uc *pixels = stbi_load_from_memory((const stbi_uc *)file.begin(), (int)file.size(), &w, &h, &channels, 4);
@@ -284,7 +310,7 @@ void ControlPadConfigView::ClearAll(Settings::Input::Port::AnalogPad::Binds &bin
     MakeDirty();
 }
 
-void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, bool white, int device,
+void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, int color, int device,
                                               const input::InputBind *home) {
     auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     m_pressedBinds.clear();
@@ -326,7 +352,7 @@ void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, 
         }
     };
 
-    for (const Hotspot &spot : HotspotsFor(kind, white)) {
+    for (const Hotspot &spot : HotspotsFor(kind, color)) {
         const input::InputBind &bind = B(spot.key);
         if (std::any_of(bind.elements.begin(), bind.elements.end(), elementHeld)) {
             m_pressedBinds.insert(&bind);
@@ -375,21 +401,24 @@ void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, 
     }
 }
 
-void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 portIndex, int device, void *inputCtx,
-                                   input::InputBind *home, ProUi *pro) {
+void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, uint32 portIndex, int device,
+                                   void *inputCtx, input::InputBind *home, ProUi *pro) {
     auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     const bool analogPad = kind == PadKind::AnalogPad;
-    // Player 2 gets the white controllers
-    const bool white = portIndex == 1;
+    (void)portIndex;
+    color = std::clamp(color, 0, 2);
+    if (color == 2 && kind != PadKind::ControlPad) {
+        color = 0; // green exists only for the Saturn Control Pad
+    }
 
-    if (!m_pictures[PictureIndex(kind, white)].loaded) {
-        LoadPicture(kind, white);
+    if (!m_pictures[PictureIndex(kind, color)].loaded) {
+        LoadPicture(kind, color);
     }
 
     // Hover state is collected during the frame and applied on the next one
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
-    UpdatePressedBinds(pb, kind, white, device, home);
+    UpdatePressedBinds(pb, kind, color, device, home);
 
     // Layout of the Controles window: framed boxes on both sides of the picture, each button with its name above
     const float fontSize = ImGui::GetFontSize();
@@ -584,7 +613,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
             ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
             cell("R", B(PadKey::R));
         }
-        DrawPicture(pb, kind, white, inputCtx, device, centerWidth);
+        DrawPicture(pb, kind, color, inputCtx, device, centerWidth);
         // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
         const int count = 1 + (analogPad ? 1 : 0) + (home != nullptr ? 1 : 0);
         centerIn(x, centerWidth, cellWidth * count + gap * (count - 1));
@@ -599,6 +628,15 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
             ImGui::SameLine(0.0f, gap);
             cell("Home", *home, false, &m_homeCaptureTag);
             ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
+        }
+        if (kind == PadKind::ProPad) {
+            // Both sticks of the modern controller, moving live, with the dead zone in the middle
+            const float boxSize = std::floor(fontSize * 5.5f);
+            ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
+            centerIn(x, centerWidth, boxSize * 2.0f + gap * 2.0f);
+            DrawStickBox("Analógico esq.", device, false, boxSize);
+            ImGui::SameLine(0.0f, gap * 2.0f);
+            DrawStickBox("Analógico dir.", device, true, boxSize);
         }
     }
     ImGui::EndGroup();
@@ -628,9 +666,57 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
     m_inputCaptureWidget.DrawCapturePopup();
 }
 
-void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, bool white, void *inputCtx, int device,
+void ControlPadConfigView::DrawStickBox(const char *label, int device, bool rightStick, float size) {
+    auto &settings = GetSettings();
+    const float deadzone = rightStick ? settings.input.gamepad.rsDeadzone : settings.input.gamepad.lsDeadzone;
+    float x = 0.0f;
+    float y = 0.0f;
+    if (device >= 0) {
+        auto [ax, ay] = m_context.inputContext.GetAxis2D(
+            static_cast<uint32>(device), rightStick ? input::GamepadAxis2D::RightStick : input::GamepadAxis2D::LeftStick);
+        x = std::clamp(ax, -1.0f, 1.0f);
+        y = std::clamp(ay, -1.0f, 1.0f);
+    }
+
+    ImGui::BeginGroup();
+    const float labelWidth = ImGui::CalcTextSize(label).x;
+    const float startX = ImGui::GetCursorPosX();
+    ImGui::SetCursorPosX(startX + std::max(0.0f, (size - labelWidth) * 0.5f));
+    ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
+    ImGui::TextUnformatted(label);
+    ImGui::PopStyleColor();
+    ImGui::SetCursorPosX(startX);
+
+    const ImVec2 p0 = ImGui::GetCursorScreenPos();
+    const ImVec2 p1(p0.x + size, p0.y + size);
+    const ImVec2 c((p0.x + p1.x) * 0.5f, (p0.y + p1.y) * 0.5f);
+    const float r = size * 0.5f - 5.0f;
+    ImDrawList *dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(p0, p1, IM_COL32(0x0B, 0x0F, 0x1C, 255), 4.0f);
+    dl->AddRect(p0, p1, IM_COL32(0x34, 0x3E, 0x62, 255), 4.0f);
+    dl->AddCircle(c, r, IM_COL32(0x2A, 0x33, 0x52, 255), 48);
+    dl->AddLine(ImVec2(c.x, p0.y + 4), ImVec2(c.x, p1.y - 4), IM_COL32(0x2A, 0x33, 0x52, 255));
+    dl->AddLine(ImVec2(p0.x + 4, c.y), ImVec2(p1.x - 4, c.y), IM_COL32(0x2A, 0x33, 0x52, 255));
+    // Dead zone
+    dl->AddCircleFilled(c, std::max(1.0f, r * deadzone), IM_COL32(0xF2, 0xB5, 0x44, 40), 32);
+    dl->AddCircle(c, std::max(1.0f, r * deadzone), IM_COL32(0xF2, 0xB5, 0x44, 150), 32);
+    // Stick position: green once it leaves the dead zone
+    const bool moving = x * x + y * y > deadzone * deadzone;
+    const ImU32 dot = moving ? kColPressed : IM_COL32(0x9A, 0xA3, 0xBD, 255);
+    const ImVec2 pos(c.x + x * r, c.y + y * r);
+    dl->AddLine(c, pos, (dot & 0x00FFFFFF) | 0x99000000, 1.5f);
+    dl->AddCircleFilled(pos, 4.5f, dot);
+    ImGui::Dummy(ImVec2(size, size));
+
+    const std::string values = fmt::format("x {:+.2f}  y {:+.2f}", x, y);
+    ImGui::SetCursorPosX(startX + std::max(0.0f, (size - ImGui::CalcTextSize(values.c_str()).x) * 0.5f));
+    ImGui::TextDisabled("%s", values.c_str());
+    ImGui::EndGroup();
+}
+
+void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int color, void *inputCtx, int device,
                                        float width) {
-    const Picture &m_picture = m_pictures[PictureIndex(kind, white)];
+    const Picture &m_picture = m_pictures[PictureIndex(kind, color)];
     auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
     if (m_picture.failed || graphics == nullptr) {
         ImGui::BeginGroup();
@@ -645,7 +731,9 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, bool wh
     const float fontSize = ImGui::GetFontSize();
     float drawWidth = std::min(width, fontSize * 28.0f);
     const float aspect = m_picture.size.y / m_picture.size.x;
-    const float maxHeight = std::max(fontSize * 8.0f, ImGui::GetContentRegionAvail().y - fontSize * 8.5f);
+    // The Pro page also has the two stick boxes under the Start row
+    const float reserve = fontSize * (kind == PadKind::ProPad ? 16.0f : 8.5f);
+    const float maxHeight = std::max(fontSize * 8.0f, ImGui::GetContentRegionAvail().y - reserve);
     if (drawWidth * aspect > maxHeight) {
         drawWidth = std::floor(maxHeight / aspect);
     }
@@ -664,7 +752,7 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, bool wh
     drawList->AddImage(graphics->GetImGuiTextureID(m_picture.texture), pos, ImVec2(pos.x + drawWidth, pos.y + height));
 
     const ImVec2 mouse = ImGui::GetMousePos();
-    for (const Hotspot &spot : HotspotsFor(kind, white)) {
+    for (const Hotspot &spot : HotspotsFor(kind, color)) {
         input::InputBind &bind = *pb.Get(spot.key);
         const ImVec2 center(pos.x + spot.x * drawWidth, pos.y + spot.y * height);
         const float radius = spot.radius * drawWidth;

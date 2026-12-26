@@ -97,6 +97,7 @@ void PeripheralConfigWindow::TakeSnapshot() {
         }
         m_snapshot.type[port] = settings.input.ports[port].type;
         m_snapshot.device[port] = settings.input.ports[port].device;
+        m_snapshot.color[port] = settings.input.ports[port].color;
         m_snapshot.proEnabled[port] = settings.input.ports[port].pro.enabled;
         m_snapshot.proMirror[port] = settings.input.ports[port].pro.mirror;
         m_snapshot.proToggle[port] = settings.input.ports[port].pro.toggle.elements;
@@ -122,6 +123,7 @@ void PeripheralConfigWindow::RestoreSnapshot() {
             (analogBinds.*kAnalogBinds[i]).elements = m_snapshot.analogPad[port][i];
         }
         settings.input.ports[port].device = m_snapshot.device[port];
+        settings.input.ports[port].color = m_snapshot.color[port];
         settings.input.ports[port].pro.enabled = m_snapshot.proEnabled[port];
         settings.input.ports[port].pro.mirror = m_snapshot.proMirror[port];
         settings.input.ports[port].pro.toggle.elements = m_snapshot.proToggle[port];
@@ -139,8 +141,8 @@ void PeripheralConfigWindow::RestoreSnapshot() {
 void PeripheralConfigWindow::PrepareWindow() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     const float scale = imguiData->displayScale;
-    ImGui::SetNextWindowSizeConstraints(ImVec2(920 * scale, 660 * scale), ImVec2(1600 * scale, 1100 * scale));
-    ImGui::SetNextWindowSize(ImVec2(960 * scale, 700 * scale), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(920 * scale, 700 * scale), ImVec2(1600 * scale, 1100 * scale));
+    ImGui::SetNextWindowSize(ImVec2(960 * scale, 760 * scale), ImGuiCond_FirstUseEver);
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
@@ -472,8 +474,59 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     ImGui::Dummy(ImVec2(0, fontSize * 0.6f));
 
     const auto type = CurrentType(m_context, portIndex);
-    input::InputBind *home = portIndex == 0 ? &portSettings.home : nullptr;
     const int device = portSettings.device;
+    input::InputBind *home = portIndex == 0 ? &portSettings.home : nullptr;
+
+    // ---- Color of the controller picture (just the look) ------------------------------------------------------------
+    const bool proPage = type == peripheral::PeripheralType::ControlPad && portSettings.pro.enabled && device >= 0;
+    const bool greenAvailable = type == peripheral::PeripheralType::ControlPad && !proPage;
+    const int defaultColor = portIndex == 1 ? 1 : 0; // player 1 black, player 2 white
+    int color = portSettings.color < 0 ? defaultColor : portSettings.color;
+    if (color == 2 && !greenAvailable) {
+        color = defaultColor;
+    }
+    if (type == peripheral::PeripheralType::ControlPad || type == peripheral::PeripheralType::AnalogPad) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Cor do controle");
+        struct ColorChoice {
+            const char *name;
+            ImU32 swatch;
+        };
+        static constexpr ColorChoice kColors[] = {
+            {"Preto", IM_COL32(0x1A, 0x1A, 0x1A, 255)},
+            {"Branco", IM_COL32(0xE9, 0xE7, 0xE2, 255)},
+            {"Verde", IM_COL32(0x5E, 0x63, 0x42, 255)},
+        };
+        const float buttonWidth = fontSize * 6.0f;
+        for (int n = 0; n < 3; ++n) {
+            if (n == 2 && !greenAvailable) {
+                continue; // the green controller exists only as a Saturn Control Pad
+            }
+            ImGui::SameLine(0.0f, n == 0 ? fontSize * 0.75f : style.ItemSpacing.x);
+            const bool selected = color == n;
+            ImGui::PushStyleColor(ImGuiCol_Button, selected ? kColFieldHover : kColField);
+            ImGui::PushStyleColor(ImGuiCol_Border, selected ? kColOkHover : kColBorder);
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, selected ? 2.0f : 1.0f);
+            const std::string label = fmt::format("      {}##cor{}", kColors[n].name, n);
+            if (ImGui::Button(label.c_str(), ImVec2(buttonWidth, 0)) && !selected) {
+                portSettings.color = n;
+                settings.MakeDirty();
+            }
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor(2);
+            // Color dot inside the button, left of the name
+            const ImVec2 min = ImGui::GetItemRectMin();
+            const ImVec2 max = ImGui::GetItemRectMax();
+            const float textWidth = ImGui::CalcTextSize(label.c_str(), nullptr, true).x;
+            const ImVec2 dot(min.x + (max.x - min.x - textWidth) * 0.5f + fontSize * 0.45f, (min.y + max.y) * 0.5f);
+            ImGui::GetWindowDrawList()->AddCircleFilled(dot, fontSize * 0.33f, kColors[n].swatch);
+            ImGui::GetWindowDrawList()->AddCircle(dot, fontSize * 0.33f, IM_COL32(0x7C, 0x86, 0xA3, 255));
+        }
+        ImGui::SameLine(0.0f, fontSize * 0.75f);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("só visual");
+        ImGui::Dummy(ImVec2(0, fontSize * 0.3f));
+    }
 
     switch (type) {
         using enum peripheral::PeripheralType;
@@ -481,16 +534,15 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     case ControlPad: {
         // With Pro Controller mode on, the page shows the modern controller and the trigger mirror lists
         ControlPadConfigView::ProUi proUi{portSettings.pro, m_context.proActive[portIndex], device >= 0};
-        const bool proPage = portSettings.pro.enabled && device >= 0;
         m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
                                  proPage ? ControlPadConfigView::PadKind::ProPad
                                          : ControlPadConfigView::PadKind::ControlPad,
-                                 portIndex, device, &m_context.controlPadInputs[portIndex], home, &proUi);
+                                 color, portIndex, device, &m_context.controlPadInputs[portIndex], home, &proUi);
         break;
     }
     case AnalogPad:
         m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.analogPad.binds),
-                                 ControlPadConfigView::PadKind::AnalogPad, portIndex, device,
+                                 ControlPadConfigView::PadKind::AnalogPad, color, portIndex, device,
                                  &m_context.analogPadInputs[portIndex], home);
         break;
     case ArcadeRacer: m_arcadeRacerView.Display(portSettings.arcadeRacer, portIndex); break;
