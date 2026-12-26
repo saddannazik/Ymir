@@ -634,7 +634,9 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             const float boxSize = std::floor(fontSize * 5.5f);
             ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
             centerIn(x, centerWidth, boxSize * 2.0f + gap * 2.0f);
-            DrawStickBox("Analógico esq.", device, false, boxSize, &pb);
+            // The D-pad only moves the left stick's dot while the stick plays as the D-pad ("Usar analógico como
+            // direcional"); unchecked, the stick is free (for emulator shortcuts)
+            DrawStickBox("Analógico esq.", device, false, boxSize, showLeftStick ? &pb : nullptr);
             ImGui::SameLine(0.0f, gap * 2.0f);
             DrawStickBox("Analógico dir.", device, true, boxSize);
         }
