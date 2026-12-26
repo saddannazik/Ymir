@@ -132,6 +132,9 @@ struct SharedContext {
     // Visionmir: set by the Home button; the app closes the game and shows the game library
     bool homeRequested = false;
 
+    // Visionmir: Pro Controller mode turned on (with its button) for each player
+    std::array<bool, 2> proActive{false, false};
+
     util::ServiceLocator serviceLocator;
 
     struct SaturnContainer {

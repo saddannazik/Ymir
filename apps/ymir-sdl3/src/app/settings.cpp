@@ -811,6 +811,9 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         m_virtuaGunInputs[i].context = &m_context.virtuaGunInputs[i];
         m_shuttleMouseInputs[i].context = &m_context.shuttleMouseInputs[i];
     }
+    for (uint32 i = 0; i < 2; ++i) {
+        m_proToggleInputs[i].context = &m_context.proActive[i];
+    }
     {
         m_homeInputs.context = &m_homeContextTag;
     }
@@ -1019,6 +1022,9 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         mapShuttleMouse(m_shuttleMouseInputs[i], input.ports[i].shuttleMouse.binds);
     }
     mapInput(m_homeInputs, input.ports[0].home);
+    for (uint32 i = 0; i < 2; ++i) {
+        mapInput(m_proToggleInputs[i], input.ports[i].pro.toggle);
+    }
 
     ResetToDefaults();
 }
@@ -1423,6 +1429,12 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                 Parse(tblPort, "PeripheralType", portSettings.type);
                 Parse(tblPort, "Device", portSettings.device, -1, -1, 15);
                 Parse(tblPort, "Home", portSettings.home);
+                Parse(tblPort, "ProEnabled", portSettings.pro.enabled);
+                Parse(tblPort, "ProToggle", portSettings.pro.toggle);
+                Parse(tblPort, "ProMirrorL", portSettings.pro.mirror[0], 7, 0, 9);
+                Parse(tblPort, "ProMirrorR", portSettings.pro.mirror[1], 8, 0, 9);
+                Parse(tblPort, "ProMirrorPrev", portSettings.pro.mirror[2], 0, 0, 9);
+                Parse(tblPort, "ProMirrorNext", portSettings.pro.mirror[3], 0, 0, 9);
 
                 auto parseControlPadBinds = [&](auto &tblBinds) {
                     Parse(tblBinds, "A", portSettings.controlPad.binds.a);
@@ -1762,6 +1774,12 @@ SettingsSaveResult Settings::Save() {
             {"PeripheralType", ToTOML(port.type)},
             {"Device", port.device},
             {"Home", ToTOML(port.home)},
+            {"ProEnabled", port.pro.enabled},
+            {"ProToggle", ToTOML(port.pro.toggle)},
+            {"ProMirrorL", port.pro.mirror[0]},
+            {"ProMirrorR", port.pro.mirror[1]},
+            {"ProMirrorPrev", port.pro.mirror[2]},
+            {"ProMirrorNext", port.pro.mirror[3]},
             {"ControlPad", toml::table{{
                 {"Binds", toml::table{{
                     {"A", ToTOML(port.controlPad.binds.a)},
@@ -2270,7 +2288,58 @@ void Settings::RebindInputs() {
         }
     }
 
+    // Visionmir: Pro Controller toggle buttons, then the Pro mirrors (after syncing, so they never reach the saved binds)
+    for (uint32 i = 0; i < 2; ++i) {
+        bindAll(m_proToggleInputs[i]);
+        inputContext.SetContextDevice(m_proToggleInputs[i].context, input.ports[i].device);
+    }
+
     SyncInputSettings();
+    ApplyProMirrors();
+}
+
+void Settings::ApplyProMirrors() {
+    auto &inputContext = m_context.inputContext;
+    for (uint32 i = 0; i < 2; ++i) {
+        auto &port = input.ports[i];
+        if (!port.pro.enabled || port.device < 0 || !m_context.proActive[i]) {
+            continue;
+        }
+        const uint32 pad = static_cast<uint32>(port.device);
+        const input::InputElement physical[4] = {
+            {pad, input::GamepadButton::LeftTrigger},
+            {pad, input::GamepadButton::RightTrigger},
+            {pad, input::GamepadButton::LeftBumper},
+            {pad, input::GamepadButton::RightBumper},
+        };
+
+        const bool analogPad = port.type == peripheral::PeripheralType::AnalogPad;
+        if (port.type != peripheral::PeripheralType::ControlPad && !analogPad) {
+            continue;
+        }
+        void *context = analogPad ? m_analogPadInputs[i].context : m_controlPadInputs[i].context;
+        const input::Action padActions[9] = {
+            actions::control_pad::A, actions::control_pad::B, actions::control_pad::C,
+            actions::control_pad::X, actions::control_pad::Y, actions::control_pad::Z,
+            actions::control_pad::L, actions::control_pad::R, actions::control_pad::Start,
+        };
+        const input::Action analogActions[9] = {
+            actions::analog_pad::A, actions::analog_pad::B, actions::analog_pad::C,
+            actions::analog_pad::X, actions::analog_pad::Y, actions::analog_pad::Z,
+            actions::analog_pad::L, actions::analog_pad::R, actions::analog_pad::Start,
+        };
+
+        for (int k = 0; k < 4; ++k) {
+            const int mirror = port.pro.mirror[k];
+            if (mirror <= 0 || mirror > 9) {
+                // "Deslig.": the trigger does nothing while Pro mode is on
+                (void)inputContext.UnmapInput(physical[k]);
+            } else {
+                (void)inputContext.MapAction(physical[k], analogPad ? analogActions[mirror - 1] : padActions[mirror - 1],
+                                             context);
+            }
+        }
+    }
 }
 
 std::optional<input::MappedAction> Settings::UnbindInput(const input::InputElement &element) {
@@ -2367,6 +2436,9 @@ void Settings::SyncInputSettings() {
 
     sync(m_actionInputs);
     sync(m_homeInputs);
+    for (auto &map : m_proToggleInputs) {
+        sync(map);
+    }
 
     for (uint32 i = 0; i < 2; ++i) {
         switch (input.ports[i].type) {

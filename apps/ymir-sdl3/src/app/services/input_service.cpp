@@ -129,6 +129,14 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
         inputContext.SetTriggerHandler(actions::visionmir::Home, [&](void *, const input::InputElement &) {
             m_context.homeRequested = true;
         });
+        // Pro Controller mode on/off for the player whose button was pressed (the context is its flag)
+        inputContext.SetTriggerHandler(actions::visionmir::ProToggle, [&](void *ctx, const input::InputElement &) {
+            if (ctx != nullptr) {
+                bool &active = *static_cast<bool *>(ctx);
+                active = !active;
+                m_context.EnqueueEvent(events::gui::RebindInputs());
+            }
+        });
     }
 
     // Save states

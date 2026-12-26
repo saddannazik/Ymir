@@ -3,6 +3,7 @@
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/services/graphics_service.hpp>
+#include <app/ui/fonts/IconsMaterialSymbols.h>
 #include <app/input/input_backend_sdl3.hpp>
 
 #include <SDL3/SDL_keyboard.h>
@@ -74,19 +75,40 @@ namespace {
         {Key::R, 0.8700f, 0.2000f, 0.0500f, "R"},
     }};
 
+    // The modern "Pro" controller: L, R, ⏮ and ⏭ are set with the mirror lists above the picture, so they have no
+    // hotspot
+    constexpr std::array<Hotspot, 11> kProPadHotspots{{
+        {Key::Up, 0.2268f, 0.3662f, 0.030f, "Cima"},
+        {Key::Down, 0.2268f, 0.5341f, 0.030f, "Baixo"},
+        {Key::Left, 0.1769f, 0.4474f, 0.030f, "Esquerda"},
+        {Key::Right, 0.2766f, 0.4474f, 0.030f, "Direita"},
+        {Key::Start, 0.4978f, 0.5200f, 0.035f, "Start"},
+        {Key::X, 0.6816f, 0.4334f, 0.037f, "X"},
+        {Key::Y, 0.7583f, 0.3369f, 0.037f, "Y"},
+        {Key::Z, 0.8436f, 0.2687f, 0.037f, "Z"},
+        {Key::A, 0.7128f, 0.6067f, 0.037f, "A"},
+        {Key::B, 0.8062f, 0.5125f, 0.037f, "B"},
+        {Key::C, 0.9059f, 0.4420f, 0.037f, "C"},
+    }};
+
     std::span<const Hotspot> HotspotsFor(ControlPadConfigView::PadKind kind) {
-        if (kind == ControlPadConfigView::PadKind::AnalogPad) {
-            return kAnalogPadHotspots;
+        switch (kind) {
+        case ControlPadConfigView::PadKind::AnalogPad: return kAnalogPadHotspots;
+        case ControlPadConfigView::PadKind::ProPad: return kProPadHotspots;
+        default: return kControlPadHotspots;
         }
-        return kControlPadHotspots;
     }
 
     const char *PictureFor(ControlPadConfigView::PadKind kind) {
-        if (kind == ControlPadConfigView::PadKind::AnalogPad) {
-            return "images/controllers/saturn_3d_pad.png";
+        switch (kind) {
+        case ControlPadConfigView::PadKind::AnalogPad: return "images/controllers/saturn_3d_pad.png";
+        case ControlPadConfigView::PadKind::ProPad: return "images/controllers/saturn_pro_pad.png";
+        default: return "images/controllers/saturn_pad.png";
         }
-        return "images/controllers/saturn_pad.png";
     }
+
+    // Choices of the Pro mirror lists, in the order stored in the settings
+    constexpr const char *kProMirrorNames[] = {"Deslig.", "A", "B", "C", "X", "Y", "Z", "L", "R", "Start"};
 
 } // namespace
 
@@ -303,7 +325,7 @@ void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, 
 }
 
 void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 portIndex, int device, void *inputCtx,
-                                   input::InputBind *home) {
+                                   input::InputBind *home, ProUi *pro) {
     auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     const bool analogPad = kind == PadKind::AnalogPad;
     (void)portIndex;
@@ -426,6 +448,37 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
             cell("Direcional", B(PadKey::DPad), true);
         }
     });
+    if (pro != nullptr) {
+        ImGui::Dummy(ImVec2(0, gap * 0.5f));
+        box("Modo Pro-Controller", sideWidth, [&] {
+            if (!pro->usable) {
+                ImGui::BeginDisabled();
+            }
+            if (ImGui::Checkbox("Usar Pro Controller", &pro->cfg.enabled)) {
+                pro->active = false;
+                MakeDirty();
+                m_context.EnqueueEvent(events::gui::RebindInputs());
+            }
+            if (!pro->usable) {
+                ImGui::EndDisabled();
+                ImGui::SetItemTooltip("Escolha um controle em Dispositivo para usar o modo Pro.");
+            } else {
+                ImGui::SetItemTooltip("Para controles modernos com 4 gatilhos: com o modo Pro ligado, os gatilhos\n"
+                                      "L e R e os botões " ICON_MS_SKIP_PREVIOUS " e " ICON_MS_SKIP_NEXT
+                                      " fazem o que estiver escolhido nas listas.");
+            }
+            if (pro->cfg.enabled && pro->usable) {
+                const float x = ImGui::GetCursorPosX();
+                centerIn(x, innerWidth, cellWidth);
+                cell("Liga / desliga", pro->cfg.toggle, false, &m_proCaptureTag);
+                ImGui::SetItemTooltip("Aperte este botão no jogo para ligar ou desligar o modo Pro.");
+                const char *status = pro->active ? "ligado" : "desligado";
+                centerIn(x, innerWidth, ImGui::CalcTextSize(status).x);
+                ImGui::TextColored(pro->active ? ImVec4(0.25f, 0.81f, 0.56f, 1.0f) : ImVec4(0.49f, 0.53f, 0.64f, 1.0f),
+                                   "%s", status);
+            }
+        });
+    }
     ImGui::EndGroup();
     m_sideHeight = ImGui::GetItemRectSize().y;
 
@@ -434,12 +487,51 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, uint32 port
     ImGui::BeginGroup();
     {
         const float x = ImGui::GetCursorPosX();
-        ImGui::SetCursorPosX(x + centerWidth * 0.08f);
-        cell("L", B(PadKey::L));
-        // SetCursorPosX, not SameLine(offset): inside a group SameLine adds the group's indent a second time
-        ImGui::SameLine();
-        ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
-        cell("R", B(PadKey::R));
+        if (kind == PadKind::ProPad && pro != nullptr) {
+            // ⏮ L ... R ⏭: what each trigger and shoulder button does while Pro mode is on
+            auto mirrorCombo = [&](const char *label, const char *id, int &value) {
+                ImGui::BeginGroup();
+                const float cx = ImGui::GetCursorPosX();
+                centerIn(cx, cellWidth, ImGui::CalcTextSize(label).x);
+                ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
+                ImGui::TextUnformatted(label);
+                ImGui::PopStyleColor();
+                ImGui::SetCursorPosX(cx);
+                ImGui::SetNextItemWidth(cellWidth);
+                ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 1.0f));
+                value = std::clamp(value, 0, 9);
+                if (ImGui::BeginCombo(id, kProMirrorNames[value])) {
+                    for (int n = 0; n < 10; ++n) {
+                        if (ImGui::Selectable(kProMirrorNames[n], n == value)) {
+                            value = n;
+                            MakeDirty();
+                            m_context.EnqueueEvent(events::gui::RebindInputs());
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::PopStyleVar();
+                ImGui::EndGroup();
+                ImGui::SetItemTooltip("Com o modo Pro ligado, este botão faz o mesmo que o botão escolhido do\n"
+                                      "Saturn. \"Deslig.\" deixa ele sem função.");
+            };
+            ImGui::SetCursorPosX(x);
+            mirrorCombo(ICON_MS_SKIP_PREVIOUS, "##pro_prev", pro->cfg.mirror[2]);
+            ImGui::SameLine(0.0f, gap * 0.5f);
+            mirrorCombo("L", "##pro_l", pro->cfg.mirror[0]);
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(x + centerWidth - cellWidth * 2.0f - gap * 0.5f);
+            mirrorCombo("R", "##pro_r", pro->cfg.mirror[1]);
+            ImGui::SameLine(0.0f, gap * 0.5f);
+            mirrorCombo(ICON_MS_SKIP_NEXT, "##pro_next", pro->cfg.mirror[3]);
+        } else {
+            ImGui::SetCursorPosX(x + centerWidth * 0.08f);
+            cell("L", B(PadKey::L));
+            // SetCursorPosX, not SameLine(offset): inside a group SameLine adds the group's indent a second time
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
+            cell("R", B(PadKey::R));
+        }
         DrawPicture(pb, kind, inputCtx, device, centerWidth);
         // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
         const int count = 1 + (analogPad ? 1 : 0) + (home != nullptr ? 1 : 0);

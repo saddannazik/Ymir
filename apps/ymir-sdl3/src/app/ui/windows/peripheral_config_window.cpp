@@ -97,6 +97,9 @@ void PeripheralConfigWindow::TakeSnapshot() {
         }
         m_snapshot.type[port] = settings.input.ports[port].type;
         m_snapshot.device[port] = settings.input.ports[port].device;
+        m_snapshot.proEnabled[port] = settings.input.ports[port].pro.enabled;
+        m_snapshot.proMirror[port] = settings.input.ports[port].pro.mirror;
+        m_snapshot.proToggle[port] = settings.input.ports[port].pro.toggle.elements;
     }
     m_snapshot.home = settings.input.ports[0].home.elements;
     m_snapshot.deadzone = settings.input.gamepad.lsDeadzone;
@@ -119,6 +122,9 @@ void PeripheralConfigWindow::RestoreSnapshot() {
             (analogBinds.*kAnalogBinds[i]).elements = m_snapshot.analogPad[port][i];
         }
         settings.input.ports[port].device = m_snapshot.device[port];
+        settings.input.ports[port].pro.enabled = m_snapshot.proEnabled[port];
+        settings.input.ports[port].pro.mirror = m_snapshot.proMirror[port];
+        settings.input.ports[port].pro.toggle.elements = m_snapshot.proToggle[port];
         if (settings.input.ports[port].type != m_snapshot.type[port]) {
             std::unique_lock lock{m_context.locks.peripherals};
             settings.input.ports[port].type = m_snapshot.type[port];
@@ -472,11 +478,16 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     switch (type) {
         using enum peripheral::PeripheralType;
     case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
-    case ControlPad:
+    case ControlPad: {
+        // With Pro Controller mode on, the page shows the modern controller and the trigger mirror lists
+        ControlPadConfigView::ProUi proUi{portSettings.pro, m_context.proActive[portIndex], device >= 0};
+        const bool proPage = portSettings.pro.enabled && device >= 0;
         m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
-                                 ControlPadConfigView::PadKind::ControlPad, portIndex, device,
-                                 &m_context.controlPadInputs[portIndex], home);
+                                 proPage ? ControlPadConfigView::PadKind::ProPad
+                                         : ControlPadConfigView::PadKind::ControlPad,
+                                 portIndex, device, &m_context.controlPadInputs[portIndex], home, &proUi);
         break;
+    }
     case AnalogPad:
         m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.analogPad.binds),
                                  ControlPadConfigView::PadKind::AnalogPad, portIndex, device,
