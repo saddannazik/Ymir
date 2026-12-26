@@ -49,8 +49,9 @@ public:
     };
 
     // color: 0 = black, 1 = white, 2 = gray (gray exists only for the Saturn Control Pad)
+    // showLeftStick: draw the left stick box under the face buttons ("Usar analógico como direcional")
     void Display(const PadBinds &binds, PadKind kind, int color, uint32 portIndex, int device, void *inputCtx,
-                 input::InputBind *home = nullptr, ProUi *pro = nullptr);
+                 input::InputBind *home = nullptr, ProUi *pro = nullptr, bool showLeftStick = false);
 
     void RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds);
     void ClearAll(Settings::Input::Port::ControlPad::Binds &binds);
@@ -76,7 +77,8 @@ private:
         return static_cast<size_t>(kind) * 3 + static_cast<size_t>(color);
     }
     void LoadPicture(PadKind kind, int color);
-    void DrawStickBox(const char *label, int device, bool rightStick, float size);
+    // dirs: when given, the D-pad directions held move the dot too
+    void DrawStickBox(const char *label, int device, bool rightStick, float size, const PadBinds *dirs = nullptr);
 
     // Bind under the mouse, either on the picture or in the lists, so that both can be highlighted together
     const input::InputBind *m_hoveredBind = nullptr;

@@ -402,7 +402,7 @@ void ControlPadConfigView::UpdatePressedBinds(const PadBinds &pb, PadKind kind, 
 }
 
 void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, uint32 portIndex, int device,
-                                   void *inputCtx, input::InputBind *home, ProUi *pro) {
+                                   void *inputCtx, input::InputBind *home, ProUi *pro, bool showLeftStick) {
     auto B = [&](PadKey k) -> input::InputBind & { return *pb.Get(k); };
     const bool analogPad = kind == PadKind::AnalogPad;
     (void)portIndex;
@@ -634,7 +634,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             const float boxSize = std::floor(fontSize * 5.5f);
             ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
             centerIn(x, centerWidth, boxSize * 2.0f + gap * 2.0f);
-            DrawStickBox("Analógico esq.", device, false, boxSize);
+            DrawStickBox("Analógico esq.", device, false, boxSize, &pb);
             ImGui::SameLine(0.0f, gap * 2.0f);
             DrawStickBox("Analógico dir.", device, true, boxSize);
         }
@@ -643,6 +643,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
 
     // ---- Right column: face buttons as on the controller, X Y Z over A B C -----------------------------------------
     ImGui::SameLine(0.0f, gap);
+    ImGui::BeginGroup();
     box("Botões", faceSideWidth, [&] {
         const float x = ImGui::GetCursorPosX();
         const float rightX = x + faceInnerWidth - cellWidth;
@@ -661,12 +662,22 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         centerIn(x, faceInnerWidth, cellWidth);
         cell("B", B(PadKey::B));
     });
+    if (showLeftStick && kind == PadKind::ControlPad) {
+        // The left stick plays as the D-pad: show it moving (the D-pad moves the dot too)
+        const float boxSize = std::floor(fontSize * 5.5f);
+        ImGui::Dummy(ImVec2(0, gap));
+        const float x = ImGui::GetCursorPosX();
+        centerIn(x, faceSideWidth, boxSize);
+        DrawStickBox("Analógico esq.", device, false, boxSize, &pb);
+    }
+    ImGui::EndGroup();
 
     m_unboundActionsWidget.Display();
     m_inputCaptureWidget.DrawCapturePopup();
 }
 
-void ControlPadConfigView::DrawStickBox(const char *label, int device, bool rightStick, float size) {
+void ControlPadConfigView::DrawStickBox(const char *label, int device, bool rightStick, float size,
+                                        const PadBinds *dirs) {
     auto &settings = GetSettings();
     const float deadzone = rightStick ? settings.input.gamepad.rsDeadzone : settings.input.gamepad.lsDeadzone;
     float x = 0.0f;
@@ -676,6 +687,17 @@ void ControlPadConfigView::DrawStickBox(const char *label, int device, bool righ
             static_cast<uint32>(device), rightStick ? input::GamepadAxis2D::RightStick : input::GamepadAxis2D::LeftStick);
         x = std::clamp(ax, -1.0f, 1.0f);
         y = std::clamp(ay, -1.0f, 1.0f);
+    }
+    // While the stick rests, the D-pad directions held (keyboard or controller) move the dot
+    if (dirs != nullptr && x * x + y * y <= deadzone * deadzone) {
+        auto held = [&](PadKey key) { return m_pressedBinds.contains(dirs->Get(key)); };
+        const float dx = (held(PadKey::Right) ? 1.0f : 0.0f) - (held(PadKey::Left) ? 1.0f : 0.0f);
+        const float dy = (held(PadKey::Down) ? 1.0f : 0.0f) - (held(PadKey::Up) ? 1.0f : 0.0f);
+        if (dx != 0.0f || dy != 0.0f) {
+            const float scale = (dx != 0.0f && dy != 0.0f) ? 0.7071f : 1.0f;
+            x = dx * scale;
+            y = dy * scale;
+        }
     }
 
     ImGui::BeginGroup();

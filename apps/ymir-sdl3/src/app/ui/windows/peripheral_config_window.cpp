@@ -532,12 +532,19 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         using enum peripheral::PeripheralType;
     case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
     case ControlPad: {
+        // "Usar analógico como direcional": the left stick is in the D-pad bind, so show its box on the page
+        const uint32 stickPad = device >= 0 ? static_cast<uint32>(device) : portIndex;
+        const auto &padDpad = portSettings.controlPad.binds.dpad.elements;
+        const bool stickAsDPad = std::any_of(padDpad.begin(), padDpad.end(), [&](const input::InputElement &e) {
+            return IsLeftStickOf(e, stickPad);
+        });
         // With Pro Controller mode on, the page shows the modern controller and the trigger mirror lists
         ControlPadConfigView::ProUi proUi{portSettings.pro, m_context.proActive[portIndex], device >= 0};
         m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
                                  proPage ? ControlPadConfigView::PadKind::ProPad
                                          : ControlPadConfigView::PadKind::ControlPad,
-                                 color, portIndex, device, &m_context.controlPadInputs[portIndex], home, &proUi);
+                                 color, portIndex, device, &m_context.controlPadInputs[portIndex], home, &proUi,
+                                 stickAsDPad);
         break;
     }
     case AnalogPad:
@@ -567,11 +574,12 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
 
     ImGui::BeginGroup();
     {
-        // The analog stick works as the D-pad when the D-pad bind has the stick of the chosen gamepad
+        // The analog stick works as the D-pad when the D-pad bind has the stick of the chosen gamepad. Only the Saturn
+        // Control Pad has this option: the 3D Control Pad has its own analog stick.
         const uint32 padId = device >= 0 ? static_cast<uint32>(device) : portIndex;
         bool analogAsDPad = std::any_of(dpadBind.elements.begin(), dpadBind.elements.end(),
                                         [&](const input::InputElement &e) { return IsLeftStickOf(e, padId); });
-        if (ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad)) {
+        if (!isAnalogPad && ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad)) {
             m_context.inputContext.CancelCapture();
             if (analogAsDPad) {
                 auto it = std::find_if(dpadBind.elements.begin(), dpadBind.elements.end(),
@@ -590,7 +598,9 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
             settings.MakeDirty();
             m_context.EnqueueEvent(events::gui::RebindInputs());
         }
-        ImGui::SetItemTooltip("O analógico esquerdo do Controle %u também mexe o direcional.", padId + 1);
+        if (!isAnalogPad) {
+            ImGui::SetItemTooltip("O analógico esquerdo do Controle %u também mexe o direcional.", padId + 1);
+        }
 
         ImGui::BeginDisabled();
         bool multitap = false;
