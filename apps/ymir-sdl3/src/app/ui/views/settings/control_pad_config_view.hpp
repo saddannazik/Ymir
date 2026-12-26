@@ -91,6 +91,9 @@ private:
     int m_homeCaptureTag = 0;
     int m_proCaptureTag = 0;
 
+    // Pro page: fields holding a physical button that a mirror list also uses (shown in yellow)
+    std::unordered_set<const input::InputBind *> m_conflictBinds;
+
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;
 

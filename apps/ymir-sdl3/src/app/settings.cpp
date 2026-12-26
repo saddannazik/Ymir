@@ -1432,10 +1432,9 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                 Parse(tblPort, "Home", portSettings.home);
                 Parse(tblPort, "ProEnabled", portSettings.pro.enabled);
                 Parse(tblPort, "ProToggle", portSettings.pro.toggle);
-                Parse(tblPort, "ProMirrorL", portSettings.pro.mirror[0], 7, 0, 9);
-                Parse(tblPort, "ProMirrorR", portSettings.pro.mirror[1], 8, 0, 9);
-                Parse(tblPort, "ProMirrorPrev", portSettings.pro.mirror[2], 0, 0, 9);
-                Parse(tblPort, "ProMirrorNext", portSettings.pro.mirror[3], 0, 0, 9);
+                Parse(tblPort, "ProMirrorPrev", portSettings.pro.mirror[0], 0, 0, 9);
+                Parse(tblPort, "ProMirrorNext", portSettings.pro.mirror[1], 0, 0, 9);
+                Parse(tblPort, "ProMirrorBack", portSettings.pro.mirror[2], 0, 0, 9);
                 Parse(tblPort, "ProStickUp", portSettings.pro.stickShortcuts[0], 0, 0, 8);
                 Parse(tblPort, "ProStickDown", portSettings.pro.stickShortcuts[1], 0, 0, 8);
                 Parse(tblPort, "ProStickLeft", portSettings.pro.stickShortcuts[2], 0, 0, 8);
@@ -1782,10 +1781,9 @@ SettingsSaveResult Settings::Save() {
             {"Home", ToTOML(port.home)},
             {"ProEnabled", port.pro.enabled},
             {"ProToggle", ToTOML(port.pro.toggle)},
-            {"ProMirrorL", port.pro.mirror[0]},
-            {"ProMirrorR", port.pro.mirror[1]},
-            {"ProMirrorPrev", port.pro.mirror[2]},
-            {"ProMirrorNext", port.pro.mirror[3]},
+            {"ProMirrorPrev", port.pro.mirror[0]},
+            {"ProMirrorNext", port.pro.mirror[1]},
+            {"ProMirrorBack", port.pro.mirror[2]},
             {"ProStickUp", port.pro.stickShortcuts[0]},
             {"ProStickDown", port.pro.stickShortcuts[1]},
             {"ProStickLeft", port.pro.stickShortcuts[2]},
@@ -2316,11 +2314,11 @@ void Settings::ApplyProMirrors() {
             continue;
         }
         const uint32 pad = static_cast<uint32>(port.device);
-        const input::InputElement physical[4] = {
-            {pad, input::GamepadButton::LeftTrigger},
-            {pad, input::GamepadButton::RightTrigger},
+        // ⏮, ⏭ and ◀ of the modern controller
+        const input::InputElement physical[3] = {
             {pad, input::GamepadButton::LeftBumper},
             {pad, input::GamepadButton::RightBumper},
+            {pad, input::GamepadButton::Back},
         };
 
         const bool analogPad = port.type == peripheral::PeripheralType::AnalogPad;
@@ -2339,7 +2337,7 @@ void Settings::ApplyProMirrors() {
             actions::analog_pad::L, actions::analog_pad::R, actions::analog_pad::Start,
         };
 
-        for (int k = 0; k < 4; ++k) {
+        for (int k = 0; k < 3; ++k) {
             const int mirror = port.pro.mirror[k];
             if (mirror <= 0 || mirror > 9) {
                 // "Deslig.": the trigger does nothing while Pro mode is on

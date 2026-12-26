@@ -308,12 +308,12 @@ struct Settings {
             input::InputBind home{actions::visionmir::Home};
 
             // Visionmir: Pro Controller mode. With a modern controller, its button turns on extra functions for the
-            // two triggers (L, R) and the two shoulder buttons (⏮, ⏭): each can mirror a Saturn button.
+            // shoulder buttons (⏮, ⏭) and the ◀ button: each can mirror a Saturn button.
             struct ProController {
                 bool enabled = false;
                 input::InputBind toggle{actions::visionmir::ProToggle};
-                // L, R, ⏮, ⏭: 0 = off, 1..9 = A, B, C, X, Y, Z, L, R, Start
-                std::array<int, 4> mirror{7, 8, 0, 0};
+                // ⏮, ⏭, ◀ (the last entry is unused): 0 = off, 1..9 = A, B, C, X, Y, Z, L, R, Start
+                std::array<int, 4> mirror{0, 0, 0, 0};
                 // Shortcuts on the left stick (up, down, left, right) while it doesn't play as the D-pad:
                 // 0 = none, 1 = quick save state, 2 = quick load state, 3 = rewind, 4 = fast forward, 5 = pause,
                 // 6 = screenshot, 7 = open/close tray, 8 = Home
