@@ -100,6 +100,7 @@ void PeripheralConfigWindow::TakeSnapshot() {
         m_snapshot.color[port] = settings.input.ports[port].color;
         m_snapshot.proEnabled[port] = settings.input.ports[port].pro.enabled;
         m_snapshot.proMirror[port] = settings.input.ports[port].pro.mirror;
+        m_snapshot.stickShortcuts[port] = settings.input.ports[port].pro.stickShortcuts;
         m_snapshot.proToggle[port] = settings.input.ports[port].pro.toggle.elements;
     }
     m_snapshot.home = settings.input.ports[0].home.elements;
@@ -126,6 +127,7 @@ void PeripheralConfigWindow::RestoreSnapshot() {
         settings.input.ports[port].color = m_snapshot.color[port];
         settings.input.ports[port].pro.enabled = m_snapshot.proEnabled[port];
         settings.input.ports[port].pro.mirror = m_snapshot.proMirror[port];
+        settings.input.ports[port].pro.stickShortcuts = m_snapshot.stickShortcuts[port];
         settings.input.ports[port].pro.toggle.elements = m_snapshot.proToggle[port];
         if (settings.input.ports[port].type != m_snapshot.type[port]) {
             std::unique_lock lock{m_context.locks.peripherals};
@@ -579,9 +581,9 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         const uint32 padId = device >= 0 ? static_cast<uint32>(device) : portIndex;
         bool analogAsDPad = std::any_of(dpadBind.elements.begin(), dpadBind.elements.end(),
                                         [&](const input::InputElement &e) { return IsLeftStickOf(e, padId); });
-        if (!isAnalogPad && ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad)) {
+        auto applyStickAsDPad = [&](bool on) {
             m_context.inputContext.CancelCapture();
-            if (analogAsDPad) {
+            if (on) {
                 auto it = std::find_if(dpadBind.elements.begin(), dpadBind.elements.end(),
                                        [](const input::InputElement &e) { return e.type == input::InputElement::Type::None; });
                 if (it == dpadBind.elements.end()) {
@@ -597,9 +599,78 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
             }
             settings.MakeDirty();
             m_context.EnqueueEvent(events::gui::RebindInputs());
-        }
+        };
+
+        auto &shortcuts = portSettings.pro.stickShortcuts;
+        const bool hasShortcuts = std::any_of(shortcuts.begin(), shortcuts.end(), [](int v) { return v != 0; });
+        const bool clicked = !isAnalogPad && ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad);
         if (!isAnalogPad) {
             ImGui::SetItemTooltip("O analógico esquerdo do Controle %u também mexe o direcional.", padId + 1);
+        }
+        if (clicked && analogAsDPad && hasShortcuts && portSettings.pro.enabled) {
+            // The stick has shortcuts: ask before erasing them
+            ImGui::OpenPopup("##aviso_analogico");
+        } else if (clicked) {
+            applyStickAsDPad(analogAsDPad);
+        }
+
+        // Warning: using the stick as the D-pad erases its shortcuts, for good (Cancelar of this window keeps them
+        // erased too)
+        ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(fontSize * 30.0f, 0));
+        if (ImGui::BeginPopupModal("##aviso_analogico", nullptr,
+                                   ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize)) {
+            static constexpr const char *kNames[] = {"Nenhum",        "Salvar estado", "Carregar estado",
+                                                     "Voltar no tempo", "Avanço rápido", "Pausar",
+                                                     "Captura de tela", "Trocar disco",  "Home"};
+            static constexpr const char *kDirs[] = {"Cima", "Baixo", "Esquerda", "Direita"};
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
+            ImGui::TextUnformatted("Usar o analógico como direcional?");
+            ImGui::PopStyleColor();
+            ImGui::Spacing();
+            ImGui::TextUnformatted("Isso vai");
+            ImGui::SameLine(0, fontSize * 0.25f);
+            ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 1.0f), "apagar os atalhos");
+            ImGui::SameLine(0, fontSize * 0.25f);
+            ImGui::TextUnformatted("do analógico esquerdo:");
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, kColField);
+            if (ImGui::BeginChild("##lista_atalhos", ImVec2(0, 0),
+                                  ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY |
+                                      ImGuiChildFlags_AlwaysUseWindowPadding)) {
+                for (int d = 0; d < 4; ++d) {
+                    if (shortcuts[d] > 0 && shortcuts[d] <= 8) {
+                        ImGui::Text("%s: %s", kDirs[d], kNames[shortcuts[d]]);
+                    }
+                }
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleColor();
+            ImGui::TextDisabled("Eles não voltam, nem com o Cancelar da janela Controles.");
+            ImGui::Spacing();
+
+            const float bw = ImGui::CalcTextSize("Apagar e usar como direcional").x + style.FramePadding.x * 4.0f;
+            const float cw = fontSize * 6.5f;
+            ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - bw - cw - style.ItemSpacing.x);
+            ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
+            if (ImGui::Button("Cancelar##aviso", ImVec2(cw, 0))) {
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopStyleColor();
+            ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.76f, 0.25f, 0.05f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.33f, 0.09f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.76f, 0.25f, 0.05f, 1.0f));
+            if (ImGui::Button("Apagar e usar como direcional", ImVec2(bw, 0))) {
+                shortcuts = {0, 0, 0, 0};
+                applyStickAsDPad(true);
+                // Erased for good: the window's Cancelar must not bring them back nor undo this choice
+                m_snapshot.stickShortcuts[portIndex] = shortcuts;
+                m_snapshot.controlPad[portIndex][13] = dpadBind.elements; // kPadBinds[13] is the D-pad
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::PopStyleColor(3);
+            ImGui::EndPopup();
         }
 
         ImGui::BeginDisabled();

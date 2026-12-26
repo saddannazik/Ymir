@@ -61,6 +61,10 @@ private:
     ui::GameLibraryView m_gameLibraryView{m_context};
     bool m_showGameLibrary = false;
     bool m_libraryPausedEmu = false; // emulation was paused by the library, so closing it resumes
+
+    // Visionmir: left stick directions held, per player, for the Pro Controller shortcuts
+    std::array<std::array<bool, 4>, 2> m_proStickDirs{};
+    void UpdateProStickShortcuts();
     std::filesystem::path m_libraryLastDiscPath; // to hide the library when any game gets loaded
 
     std::thread m_emuThread;

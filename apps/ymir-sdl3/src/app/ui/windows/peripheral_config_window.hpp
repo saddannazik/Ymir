@@ -54,6 +54,7 @@ private:
         BindElements home{};
         std::array<bool, 2> proEnabled{};
         std::array<std::array<int, 4>, 2> proMirror{};
+        std::array<std::array<int, 4>, 2> stickShortcuts{};
         std::array<BindElements, 2> proToggle{};
         float deadzone = 0.0f;
         bool valid = false;

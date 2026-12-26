@@ -314,6 +314,10 @@ struct Settings {
                 input::InputBind toggle{actions::visionmir::ProToggle};
                 // L, R, ⏮, ⏭: 0 = off, 1..9 = A, B, C, X, Y, Z, L, R, Start
                 std::array<int, 4> mirror{7, 8, 0, 0};
+                // Shortcuts on the left stick (up, down, left, right) while it doesn't play as the D-pad:
+                // 0 = none, 1 = quick save state, 2 = quick load state, 3 = rewind, 4 = fast forward, 5 = pause,
+                // 6 = screenshot, 7 = open/close tray, 8 = Home
+                std::array<int, 4> stickShortcuts{0, 0, 0, 0};
             } pro;
 
             struct ControlPad {

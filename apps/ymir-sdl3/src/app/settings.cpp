@@ -1436,6 +1436,10 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                 Parse(tblPort, "ProMirrorR", portSettings.pro.mirror[1], 8, 0, 9);
                 Parse(tblPort, "ProMirrorPrev", portSettings.pro.mirror[2], 0, 0, 9);
                 Parse(tblPort, "ProMirrorNext", portSettings.pro.mirror[3], 0, 0, 9);
+                Parse(tblPort, "ProStickUp", portSettings.pro.stickShortcuts[0], 0, 0, 8);
+                Parse(tblPort, "ProStickDown", portSettings.pro.stickShortcuts[1], 0, 0, 8);
+                Parse(tblPort, "ProStickLeft", portSettings.pro.stickShortcuts[2], 0, 0, 8);
+                Parse(tblPort, "ProStickRight", portSettings.pro.stickShortcuts[3], 0, 0, 8);
 
                 auto parseControlPadBinds = [&](auto &tblBinds) {
                     Parse(tblBinds, "A", portSettings.controlPad.binds.a);
@@ -1782,6 +1786,10 @@ SettingsSaveResult Settings::Save() {
             {"ProMirrorR", port.pro.mirror[1]},
             {"ProMirrorPrev", port.pro.mirror[2]},
             {"ProMirrorNext", port.pro.mirror[3]},
+            {"ProStickUp", port.pro.stickShortcuts[0]},
+            {"ProStickDown", port.pro.stickShortcuts[1]},
+            {"ProStickLeft", port.pro.stickShortcuts[2]},
+            {"ProStickRight", port.pro.stickShortcuts[3]},
             {"ControlPad", toml::table{{
                 {"Binds", toml::table{{
                     {"A", ToTOML(port.controlPad.binds.a)},

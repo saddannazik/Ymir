@@ -3172,6 +3172,9 @@ void App::RunEmulator() {
                     m_showGameLibrary = false;
                 }
 
+                // Pro Controller shortcuts on the left stick
+                UpdateProStickShortcuts();
+
                 // Home button: close the game and go back to the game library
                 if (m_context.homeRequested) {
                     m_context.homeRequested = false;
@@ -3993,6 +3996,62 @@ void App::ToggleRewindBuffer() {
 void App::OnMidiInputReceived(double delta, std::vector<unsigned char> *msg, void *userData) {
     App *app = static_cast<App *>(userData);
     app->m_context.EnqueueEvent(events::emu::ReceiveMidiInput(delta, std::move(*msg)));
+}
+
+void App::UpdateProStickShortcuts() {
+    // While Pro Controller mode is on and the left stick doesn't play as the D-pad, pushing the stick in a direction
+    // runs the emulator shortcut chosen for it in the Controles window
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    auto &inputContext = m_context.inputContext;
+    static const input::Action kShortcuts[] = {
+        actions::save_states::QuickSaveState, actions::save_states::QuickLoadState, actions::emu::Rewind,
+        actions::emu::TurboSpeed,             actions::emu::PauseResume,            actions::general::TakeScreenshot,
+        actions::cd_drive::OpenCloseTray,     actions::visionmir::Home,
+    };
+
+    for (uint32 port = 0; port < 2; ++port) {
+        auto &portSettings = settings.input.ports[port];
+        auto &held = m_proStickDirs[port];
+        std::array<int, 4> shortcut{};
+        bool enabled = !m_showGameLibrary && portSettings.pro.enabled && portSettings.device >= 0 &&
+                       m_context.proActive[port] && portSettings.type == ymir::peripheral::PeripheralType::ControlPad;
+        if (enabled) {
+            const uint32 pad = static_cast<uint32>(portSettings.device);
+            for (const auto &e : portSettings.controlPad.binds.dpad.elements) {
+                if (e.type == input::InputElement::Type::GamepadAxis2D && e.gamepadAxis2D.id == pad &&
+                    e.gamepadAxis2D.axis == input::GamepadAxis2D::LeftStick) {
+                    enabled = false; // the stick plays as the D-pad
+                }
+            }
+        }
+
+        // When disabled the stick reads as centered, so any held shortcut (rewind, fast forward) is released
+        float x = 0.0f;
+        float y = 0.0f;
+        if (enabled) {
+            auto [ax, ay] =
+                inputContext.GetAxis2D(static_cast<uint32>(portSettings.device), input::GamepadAxis2D::LeftStick);
+            x = ax;
+            y = ay;
+        }
+        shortcut = portSettings.pro.stickShortcuts;
+
+        // Up, down, left, right, with a little hysteresis so a direction doesn't flicker at the edge
+        const float values[4] = {-y, y, -x, x};
+        for (int dir = 0; dir < 4; ++dir) {
+            const bool now = held[dir] ? values[dir] > 0.4f : values[dir] > 0.6f;
+            if (now == held[dir]) {
+                continue;
+            }
+            held[dir] = now;
+            const int choice = shortcut[dir];
+            if (choice >= 1 && choice <= 8) {
+                const input::InputElement element{static_cast<uint32>(std::max(portSettings.device, 0)),
+                                                  input::GamepadAxis2D::LeftStick};
+                inputContext.InvokeAction(kShortcuts[choice - 1], element, now);
+            }
+        }
+    }
 }
 
 } // namespace app

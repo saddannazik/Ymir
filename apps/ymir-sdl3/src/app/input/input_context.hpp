@@ -210,6 +210,20 @@ public:
         m_contextDevices.clear();
     }
 
+    /// @brief Visionmir: runs an action's handler directly, as if one of its inputs had been pressed or released.
+    /// Used for the Pro Controller shortcuts on the left stick, which aren't regular input elements.
+    void InvokeAction(Action action, const InputElement &element, bool pressed, void *context = nullptr) {
+        if (action.kind == Action::Kind::Button) {
+            if (auto it = m_buttonHandlers.find(action); it != m_buttonHandlers.end()) {
+                it->second(context, element, pressed);
+            }
+        } else if (pressed) {
+            if (auto it = m_triggerHandlers.find(action); it != m_triggerHandlers.end()) {
+                it->second(context, element);
+            }
+        }
+    }
+
 public:
     // -----------------------------------------------------------------------------------------------------------------
     // Button and axis handler mapping
