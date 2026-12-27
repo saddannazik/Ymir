@@ -2497,73 +2497,65 @@ std::unordered_set<input::MappedAction> Settings::ResetHotkeys() {
 
     RebindContext rebindCtx{*this};
 
+    // Visionmir defaults: few shortcuts, so they don't get in the way of games played on the keyboard.
+    // Number keys load a save state, Shift + number saves it. Alt+F4 is always recognized.
     rebindCtx.Rebind(hotkeys.openSettings, {KeyCombo{Mod::None, Key::F10}});
-    rebindCtx.Rebind(hotkeys.toggleWindowedVideoOutput, {KeyCombo{Mod::None, Key::F9}});
-    rebindCtx.Rebind(hotkeys.toggleFullScreen, {KeyCombo{Mod::Alt, Key::Return}});
-    rebindCtx.Rebind(hotkeys.showMessageHistory, {KeyCombo{Key::F1}});
-    rebindCtx.Rebind(hotkeys.takeScreenshot, {KeyCombo{Key::F12}});
-    rebindCtx.Rebind(hotkeys.exitApp, {}); // Alt+F4 is always recognized, no need to bind it here
-
-    rebindCtx.Rebind(hotkeys.toggleFrameRateOSD, {KeyCombo{Mod::Shift, Key::F1}});
-    rebindCtx.Rebind(hotkeys.nextFrameRateOSDPos, {KeyCombo{Mod::Control, Key::F1}});
-    rebindCtx.Rebind(hotkeys.prevFrameRateOSDPos, {KeyCombo{Mod::Control | Mod::Shift, Key::F1}});
-    rebindCtx.Rebind(hotkeys.rotateScreenCW, {KeyCombo{Mod::Control, Key::Apostrophe}});
-    rebindCtx.Rebind(hotkeys.rotateScreenCCW, {KeyCombo{Mod::Control | Mod::Shift, Key::Apostrophe}});
-
-    rebindCtx.Rebind(hotkeys.toggleMute, {KeyCombo{Mod::Control, Key::M}});
-    rebindCtx.Rebind(hotkeys.increaseVolume, {KeyCombo{Mod::Control, Key::EqualsPlus}});
-    rebindCtx.Rebind(hotkeys.decreaseVolume, {KeyCombo{Mod::Control, Key::MinusUnderscore}});
-
-    rebindCtx.Rebind(hotkeys.loadDisc, {KeyCombo{Mod::Control, Key::O}});
-    rebindCtx.Rebind(hotkeys.ejectDisc, {KeyCombo{Mod::Control, Key::W}});
-    rebindCtx.Rebind(hotkeys.openCloseTray, {KeyCombo{Mod::Control, Key::T}});
-
-    rebindCtx.Rebind(hotkeys.hardReset, {KeyCombo{Mod::Control, Key::R}});
-    rebindCtx.Rebind(hotkeys.softReset, {KeyCombo{Mod::Control | Mod::Shift, Key::R}});
-    rebindCtx.Rebind(hotkeys.resetButton, {KeyCombo{Mod::Shift, Key::R}});
-
-    rebindCtx.Rebind(hotkeys.turboSpeed, {KeyCombo{Mod::None, Key::Tab}});
-    rebindCtx.Rebind(hotkeys.turboSpeedHold, {KeyCombo{Mod::None, Key::GraveAccent}});
-    rebindCtx.Rebind(hotkeys.toggleAlternateSpeed, {KeyCombo{Mod::Shift, Key::Slash}});
-    rebindCtx.Rebind(hotkeys.increaseSpeed, {KeyCombo{Mod::Control, Key::Period}});
-    rebindCtx.Rebind(hotkeys.decreaseSpeed, {KeyCombo{Mod::Control, Key::Comma}});
-    rebindCtx.Rebind(hotkeys.increaseSpeedLarge, {KeyCombo{Mod::Control | Mod::Shift, Key::Period}});
-    rebindCtx.Rebind(hotkeys.decreaseSpeedLarge, {KeyCombo{Mod::Control | Mod::Shift, Key::Comma}});
-    rebindCtx.Rebind(hotkeys.resetSpeed, {KeyCombo{Mod::Control, Key::Slash}});
-    rebindCtx.Rebind(hotkeys.pauseResume, {KeyCombo{Mod::None, Key::Pause}, KeyCombo{Mod::None, Key::Spacebar}});
-    rebindCtx.Rebind(hotkeys.fwdFrameStep, {KeyCombo{Mod::None, Key::RightBracket}});
-    rebindCtx.Rebind(hotkeys.revFrameStep, {KeyCombo{Mod::None, Key::LeftBracket}});
-    rebindCtx.Rebind(hotkeys.rewind, {KeyCombo{Mod::None, Key::Backspace}});
-    rebindCtx.Rebind(hotkeys.toggleRewindBuffer, {KeyCombo{Mod::None, Key::F8}});
-
-    rebindCtx.Rebind(hotkeys.toggleDebugTrace, {KeyCombo{Mod::None, Key::F11}});
+    rebindCtx.Rebind(hotkeys.toggleWindowedVideoOutput, {});
+    rebindCtx.Rebind(hotkeys.toggleFullScreen, {KeyCombo{Mod::None, Key::F11}});
+    rebindCtx.Rebind(hotkeys.showMessageHistory, {});
+    rebindCtx.Rebind(hotkeys.takeScreenshot, {KeyCombo{Mod::None, Key::F12}});
+    rebindCtx.Rebind(hotkeys.exitApp, {});
+    rebindCtx.Rebind(hotkeys.toggleFrameRateOSD, {});
+    rebindCtx.Rebind(hotkeys.nextFrameRateOSDPos, {});
+    rebindCtx.Rebind(hotkeys.prevFrameRateOSDPos, {});
+    rebindCtx.Rebind(hotkeys.rotateScreenCW, {});
+    rebindCtx.Rebind(hotkeys.rotateScreenCCW, {});
+    rebindCtx.Rebind(hotkeys.toggleMute, {});
+    rebindCtx.Rebind(hotkeys.increaseVolume, {});
+    rebindCtx.Rebind(hotkeys.decreaseVolume, {});
+    rebindCtx.Rebind(hotkeys.loadDisc, {});
+    rebindCtx.Rebind(hotkeys.ejectDisc, {});
+    rebindCtx.Rebind(hotkeys.openCloseTray, {});
+    rebindCtx.Rebind(hotkeys.hardReset, {});
+    rebindCtx.Rebind(hotkeys.softReset, {});
+    rebindCtx.Rebind(hotkeys.resetButton, {});
+    rebindCtx.Rebind(hotkeys.turboSpeed, {});
+    rebindCtx.Rebind(hotkeys.turboSpeedHold, {});
+    rebindCtx.Rebind(hotkeys.toggleAlternateSpeed, {});
+    rebindCtx.Rebind(hotkeys.increaseSpeed, {});
+    rebindCtx.Rebind(hotkeys.decreaseSpeed, {});
+    rebindCtx.Rebind(hotkeys.increaseSpeedLarge, {});
+    rebindCtx.Rebind(hotkeys.decreaseSpeedLarge, {});
+    rebindCtx.Rebind(hotkeys.resetSpeed, {});
+    rebindCtx.Rebind(hotkeys.pauseResume, {KeyCombo{Mod::None, Key::Pause}});
+    rebindCtx.Rebind(hotkeys.fwdFrameStep, {});
+    rebindCtx.Rebind(hotkeys.revFrameStep, {});
+    rebindCtx.Rebind(hotkeys.rewind, {});
+    rebindCtx.Rebind(hotkeys.toggleRewindBuffer, {});
+    rebindCtx.Rebind(hotkeys.toggleDebugTrace, {});
     rebindCtx.Rebind(hotkeys.dumpMemory, {KeyCombo{Mod::Control, Key::F11}});
-
-    rebindCtx.Rebind(hotkeys.saveStates.quickLoad, {KeyCombo{Mod::None, Key::F3}});
-    rebindCtx.Rebind(hotkeys.saveStates.quickSave, {KeyCombo{Mod::None, Key::F2}});
-
-    rebindCtx.Rebind(hotkeys.saveStates.select1, {KeyCombo{Mod::None, Key::Alpha1}});
-    rebindCtx.Rebind(hotkeys.saveStates.select2, {KeyCombo{Mod::None, Key::Alpha2}});
-    rebindCtx.Rebind(hotkeys.saveStates.select3, {KeyCombo{Mod::None, Key::Alpha3}});
-    rebindCtx.Rebind(hotkeys.saveStates.select4, {KeyCombo{Mod::None, Key::Alpha4}});
-    rebindCtx.Rebind(hotkeys.saveStates.select5, {KeyCombo{Mod::None, Key::Alpha5}});
-    rebindCtx.Rebind(hotkeys.saveStates.select6, {KeyCombo{Mod::None, Key::Alpha6}});
-    rebindCtx.Rebind(hotkeys.saveStates.select7, {KeyCombo{Mod::None, Key::Alpha7}});
-    rebindCtx.Rebind(hotkeys.saveStates.select8, {KeyCombo{Mod::None, Key::Alpha8}});
-    rebindCtx.Rebind(hotkeys.saveStates.select9, {KeyCombo{Mod::None, Key::Alpha9}});
-    rebindCtx.Rebind(hotkeys.saveStates.select10, {KeyCombo{Mod::None, Key::Alpha0}});
-
-    rebindCtx.Rebind(hotkeys.saveStates.load1, {KeyCombo{Mod::Control, Key::Alpha1}});
-    rebindCtx.Rebind(hotkeys.saveStates.load2, {KeyCombo{Mod::Control, Key::Alpha2}});
-    rebindCtx.Rebind(hotkeys.saveStates.load3, {KeyCombo{Mod::Control, Key::Alpha3}});
-    rebindCtx.Rebind(hotkeys.saveStates.load4, {KeyCombo{Mod::Control, Key::Alpha4}});
-    rebindCtx.Rebind(hotkeys.saveStates.load5, {KeyCombo{Mod::Control, Key::Alpha5}});
-    rebindCtx.Rebind(hotkeys.saveStates.load6, {KeyCombo{Mod::Control, Key::Alpha6}});
-    rebindCtx.Rebind(hotkeys.saveStates.load7, {KeyCombo{Mod::Control, Key::Alpha7}});
-    rebindCtx.Rebind(hotkeys.saveStates.load8, {KeyCombo{Mod::Control, Key::Alpha8}});
-    rebindCtx.Rebind(hotkeys.saveStates.load9, {KeyCombo{Mod::Control, Key::Alpha9}});
-    rebindCtx.Rebind(hotkeys.saveStates.load10, {KeyCombo{Mod::Control, Key::Alpha0}});
-
+    rebindCtx.Rebind(hotkeys.saveStates.quickLoad, {});
+    rebindCtx.Rebind(hotkeys.saveStates.quickSave, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select1, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select2, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select3, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select4, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select5, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select6, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select7, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select8, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select9, {});
+    rebindCtx.Rebind(hotkeys.saveStates.select10, {});
+    rebindCtx.Rebind(hotkeys.saveStates.load1, {KeyCombo{Mod::None, Key::Alpha1}});
+    rebindCtx.Rebind(hotkeys.saveStates.load2, {KeyCombo{Mod::None, Key::Alpha2}});
+    rebindCtx.Rebind(hotkeys.saveStates.load3, {KeyCombo{Mod::None, Key::Alpha3}});
+    rebindCtx.Rebind(hotkeys.saveStates.load4, {KeyCombo{Mod::None, Key::Alpha4}});
+    rebindCtx.Rebind(hotkeys.saveStates.load5, {KeyCombo{Mod::None, Key::Alpha5}});
+    rebindCtx.Rebind(hotkeys.saveStates.load6, {KeyCombo{Mod::None, Key::Alpha6}});
+    rebindCtx.Rebind(hotkeys.saveStates.load7, {KeyCombo{Mod::None, Key::Alpha7}});
+    rebindCtx.Rebind(hotkeys.saveStates.load8, {KeyCombo{Mod::None, Key::Alpha8}});
+    rebindCtx.Rebind(hotkeys.saveStates.load9, {KeyCombo{Mod::None, Key::Alpha9}});
+    rebindCtx.Rebind(hotkeys.saveStates.load10, {KeyCombo{Mod::None, Key::Alpha0}});
     rebindCtx.Rebind(hotkeys.saveStates.save1, {KeyCombo{Mod::Shift, Key::Alpha1}});
     rebindCtx.Rebind(hotkeys.saveStates.save2, {KeyCombo{Mod::Shift, Key::Alpha2}});
     rebindCtx.Rebind(hotkeys.saveStates.save3, {KeyCombo{Mod::Shift, Key::Alpha3}});
@@ -2574,9 +2566,8 @@ std::unordered_set<input::MappedAction> Settings::ResetHotkeys() {
     rebindCtx.Rebind(hotkeys.saveStates.save8, {KeyCombo{Mod::Shift, Key::Alpha8}});
     rebindCtx.Rebind(hotkeys.saveStates.save9, {KeyCombo{Mod::Shift, Key::Alpha9}});
     rebindCtx.Rebind(hotkeys.saveStates.save10, {KeyCombo{Mod::Shift, Key::Alpha0}});
-
-    rebindCtx.Rebind(hotkeys.saveStates.undoLoad, {KeyCombo{Mod::Shift, Key::F3}});
-    rebindCtx.Rebind(hotkeys.saveStates.undoSave, {KeyCombo{Mod::Shift, Key::F2}});
+    rebindCtx.Rebind(hotkeys.saveStates.undoLoad, {});
+    rebindCtx.Rebind(hotkeys.saveStates.undoSave, {});
 
     RebindInputs();
 
