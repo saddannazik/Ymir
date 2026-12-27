@@ -598,7 +598,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             // One short line saying what the box does
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + innerWidth);
             ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
-            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos e os atalhos do analógico valem no jogo."
+            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos (⏮ ⏭ ◀) valem no jogo."
                                                     : "O controle funciona no modo normal.");
             ImGui::PopStyleColor();
             ImGui::PopTextWrapPos();
@@ -748,54 +748,6 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             const char *dz = "zona morta";
             centerIn(sx, faceInnerWidth, ImGui::CalcTextSize(dz).x);
             ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 0.8f), "%s", dz);
-        });
-    }
-    if (kind == PadKind::ProPad && pro != nullptr && !showLeftStick) {
-        // The left stick is free: each direction can run an emulator shortcut
-        static constexpr const char *kShortcutNames[] = {
-            "Nenhum",       "Salvar estado",   "Carregar estado", "Voltar no tempo", "Avanço rápido",
-            "Pausar",       "Captura de tela", "Trocar disco",    "Home",
-        };
-        const float comboWidth = std::floor((faceInnerWidth - gap) * 0.5f);
-        auto shortcutCombo = [&](const char *label, const char *id, int &value) {
-            ImGui::BeginGroup();
-            const float cx = ImGui::GetCursorPosX();
-            centerIn(cx, comboWidth, ImGui::CalcTextSize(label).x);
-            ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
-            ImGui::TextUnformatted(label);
-            ImGui::PopStyleColor();
-            ImGui::SetCursorPosX(cx);
-            ImGui::SetNextItemWidth(comboWidth);
-            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 1.0f));
-            value = std::clamp(value, 0, 8);
-            if (ImGui::BeginCombo(id, kShortcutNames[value])) {
-                for (int n = 0; n < 9; ++n) {
-                    if (ImGui::Selectable(kShortcutNames[n], n == value)) {
-                        value = n;
-                        MakeDirty();
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            ImGui::PopStyleVar();
-            ImGui::EndGroup();
-        };
-        ImGui::Dummy(ImVec2(0, gap * 0.5f));
-        box("Atalhos do analógico esq.", faceSideWidth, [&] {
-            const float x = ImGui::GetCursorPosX();
-            auto &sc = pro->cfg.stickShortcuts;
-            centerIn(x, faceInnerWidth, comboWidth);
-            shortcutCombo("Cima", "##stick_up", sc[0]);
-            ImGui::SetCursorPosX(x);
-            shortcutCombo("Esquerda", "##stick_left", sc[2]);
-            ImGui::SameLine();
-            ImGui::SetCursorPosX(x + faceInnerWidth - comboWidth);
-            shortcutCombo("Direita", "##stick_right", sc[3]);
-            centerIn(x, faceInnerWidth, comboWidth);
-            shortcutCombo("Baixo", "##stick_down", sc[1]);
-            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + faceInnerWidth);
-            ImGui::TextDisabled("Funcionam com o modo Pro ativado.");
-            ImGui::PopTextWrapPos();
         });
     }
     if (showLeftStick && kind == PadKind::ControlPad) {

@@ -613,7 +613,8 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         };
 
         auto &shortcuts = portSettings.pro.stickShortcuts;
-        const bool hasShortcuts = std::any_of(shortcuts.begin(), shortcuts.end(), [](int v) { return v != 0; });
+        // The stick shortcuts no longer have a box in the window, so there is nothing to warn about
+        const bool hasShortcuts = false;
         const bool clicked = !isAnalogPad && ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad);
         if (!isAnalogPad) {
             ImGui::SetItemTooltip("O analógico esquerdo do Controle %u também mexe o direcional.", padId + 1);

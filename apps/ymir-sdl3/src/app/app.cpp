@@ -3189,8 +3189,6 @@ void App::RunEmulator() {
                     m_showGameLibrary = false;
                 }
 
-                // Pro Controller shortcuts on the left stick
-                UpdateProStickShortcuts();
 
                 // Home button: close the game and go back to the game library
                 if (m_context.homeRequested) {
