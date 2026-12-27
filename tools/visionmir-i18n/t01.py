@@ -402,3 +402,18 @@ T += [
 ("Desconhecida","Unknown","Desconocida"),
 ]
 T += [("qualquer","any","cualquiera")]
+T += [
+("Todos","All","Todos"),
+("Recentes","Recent","Recientes"),
+("Pastas","Folders","Carpetas"),
+("Buscar na biblioteca","Search the library","Buscar en la biblioteca"),
+("Pastas de jogos da biblioteca","Game folders of the library","Carpetas de juegos de la biblioteca"),
+("PASTAS DE JOGOS","GAME FOLDERS","CARPETAS DE JUEGOS"),
+(r"Remover esta pasta da biblioteca\n(os arquivos não são apagados)",r"Remove this folder from the library\n(the files are not deleted)",r"Quitar esta carpeta de la biblioteca\n(los archivos no se borran)"),
+("Adicionar pasta","Add folder","Agregar carpeta"),
+("Abrir ao iniciar","Open on startup","Abrir al iniciar"),
+("Mostra a biblioteca quando o Visionmir abre sem um jogo carregado.","Shows the library when Visionmir opens without a game loaded.","Muestra la biblioteca cuando Visionmir se abre sin un juego cargado."),
+("Exibir em grade","Grid view","Vista en cuadrícula"),
+("Exibir em lista","List view","Vista en lista"),
+("Procurar jogos novamente nas pastas","Scan the folders for games again","Volver a buscar juegos en las carpetas"),
+]

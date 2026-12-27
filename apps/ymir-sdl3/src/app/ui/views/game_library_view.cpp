@@ -857,15 +857,17 @@ void GameLibraryView::Display() {
     }
 
     const float fontSize = ImGui::GetFontSize();
-    const float sidebarWidth = fontSize * 15.0f;
 
-    DrawSidebar(sidebarWidth);
-    ImGui::SameLine(0.0f, 0.0f);
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fontSize * 1.75f, fontSize * 1.4f));
     if (ImGui::BeginChild("##library_main", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding)) {
         ImGui::PopStyleVar();
-        if (m_folders.empty() || m_games.empty()) {
+        if (m_folders.empty()) {
+            DrawEmptyState();
+        } else if (m_games.empty()) {
+            // Folders without games: the header (with the Pastas button) stays, so the folder can be changed
+            DrawHeader(0);
+            ImGui::Spacing();
             DrawEmptyState();
         } else {
             const std::vector<int> visible = VisibleGames();
@@ -999,92 +1001,25 @@ void GameLibraryView::DrawSidebar(float width) {
 }
 
 void GameLibraryView::DrawHeader(int visibleCount) {
-    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    (void)visibleCount;
     const float fontSize = ImGui::GetFontSize();
-
-    const char *title = "Todos os jogos";
-    switch (m_filter) {
-    case Filter::All: title = "Todos os jogos"; break;
-    case Filter::Favorites: title = "Favoritos"; break;
-    case Filter::Recent: title = "Jogados recentemente"; break;
-    case Filter::Japan: title = "Japão"; break;
-    case Filter::USA: title = "América do Norte"; break;
-    case Filter::Europe: title = "Europa"; break;
-    case Filter::Other: title = "Outras regiões"; break;
-    }
-
     const float headerStartX = ImGui::GetCursorPosX();
     const float headerWidth = ImGui::GetContentRegionAvail().x;
-    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
-    ImGui::TextUnformatted(title);
-    ImGui::PopFont();
-    ImGui::SameLine();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d %s", visibleCount,
-                       visibleCount == 1 ? "jogo" : "jogos");
-
-    // Right side: search, view mode, refresh, then the profile in use
     const float buttonWidth = ImGui::GetFrameHeight() * 1.3f;
-    const float searchWidth = fontSize * 16.0f;
+    const float searchWidth = fontSize * 14.0f;
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
+
+    // Visionmir: the regions are no longer filters (the left column was removed)
+    if (m_filter != Filter::All && m_filter != Filter::Favorites && m_filter != Filter::Recent) {
+        m_filter = Filter::All;
+    }
+
+    // ---- Left: profile in use, then the Todos / Favoritos / Recentes tabs ----
     const std::string &profileName = m_context.profile.GetUserProfile();
     const char *profileLabel = profileName.empty() ? TR("Padrão") : profileName.c_str();
     const float avatarSize = ImGui::GetFrameHeight();
     const float profileWidth = avatarSize + ImGui::CalcTextSize(profileLabel).x + fontSize * 2.2f;
-    const float rightWidth = searchWidth + buttonWidth * 4 + spacing * 5 + profileWidth;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX(), headerStartX + headerWidth - rightWidth));
-
-    ImGui::SetNextItemWidth(searchWidth);
-    ImGui::InputTextWithHint("##search", ICON_MS_SEARCH " Buscar na biblioteca", m_search, sizeof(m_search));
-
-    auto toggleButton = [&](const char *icon, bool active, const char *tooltip) {
-        if (active) {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4(kColAccentBright));
-        }
-        ImGui::SameLine();
-        const bool clicked = ImGui::Button(icon, ImVec2(buttonWidth, 0));
-        if (active) {
-            ImGui::PopStyleColor(2);
-        }
-        ImGui::SetItemTooltip("%s", tooltip);
-        return clicked;
-    };
-
-    // Visionmir: shape of the covers in the grid
-    {
-        static constexpr const char *kFormatNames[] = {"Intermediário (4:5)", "Automático", "Japão (1:1)",
-                                                       "EUA / Europa (5:8)"};
-        if (toggleButton(ICON_MS_ASPECT_RATIO, false, TR("Formato das capas"))) {
-            ImGui::OpenPopup("##formato_capas");
-        }
-        if (ImGui::BeginPopup("##formato_capas")) {
-            ImGui::TextDisabled("%s", TR("Formato das capas"));
-            ImGui::Separator();
-            for (int n = 0; n < 4; ++n) {
-                if (ImGui::Selectable(TR(kFormatNames[n]), static_cast<int>(m_coverFormat) == n)) {
-                    m_coverFormat = static_cast<CoverFormat>(n);
-                    SaveConfig();
-                    RefreshAllCovers(); // each format looks first in its own category folder
-                }
-            }
-            ImGui::EndPopup();
-        }
-    }
-    if (toggleButton(ICON_MS_GRID_VIEW, m_gridView, "Exibir em grade") && !m_gridView) {
-        m_gridView = true;
-        SaveConfig();
-    }
-    if (toggleButton(ICON_MS_LIST, !m_gridView, "Exibir em lista") && m_gridView) {
-        m_gridView = false;
-        SaveConfig();
-    }
-    if (toggleButton(ICON_MS_REFRESH, false, "Procurar jogos novamente nas pastas")) {
-        Scan();
-    }
-
-    // Visionmir: profile in use; click to switch profiles
-    ImGui::SameLine();
+    // Profile chip; click to switch profiles
     {
         const ImVec2 start = ImGui::GetCursorScreenPos();
         ImGui::PushID("##perfil_chip");
@@ -1134,6 +1069,137 @@ void GameLibraryView::DrawHeader(int visibleCount) {
             ImGui::EndPopup();
         }
         ImGui::PopID();
+    }
+
+    // Separator between the profile and the tabs
+    ImGui::SameLine(0.0f, fontSize * 0.6f);
+    {
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(p.x, p.y + avatarSize * 0.15f), ImVec2(p.x, p.y + avatarSize * 0.85f),
+                                            kColCardBorder);
+        ImGui::Dummy(ImVec2(1.0f, avatarSize));
+    }
+
+    int favorites = 0, recent = 0;
+    for (const auto &game : m_games) {
+        favorites += IsFavorite(game);
+        recent += IsRecent(game);
+    }
+    auto tab = [&](const char *label, Filter filter, int count) {
+        ImGui::SameLine(0.0f, fontSize * 0.5f);
+        const bool active = m_filter == filter;
+        const std::string text = fmt::format("{}  {}###tab{}", TR(label), count, static_cast<int>(filter));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, avatarSize * 0.5f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(fontSize * 0.8f, ImGui::GetStyle().FramePadding.y));
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4(kColAccentBright));
+        }
+        if (ImGui::Button(text.c_str())) {
+            m_filter = filter;
+        }
+        if (active) {
+            ImGui::PopStyleColor(2);
+        }
+        ImGui::PopStyleVar(2);
+    };
+    tab("Todos", Filter::All, (int)m_games.size());
+    tab("Favoritos", Filter::Favorites, favorites);
+    tab("Recentes", Filter::Recent, recent);
+
+    // ---- Right: search, Pastas, cover format, grid, list, refresh ----
+    const std::string foldersText = fmt::format("{} {}", ICON_MS_FOLDER, TR("Pastas"));
+    const char *foldersLabel = foldersText.c_str();
+    const float foldersWidth = ImGui::CalcTextSize(foldersLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    const float rightWidth = searchWidth + foldersWidth + buttonWidth * 4 + spacing * 5;
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + spacing, headerStartX + headerWidth - rightWidth));
+
+    ImGui::SetNextItemWidth(searchWidth);
+    ImGui::InputTextWithHint("##search", fmt::format("{} {}", ICON_MS_SEARCH, TR("Buscar na biblioteca")).c_str(), m_search, sizeof(m_search));
+
+    // Game folders, "Adicionar pasta" and "Abrir ao iniciar" (they were in the left column)
+    ImGui::SameLine();
+    if (ImGui::Button(foldersLabel)) {
+        ImGui::OpenPopup("##pastas_popup");
+    }
+    ImGui::SetItemTooltip("%s", TR("Pastas de jogos da biblioteca"));
+    if (ImGui::BeginPopup("##pastas_popup")) {
+        ImGui::TextDisabled("%s", TR("PASTAS DE JOGOS"));
+        std::optional<size_t> removeIndex;
+        const float listWidth = fontSize * 20.0f;
+        for (size_t i = 0; i < m_folders.size(); ++i) {
+            ImGui::PushID((int)i);
+            const std::string folder = ToUTF8(m_folders[i]);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(Ellipsize(folder, listWidth).c_str());
+            ImGui::SetItemTooltip("%s", folder.c_str());
+            ImGui::SameLine(listWidth + fontSize);
+            if (ImGui::Button(ICON_MS_CLOSE)) {
+                removeIndex = i;
+            }
+            ImGui::SetItemTooltip("%s", TR("Remover esta pasta da biblioteca\n(os arquivos não são apagados)"));
+            ImGui::PopID();
+        }
+        if (removeIndex) {
+            RemoveFolder(*removeIndex);
+        }
+        ImGui::Spacing();
+        if (ImGui::Button(fmt::format("{} {}", ICON_MS_CREATE_NEW_FOLDER, TR("Adicionar pasta")).c_str(), ImVec2(-FLT_MIN, 0))) {
+            OpenAddFolderDialog();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::Spacing();
+        if (ImGui::Checkbox(TR("Abrir ao iniciar"), &m_showOnStartup)) {
+            SaveConfig();
+        }
+        ImGui::SetItemTooltip("%s", TR("Mostra a biblioteca quando o Visionmir abre sem um jogo carregado."));
+        ImGui::EndPopup();
+    }
+
+    auto toggleButton = [&](const char *icon, bool active, const char *tooltip) {
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4(kColAccentBright));
+        }
+        ImGui::SameLine();
+        const bool clicked = ImGui::Button(icon, ImVec2(buttonWidth, 0));
+        if (active) {
+            ImGui::PopStyleColor(2);
+        }
+        ImGui::SetItemTooltip("%s", tooltip);
+        return clicked;
+    };
+
+    // Visionmir: shape of the covers in the grid
+    {
+        static constexpr const char *kFormatNames[] = {"Intermediário (4:5)", "Automático", "Japão (1:1)",
+                                                       "EUA / Europa (5:8)"};
+        if (toggleButton(ICON_MS_ASPECT_RATIO, false, TR("Formato das capas"))) {
+            ImGui::OpenPopup("##formato_capas");
+        }
+        if (ImGui::BeginPopup("##formato_capas")) {
+            ImGui::TextDisabled("%s", TR("Formato das capas"));
+            ImGui::Separator();
+            for (int n = 0; n < 4; ++n) {
+                if (ImGui::Selectable(TR(kFormatNames[n]), static_cast<int>(m_coverFormat) == n)) {
+                    m_coverFormat = static_cast<CoverFormat>(n);
+                    SaveConfig();
+                    RefreshAllCovers(); // each format looks first in its own category folder
+                }
+            }
+            ImGui::EndPopup();
+        }
+    }
+    if (toggleButton(ICON_MS_GRID_VIEW, m_gridView, TR("Exibir em grade")) && !m_gridView) {
+        m_gridView = true;
+        SaveConfig();
+    }
+    if (toggleButton(ICON_MS_LIST, !m_gridView, TR("Exibir em lista")) && m_gridView) {
+        m_gridView = false;
+        SaveConfig();
+    }
+    if (toggleButton(ICON_MS_REFRESH, false, TR("Procurar jogos novamente nas pastas"))) {
+        Scan();
     }
 }
 

@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 381> kTable{{
+inline constexpr std::array<Entry, 394> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -394,6 +394,19 @@ inline constexpr std::array<Entry, 381> kTable{{
     {"Brasil", "Brazil", "Brasil"},
     {"Coreia", "Korea", "Corea"},
     {"qualquer", "any", "cualquiera"},
+    {"Todos", "All", "Todos"},
+    {"Recentes", "Recent", "Recientes"},
+    {"Pastas", "Folders", "Carpetas"},
+    {"Buscar na biblioteca", "Search the library", "Buscar en la biblioteca"},
+    {"Pastas de jogos da biblioteca", "Game folders of the library", "Carpetas de juegos de la biblioteca"},
+    {"PASTAS DE JOGOS", "GAME FOLDERS", "CARPETAS DE JUEGOS"},
+    {"Remover esta pasta da biblioteca\n(os arquivos não são apagados)", "Remove this folder from the library\n(the files are not deleted)", "Quitar esta carpeta de la biblioteca\n(los archivos no se borran)"},
+    {"Adicionar pasta", "Add folder", "Agregar carpeta"},
+    {"Abrir ao iniciar", "Open on startup", "Abrir al iniciar"},
+    {"Mostra a biblioteca quando o Visionmir abre sem um jogo carregado.", "Shows the library when Visionmir opens without a game loaded.", "Muestra la biblioteca cuando Visionmir se abre sin un juego cargado."},
+    {"Exibir em grade", "Grid view", "Vista en cuadrícula"},
+    {"Exibir em lista", "List view", "Vista en lista"},
+    {"Procurar jogos novamente nas pastas", "Scan the folders for games again", "Volver a buscar juegos en las carpetas"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish
