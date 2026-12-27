@@ -1117,10 +1117,26 @@ void GameLibraryView::DrawHeader(int visibleCount) {
     const std::string foldersText = fmt::format("{} {}", ICON_MS_FOLDER, TR("Pastas"));
     const char *foldersLabel = foldersText.c_str();
     const float foldersWidth = ImGui::CalcTextSize(foldersLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-    const float rightWidth = searchWidth + foldersWidth + buttonWidth * 4 + spacing * 5;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + spacing, headerStartX + headerWidth - rightWidth));
+    // Where the left part (profile and tabs) ends, in window coordinates
+    const float leftEnd = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetScrollX();
+    // The search box shrinks a little when the window is narrow
+    const float fixedRight = foldersWidth + buttonWidth * 4 + spacing * 5;
+    float searchW = searchWidth;
+    const float roomOnLine = headerStartX + headerWidth - leftEnd - fontSize * 1.5f;
+    if (roomOnLine < fixedRight + searchW) {
+        searchW = std::max(fontSize * 7.0f, roomOnLine - fixedRight);
+    }
+    const float rightWidth = searchW + fixedRight;
+    if (leftEnd + fontSize * 1.5f + rightWidth <= headerStartX + headerWidth) {
+        // Everything fits on one line: the right part goes to the right edge
+        ImGui::SameLine(headerStartX + headerWidth - rightWidth);
+    } else {
+        // Narrow window: the right part goes to a second line, aligned to the right (or to the left if even that
+        // doesn't fit)
+        ImGui::SetCursorPosX(std::max(headerStartX, headerStartX + headerWidth - rightWidth));
+    }
 
-    ImGui::SetNextItemWidth(searchWidth);
+    ImGui::SetNextItemWidth(searchW);
     ImGui::InputTextWithHint("##search", fmt::format("{} {}", ICON_MS_SEARCH, TR("Buscar na biblioteca")).c_str(), m_search, sizeof(m_search));
 
     // Game folders, "Adicionar pasta" and "Abrir ao iniciar" (they were in the left column)
