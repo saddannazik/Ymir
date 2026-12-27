@@ -11,6 +11,7 @@ add_executable(ymir-sdl3
     src/app/display.hpp
     src/app/message.hpp
     src/app/profile.cpp
+    src/app/players.hpp
     src/app/profile.hpp
     src/app/rewind_buffer.cpp
     src/app/rewind_buffer.hpp

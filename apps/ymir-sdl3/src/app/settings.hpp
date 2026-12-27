@@ -17,6 +17,7 @@
 #include <app/profile.hpp>
 
 #include <app/actions.hpp>
+#include <app/players.hpp>
 #include <app/display.hpp>
 
 #include <ymir/util/observable.hpp>
@@ -464,7 +465,10 @@ struct Settings {
                 util::Observable<float> sensitivity;
             } shuttleMouse;
         };
-        std::array<Port, 2> ports;
+        std::array<Port, kMaxPlayers> ports;
+
+        // Visionmir: multitap (6Player). 0 = off, 1 = on port 2 (players 2 to 7 on its connectors)
+        util::Observable<int> multitap;
 
         struct Mouse {
             enum class CaptureMode { SystemCursor, PhysicalMouse };
@@ -591,6 +595,11 @@ struct Settings {
     // Clears and rebinds all configured inputs
     void RebindInputs();
 
+    // Visionmir: players that play now (2, or 7 with the multitap on)
+    uint32 ActivePlayers() const {
+        return input.multitap.Get() != 0 ? kMaxPlayers : kDirectPlayers;
+    }
+
     // Clears an existing bind of the specified input element.
     // Returns the previously bound action, if any.
     [[nodiscard]] std::optional<input::MappedAction> UnbindInput(const input::InputElement &element);
@@ -650,12 +659,12 @@ private:
     };
 
     InputMap m_actionInputs;
-    std::array<InputMap, 2> m_controlPadInputs;
-    std::array<InputMap, 2> m_analogPadInputs;
-    std::array<InputMap, 2> m_arcadeRacerInputs;
-    std::array<InputMap, 2> m_missionStickInputs;
-    std::array<InputMap, 2> m_virtuaGunInputs;
-    std::array<InputMap, 2> m_shuttleMouseInputs;
+    std::array<InputMap, kMaxPlayers> m_controlPadInputs;
+    std::array<InputMap, kMaxPlayers> m_analogPadInputs;
+    std::array<InputMap, kMaxPlayers> m_arcadeRacerInputs;
+    std::array<InputMap, kMaxPlayers> m_missionStickInputs;
+    std::array<InputMap, kMaxPlayers> m_virtuaGunInputs;
+    std::array<InputMap, kMaxPlayers> m_shuttleMouseInputs;
 
     // Visionmir: the Home button of player 1, which follows player 1's device
     InputMap m_homeInputs;

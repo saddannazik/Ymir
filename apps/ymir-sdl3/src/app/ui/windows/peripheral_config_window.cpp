@@ -52,11 +52,26 @@ namespace {
                element.gamepadAxis2D.axis == input::GamepadAxis2D::LeftStick;
     }
 
-    peripheral::PeripheralType CurrentType(SharedContext &ctx, uint32 portIndex) {
+    peripheral::PeripheralType CurrentType(SharedContext &ctx, Settings &settings, uint32 portIndex) {
+        // Players on the multitap: what the settings say (the multitap connector follows them)
+        if (portIndex >= kDirectPlayers || (portIndex == 1 && settings.input.multitap.Get() != 0)) {
+            return settings.input.ports[portIndex].type.Get();
+        }
         std::unique_lock lock{ctx.locks.peripherals};
         auto &smpc = ctx.saturn.GetSMPC();
         auto &port = portIndex == 0 ? smpc.GetPeripheralPort1() : smpc.GetPeripheralPort2();
         return port.GetPeripheral().GetType();
+    }
+
+    // Where a player is plugged: "porta 1", "porta 2" or "multitap, entrada A".."F"
+    std::string PlugName(Settings &settings, uint32 portIndex) {
+        if (portIndex == 0) {
+            return "Porta 1 do Saturn";
+        }
+        if (settings.input.multitap.Get() == 0) {
+            return "Porta 2 do Saturn";
+        }
+        return fmt::format("Multitap na porta 2, entrada {}", static_cast<char>('A' + portIndex - 1));
     }
 
 } // namespace
@@ -75,8 +90,8 @@ PeripheralConfigWindow::PeripheralConfigWindow(SharedContext &context)
 }
 
 void PeripheralConfigWindow::Open(uint32 portIndex, uint32 slotIndex) {
-    m_portIndex = std::min(portIndex, 1u);
-    m_slotIndex = std::min(slotIndex, 0u); // TODO: support multi-tap
+    m_portIndex = std::min(portIndex, kMaxPlayers - 1);
+    m_slotIndex = slotIndex;
     m_selectTab = true;
     if (!WindowBase::Open) {
         TakeSnapshot();
@@ -86,7 +101,8 @@ void PeripheralConfigWindow::Open(uint32 portIndex, uint32 slotIndex) {
 
 void PeripheralConfigWindow::TakeSnapshot() {
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();
-    for (uint32 port = 0; port < 2; port++) {
+    m_snapshot.multitap = settings.input.multitap.Get();
+    for (uint32 port = 0; port < kMaxPlayers; port++) {
         auto &binds = settings.input.ports[port].controlPad.binds;
         for (size_t i = 0; i < kPadBinds.size(); i++) {
             m_snapshot.controlPad[port][i] = (binds.*kPadBinds[i]).elements;
@@ -113,7 +129,7 @@ void PeripheralConfigWindow::RestoreSnapshot() {
     }
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();
     m_context.inputContext.CancelCapture();
-    for (uint32 port = 0; port < 2; port++) {
+    for (uint32 port = 0; port < kMaxPlayers; port++) {
         auto &binds = settings.input.ports[port].controlPad.binds;
         for (size_t i = 0; i < kPadBinds.size(); i++) {
             (binds.*kPadBinds[i]).elements = m_snapshot.controlPad[port][i];
@@ -134,6 +150,9 @@ void PeripheralConfigWindow::RestoreSnapshot() {
     }
     settings.input.ports[0].home.elements = m_snapshot.home;
     settings.input.gamepad.lsDeadzone = m_snapshot.deadzone;
+    if (settings.input.multitap.Get() != m_snapshot.multitap) {
+        settings.input.multitap = m_snapshot.multitap;
+    }
     settings.MakeDirty();
     m_context.EnqueueEvent(events::gui::RebindInputs());
 }
@@ -165,13 +184,28 @@ void PeripheralConfigWindow::DrawContents() {
     const float footerHeight = ImGui::GetFrameHeight() + style.ItemSpacing.y * 2.0f + fontSize * 0.5f;
 
     if (ImGui::BeginTabBar("##controles_tabs")) {
-        for (uint32 port = 0; port < 2; port++) {
+        // 2 players, or 7 with the multitap on port 2
+        auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+        const uint32 players = settings.ActivePlayers();
+        if (m_portIndex >= players) {
+            m_portIndex = 0;
+            m_selectTab = true;
+        }
+        for (uint32 port = 0; port < players; port++) {
             ImGuiTabItemFlags flags = ImGuiTabItemFlags_None;
             if (m_selectTab && port == m_portIndex) {
                 flags |= ImGuiTabItemFlags_SetSelected;
             }
-            const std::string label = fmt::format("   Jogador {}   ###jogador{}", port + 1, port + 1);
-            if (ImGui::BeginTabItem(label.c_str(), nullptr, flags)) {
+            // With the multitap the tabs get narrower, and the connector letter shows after the name
+            const std::string label =
+                players > kDirectPlayers
+                    ? (port == 0 ? fmt::format(" Jogador 1 ###jogador1")
+                                 : fmt::format(" Jogador {} ({}) ###jogador{}", port + 1,
+                                               static_cast<char>('A' + port - 1), port + 1))
+                    : fmt::format("   Jogador {}   ###jogador{}", port + 1, port + 1);
+            const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, flags);
+            ImGui::SetItemTooltip("%s", PlugName(settings, port).c_str());
+            if (open) {
                 if (!m_selectTab) {
                     m_portIndex = port;
                 }
@@ -188,16 +222,6 @@ void PeripheralConfigWindow::DrawContents() {
             }
         }
 
-        // Players 3 and 4 need a multitap, which Ymir doesn't emulate yet
-        ImGui::BeginDisabled();
-        for (uint32 player = 3; player <= 4; player++) {
-            const std::string label = fmt::format("{} Jogador {}###jogador{}", ICON_MS_LOCK, player, player);
-            if (ImGui::BeginTabItem(label.c_str())) {
-                ImGui::EndTabItem();
-            }
-            ImGui::SetItemTooltip("Precisa de um multitap, que o Ymir ainda não emula.");
-        }
-        ImGui::EndDisabled();
         ImGui::EndTabBar();
     }
     m_selectTab = false;
@@ -242,9 +266,10 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
 
     const float squareSize = fontSize * 0.8f;
     const float gap = fontSize * 1.2f;
-    const float deviceWidth = std::floor(availWidth * 0.27f);
-    const float deadzoneWidth = std::floor(availWidth * 0.15f);
-    const float typeWidth = availWidth - squareSize - deviceWidth - deadzoneWidth - gap * 3.0f;
+    const float deviceWidth = std::floor(availWidth * 0.25f);
+    const float multitapWidth = std::floor(availWidth * 0.19f);
+    const float deadzoneWidth = std::floor(availWidth * 0.12f);
+    const float typeWidth = availWidth - squareSize - deviceWidth - multitapWidth - deadzoneWidth - gap * 4.0f;
 
     // A combo with its name centered above it
     auto labeled = [&](const char *label, float width, auto &&fn) {
@@ -388,13 +413,16 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
 
     ImGui::SameLine(0.0f, gap);
     labeled("Controle", typeWidth, [&] {
-        std::unique_lock lock{m_context.locks.peripherals};
-        auto &smpc = m_context.saturn.GetSMPC();
-        auto &port = portIndex == 0 ? smpc.GetPeripheralPort1() : smpc.GetPeripheralPort2();
-        auto &periph = port.GetPeripheral();
-        if (ImGui::BeginCombo("##periph_type", periph.GetName().data())) {
+        // On the multitap only the Saturn Control Pad and the 3D Control Pad fit
+        const bool onMultitap = portIndex >= 1 && settings.input.multitap.Get() != 0;
+        const auto current = CurrentType(m_context, settings, portIndex);
+        if (ImGui::BeginCombo("##periph_type", peripheral::GetPeripheralName(current).data())) {
             for (auto type : peripheral::kTypes) {
-                if (ImGui::Selectable(peripheral::GetPeripheralName(type).data(), periph.GetType() == type)) {
+                if (onMultitap && type != peripheral::PeripheralType::None &&
+                    type != peripheral::PeripheralType::ControlPad && type != peripheral::PeripheralType::AnalogPad) {
+                    continue;
+                }
+                if (ImGui::Selectable(peripheral::GetPeripheralName(type).data(), current == type)) {
                     settings.input.ports[portIndex].type = type;
                     settings.MakeDirty();
                     m_context.EnqueueEvent(events::gui::RebindInputs());
@@ -402,6 +430,31 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
             }
             ImGui::EndCombo();
         }
+    });
+
+    ImGui::SameLine(0.0f, gap);
+    labeled("Multitap", multitapWidth, [&] {
+        // The same for the whole console: changing it on any tab changes it on all of them
+        static constexpr const char *kMultitapNames[] = {"Desligado", "Porta 2 (até 7 jogadores)"};
+        const int value = std::clamp(settings.input.multitap.Get(), 0, 1);
+        if (ImGui::BeginCombo("##multitap", kMultitapNames[value])) {
+            for (int n = 0; n < 2; ++n) {
+                if (ImGui::Selectable(kMultitapNames[n], n == value) && n != value) {
+                    m_context.inputContext.CancelCapture();
+                    {
+                        std::unique_lock lock{m_context.locks.peripherals};
+                        settings.input.multitap = n;
+                    }
+                    settings.MakeDirty();
+                }
+            }
+            ImGui::BeginDisabled();
+            ImGui::Selectable("Portas 1 e 2 (até 12) - depois");
+            ImGui::EndDisabled();
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("Multitap (6Player): liga até 6 controles na porta 2 do Saturn.\n"
+                              "Vale para o console todo. Só funciona nos jogos que aceitam multitap.");
     });
 
     ImGui::SameLine(0.0f, gap);
@@ -473,7 +526,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     DrawTopRow(portIndex);
     ImGui::Dummy(ImVec2(0, fontSize * 0.6f));
 
-    const auto type = CurrentType(m_context, portIndex);
+    const auto type = CurrentType(m_context, settings, portIndex);
     const int device = portSettings.device;
     input::InputBind *home = portIndex == 0 ? &portSettings.home : nullptr;
 
@@ -631,20 +684,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
             ImGui::EndPopup();
         }
 
-        ImGui::BeginDisabled();
-        bool multitap = false;
-        ImGui::Checkbox("Multitap (até 4 jogadores)", &multitap);
-        if (stackedWidth > 0.0f) {
-            // In the left column: the list goes under the box
-            ImGui::SetNextItemWidth(stackedWidth);
-        } else {
-            ImGui::SameLine(0.0f, fontSize);
-            ImGui::SetNextItemWidth(fontSize * 12.0f);
-        }
-        if (ImGui::BeginCombo("##multitap", "Em breve")) {
-            ImGui::EndCombo();
-        }
-        ImGui::EndDisabled();
+        (void)stackedWidth;
     };
     if (proPage) {
         m_controlPadView.SetLeftExtra(drawOptions);
@@ -687,8 +727,8 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
 
     // ---- Bottom of the tab: options on the left, Padrão and Limpar on the right -------------------------------------
     const float buttonWidth = fontSize * 6.5f;
-    // The Pro page draws the options in its left column, so only Padrão and Limpar stay at the bottom
-    const float rowHeight = ImGui::GetFrameHeightWithSpacing() * (proPage ? 1.0f : 2.0f);
+    // One row: the option on the left (on the Pro page it's in the left column) and Padrão and Limpar on the right
+    const float rowHeight = ImGui::GetFrameHeightWithSpacing();
     const float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
                                    ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
     ImGui::SetCursorPosY(bottomY);
@@ -701,7 +741,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
 
     const float right = ImGui::GetWindowContentRegionMax().x;
     ImGui::SetCursorPos(ImVec2(right - buttonWidth * 2.0f - style.ItemSpacing.x,
-                               bottomY + (proPage ? 0.0f : ImGui::GetFrameHeightWithSpacing())));
+                               bottomY));
     ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
     if (ImGui::Button("Padrão", ImVec2(buttonWidth, 0))) {
         if (isAnalogPad) {

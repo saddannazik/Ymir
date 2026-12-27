@@ -1037,5 +1037,10 @@ void InputService::ReadPeripheral(ymir::peripheral::PeripheralReport &report) {
 // Explicit instantiations of templates for ports 1 and 2
 template void InputService::ReadPeripheral<1>(ymir::peripheral::PeripheralReport &report);
 template void InputService::ReadPeripheral<2>(ymir::peripheral::PeripheralReport &report);
+template void InputService::ReadPeripheral<3>(ymir::peripheral::PeripheralReport &report);
+template void InputService::ReadPeripheral<4>(ymir::peripheral::PeripheralReport &report);
+template void InputService::ReadPeripheral<5>(ymir::peripheral::PeripheralReport &report);
+template void InputService::ReadPeripheral<6>(ymir::peripheral::PeripheralReport &report);
+template void InputService::ReadPeripheral<7>(ymir::peripheral::PeripheralReport &report);
 
 } // namespace app::services

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <app/players.hpp>
 #include <app/audio_system.hpp>
 #include <app/display.hpp>
 #include <app/message.hpp>
@@ -662,12 +663,12 @@ struct SharedContext {
         }
     };
 
-    std::array<ControlPadInput, 2> controlPadInputs;
-    std::array<AnalogPadInput, 2> analogPadInputs;
-    std::array<ArcadeRacerInput, 2> arcadeRacerInputs;
-    std::array<MissionStickInput, 2> missionStickInputs;
-    std::array<VirtuaGunInput, 2> virtuaGunInputs;
-    std::array<ShuttleMouseInput, 2> shuttleMouseInputs;
+    std::array<ControlPadInput, kMaxPlayers> controlPadInputs;
+    std::array<AnalogPadInput, kMaxPlayers> analogPadInputs;
+    std::array<ArcadeRacerInput, kMaxPlayers> arcadeRacerInputs;
+    std::array<MissionStickInput, kMaxPlayers> missionStickInputs;
+    std::array<VirtuaGunInput, kMaxPlayers> virtuaGunInputs;
+    std::array<ShuttleMouseInput, kMaxPlayers> shuttleMouseInputs;
 
     int gameControllerDBCount = 0;
 

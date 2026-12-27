@@ -336,11 +336,38 @@ static void InsertPeripheral(peripheral::PeripheralType type, peripheral::Periph
     }
 }
 
+// Visionmir: port 2 holds either player 2 directly or, with the multitap on, players 2 to 7 on its six connectors.
+// Only the Saturn Control Pad and the 3D Control Pad go on the multitap.
+static void ConnectPort2(SharedContext &ctx) {
+    auto &settings = ctx.serviceLocator.GetRequired<Settings>();
+    auto &port = ctx.saturn.instance->SMPC.GetPeripheralPort2();
+    const bool multitap = settings.input.multitap.Get() != 0;
+    port.SetMultitap(multitap);
+    if (!multitap) {
+        for (uint32 slot = 0; slot < peripheral::PeripheralPort::kMultitapSlots; ++slot) {
+            port.DisconnectSlot(slot);
+        }
+        InsertPeripheral(settings.input.ports[1].type.Get(), port);
+        return;
+    }
+    port.DisconnectPeripherals();
+    for (uint32 slot = 0; slot < peripheral::PeripheralPort::kMultitapSlots; ++slot) {
+        switch (settings.input.ports[1 + slot].type.Get()) {
+        case peripheral::PeripheralType::ControlPad: port.ConnectControlPad(slot); break;
+        case peripheral::PeripheralType::AnalogPad: port.ConnectAnalogPad(slot); break;
+        default: port.DisconnectSlot(slot); break;
+        }
+    }
+}
+
 EmuEvent InsertPeripheral(uint32 port, ymir::peripheral::PeripheralType type) {
     return RunFunction([=](SharedContext &ctx) {
         std::unique_lock lock{ctx.locks.peripherals};
-        InsertPeripheral(type, port == 0 ? ctx.saturn.instance->SMPC.GetPeripheralPort1()
-                                         : ctx.saturn.instance->SMPC.GetPeripheralPort2());
+        if (port == 0) {
+            InsertPeripheral(type, ctx.saturn.instance->SMPC.GetPeripheralPort1());
+        } else {
+            ConnectPort2(ctx);
+        }
     });
 }
 

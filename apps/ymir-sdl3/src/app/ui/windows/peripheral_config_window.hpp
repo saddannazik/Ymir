@@ -1,5 +1,6 @@
 #pragma once
 
+#include <app/players.hpp>
 #include <app/ui/window_base.hpp>
 
 #include <app/ui/views/settings/analog_pad_config_view.hpp>
@@ -46,15 +47,16 @@ private:
     static constexpr size_t kNumPadBinds = 14;
     using BindElements = std::array<input::InputElement, input::kNumBindsPerInput>;
     struct Snapshot {
-        std::array<std::array<BindElements, kNumPadBinds>, 2> controlPad;
-        std::array<std::array<BindElements, 18>, 2> analogPad;
-        std::array<ymir::peripheral::PeripheralType, 2> type;
-        std::array<int, 2> device{-1, -1};
-        std::array<int, 2> color{-1, -1};
+        std::array<std::array<BindElements, kNumPadBinds>, kMaxPlayers> controlPad;
+        std::array<std::array<BindElements, 18>, kMaxPlayers> analogPad;
+        std::array<ymir::peripheral::PeripheralType, kMaxPlayers> type;
+        std::array<int, kMaxPlayers> device{};
+        std::array<int, kMaxPlayers> color{};
         BindElements home{};
-        std::array<bool, 2> proEnabled{};
-        std::array<std::array<int, 4>, 2> proMirror{};
-        std::array<std::array<int, 4>, 2> stickShortcuts{};
+        std::array<bool, kMaxPlayers> proEnabled{};
+        std::array<std::array<int, 4>, kMaxPlayers> proMirror{};
+        std::array<std::array<int, 4>, kMaxPlayers> stickShortcuts{};
+        int multitap = 0;
         float deadzone = 0.0f;
         bool valid = false;
     };

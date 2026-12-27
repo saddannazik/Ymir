@@ -803,7 +803,7 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         map.map[bind.action].insert(&bind);
     };
 
-    for (uint32 i = 0; i < 2; ++i) {
+    for (uint32 i = 0; i < kMaxPlayers; ++i) {
         m_controlPadInputs[i].context = &m_context.controlPadInputs[i];
         m_analogPadInputs[i].context = &m_context.analogPadInputs[i];
         m_arcadeRacerInputs[i].context = &m_context.arcadeRacerInputs[i];
@@ -1010,7 +1010,7 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         mapInput(inputMap, binds.speedToggle);
     };
 
-    for (uint32 i = 0; i < 2; ++i) {
+    for (uint32 i = 0; i < kMaxPlayers; ++i) {
         mapControlPad(m_controlPadInputs[i], input.ports[i].controlPad.binds);
         mapAnalogPad(m_analogPadInputs[i], input.ports[i].analogPad.binds);
         mapArcadeRacer(m_arcadeRacerInputs[i], input.ports[i].arcadeRacer.binds);
@@ -1085,13 +1085,20 @@ void Settings::ResetToDefaults() {
         input.ports[1].type = PeriphType::None;
         input.ports[0].device = -1;
         input.ports[1].device = -1;
+        // Visionmir: players 3 to 7 only play with the multitap on
+        for (uint32 i = kDirectPlayers; i < kMaxPlayers; ++i) {
+            input.ports[i].type = PeriphType::ControlPad;
+            input.ports[i].device = static_cast<int>(i); // "Controle N+1"
+        }
+        input.multitap = 0;
 
         using namespace app::config_defaults::input;
 
         (void)ResetHotkeys();
 
-        for (uint32 i = 0; i < 2; ++i) {
+        for (uint32 i = 0; i < kMaxPlayers; ++i) {
             auto &port = input.ports[i];
+            const uint32 d = std::min<uint32>(i, 1); // defaults of the crosshair: player 1, or player 2 for the others
             (void)ResetBinds(port.controlPad.binds, true);
             (void)ResetBinds(port.analogPad.binds, true);
             (void)ResetBinds(port.arcadeRacer.binds, true);
@@ -1103,12 +1110,12 @@ void Settings::ResetToDefaults() {
 
             port.virtuaGun.speed = virtua_gun::kDefaultSpeed;
             port.virtuaGun.speedBoostFactor = virtua_gun::kDefaultSpeedBoostFactor;
-            port.virtuaGun.crosshair.color = virtua_gun::crosshair::kDefaultColor[i];
-            port.virtuaGun.crosshair.radius = virtua_gun::crosshair::kDefaultRadius[i];
-            port.virtuaGun.crosshair.thickness = virtua_gun::crosshair::kDefaultThickness[i];
-            port.virtuaGun.crosshair.rotation = virtua_gun::crosshair::kDefaultRotation[i];
-            port.virtuaGun.crosshair.strokeColor = virtua_gun::crosshair::kDefaultStrokeColor[i];
-            port.virtuaGun.crosshair.strokeThickness = virtua_gun::crosshair::kDefaultStrokeThickness[i];
+            port.virtuaGun.crosshair.color = virtua_gun::crosshair::kDefaultColor[d];
+            port.virtuaGun.crosshair.radius = virtua_gun::crosshair::kDefaultRadius[d];
+            port.virtuaGun.crosshair.thickness = virtua_gun::crosshair::kDefaultThickness[d];
+            port.virtuaGun.crosshair.rotation = virtua_gun::crosshair::kDefaultRotation[d];
+            port.virtuaGun.crosshair.strokeColor = virtua_gun::crosshair::kDefaultStrokeColor[d];
+            port.virtuaGun.crosshair.strokeThickness = virtua_gun::crosshair::kDefaultStrokeThickness[d];
 
             port.shuttleMouse.speed = shuttle_mouse::kDefaultSpeed;
             port.shuttleMouse.speedBoostFactor = shuttle_mouse::kDefaultSpeedBoostFactor;
@@ -1577,14 +1584,14 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                             using namespace crosshair;
                             auto &xhair = virtuaGun.crosshair;
                             Parse(tblCrosshair, "Color", xhair.color);
-                            Parse(tblCrosshair, "Radius", xhair.radius, kDefaultRadius[portIndex], kMinRadius,
+                            Parse(tblCrosshair, "Radius", xhair.radius, kDefaultRadius[std::min<uint32>(portIndex, 1)], kMinRadius,
                                   kMaxRadius);
-                            Parse(tblCrosshair, "Thickness", xhair.thickness, kDefaultThickness[portIndex],
+                            Parse(tblCrosshair, "Thickness", xhair.thickness, kDefaultThickness[std::min<uint32>(portIndex, 1)],
                                   kMinThickness, kMaxThickness);
                             Parse(tblCrosshair, "Rotation", xhair.rotation);
                             Parse(tblCrosshair, "StrokeColor", xhair.strokeColor);
                             Parse(tblCrosshair, "StrokeThickness", xhair.strokeThickness,
-                                  kDefaultStrokeThickness[portIndex], kMinStrokeThickness, kMaxStrokeThickness);
+                                  kDefaultStrokeThickness[std::min<uint32>(portIndex, 1)], kMinStrokeThickness, kMaxStrokeThickness);
                         }
 
                         Parse(tblVirtuaGun, "Speed", virtuaGun.speed, kDefaultSpeed, kMinSpeed, kMaxSpeed);
@@ -1618,6 +1625,15 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         };
         parsePort("Port1", 0);
         parsePort("Port2", 1);
+        parsePort("Port3", 2);
+        parsePort("Port4", 3);
+        parsePort("Port5", 4);
+        parsePort("Port6", 5);
+        parsePort("Port7", 6);
+        Parse(tblInput, "Multitap", input.multitap);
+        if (input.multitap.Get() < 0 || input.multitap.Get() > 1) {
+            input.multitap = 0;
+        }
 
         if (auto tblMouse = tblInput["Mouse"]) {
             Parse(tblMouse, "CaptureMode", input.mouse.captureMode);
@@ -2076,6 +2092,12 @@ SettingsSaveResult Settings::Save() {
         {"Input", toml::table{{
             {"Port1", makePortTable(0)},
             {"Port2", makePortTable(1)},
+            {"Port3", makePortTable(2)},
+            {"Port4", makePortTable(3)},
+            {"Port5", makePortTable(4)},
+            {"Port6", makePortTable(5)},
+            {"Port7", makePortTable(6)},
+            {"Multitap", input.multitap.Get()},
             {"Mouse", toml::table{{
                 {"CaptureMode", ToTOML(input.mouse.captureMode)},
                 {"LockToDisplay", input.mouse.lockToDisplay},
@@ -2269,14 +2291,14 @@ void Settings::RebindInputs() {
     bindAll(m_homeInputs);
     inputContext.ClearContextDevices();
     inputContext.SetContextDevice(m_homeInputs.context, input.ports[0].device);
-    for (uint32 i = 0; i < 2; ++i) {
+    for (uint32 i = 0; i < kMaxPlayers; ++i) {
         for (InputMap *map : {&m_controlPadInputs[i], &m_analogPadInputs[i], &m_arcadeRacerInputs[i],
                               &m_missionStickInputs[i], &m_virtuaGunInputs[i], &m_shuttleMouseInputs[i]}) {
             inputContext.SetContextDevice(map->context, input.ports[i].device);
         }
     }
 
-    for (uint32 i = 0; i < 2; ++i) {
+    for (uint32 i = 0; i < ActivePlayers(); ++i) {
         switch (input.ports[i].type) {
         case peripheral::PeripheralType::None: break;
         case peripheral::PeripheralType::ControlPad: bindAll(m_controlPadInputs[i]); break;
@@ -2295,7 +2317,7 @@ void Settings::RebindInputs() {
 
 void Settings::ApplyProMirrors() {
     auto &inputContext = m_context.inputContext;
-    for (uint32 i = 0; i < 2; ++i) {
+    for (uint32 i = 0; i < ActivePlayers(); ++i) {
         auto &port = input.ports[i];
         if (!port.pro.enabled || port.device < 0) {
             continue;
@@ -2432,7 +2454,7 @@ void Settings::SyncInputSettings() {
     sync(m_actionInputs);
     sync(m_homeInputs);
 
-    for (uint32 i = 0; i < 2; ++i) {
+    for (uint32 i = 0; i < ActivePlayers(); ++i) {
         switch (input.ports[i].type) {
         case peripheral::PeripheralType::None: break;
         case peripheral::PeripheralType::ControlPad: sync(m_controlPadInputs[i]); break;
@@ -2595,6 +2617,23 @@ std::unordered_set<input::MappedAction> Settings::ResetBinds(Input::Port::Contro
         rebindCtx.Rebind(binds.left, {{{Key::Left}, {Key::Delete}}});
         rebindCtx.Rebind(binds.right, {{{Key::Right}, {Key::PageDown}}});
         rebindCtx.Rebind(binds.dpad, {{{1, GPAxis2::DPad}, {1, GPAxis2::LeftStick}}});
+    } else {
+        // Visionmir: players 3 to 7 (multitap) start with "Controle N" buttons only, no keys
+        for (uint32 i = kDirectPlayers; i < kMaxPlayers; ++i) {
+            if (&binds != &input.ports[i].controlPad.binds) {
+                continue;
+            }
+            rebindCtx.Rebind(binds.a, {{{i, GPBtn::X}}});
+            rebindCtx.Rebind(binds.b, {{{i, GPBtn::A}}});
+            rebindCtx.Rebind(binds.c, {{{i, GPBtn::B}}});
+            rebindCtx.Rebind(binds.x, {{{i, GPBtn::LeftBumper}}});
+            rebindCtx.Rebind(binds.y, {{{i, GPBtn::Y}}});
+            rebindCtx.Rebind(binds.z, {{{i, GPBtn::RightBumper}}});
+            rebindCtx.Rebind(binds.l, {{{i, GPBtn::LeftTrigger}}});
+            rebindCtx.Rebind(binds.r, {{{i, GPBtn::RightTrigger}}});
+            rebindCtx.Rebind(binds.start, {{{i, GPBtn::Start}}});
+            rebindCtx.Rebind(binds.dpad, {{{i, GPAxis2::DPad}, {i, GPAxis2::LeftStick}}});
+        }
     }
 
     RebindInputs();
@@ -2958,7 +2997,7 @@ std::unordered_set<input::MappedAction> Settings::ResetBinds(Input::Port::Shuttl
 }
 
 Settings::InputMap &Settings::GetInputMapForContext(void *context) {
-    for (uint32 i = 0; i < 2; ++i) {
+    for (uint32 i = 0; i < kMaxPlayers; ++i) {
         if (context == &m_context.controlPadInputs[i]) {
             return m_controlPadInputs[i];
         }

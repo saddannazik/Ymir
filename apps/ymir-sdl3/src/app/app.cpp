@@ -396,15 +396,22 @@ int App::Run(const CommandLineOptions &options) {
         auto &inputSettings = settings.input;
         auto &inputContext = m_context.inputContext;
 
-        for (uint32 port = 0; port < 2; ++port) {
+        for (uint32 port = 0; port < kMaxPlayers; ++port) {
             inputSettings.ports[port].type.Observe([&, port = port](ymir::peripheral::PeripheralType type) {
                 m_context.EnqueueEvent(events::emu::InsertPeripheral(port, type));
-                bool changed = m_mouseCaptureService.SetPeripheralType(port, type);
-                if (changed) {
-                    m_mouseCaptureService.ReleaseAllMice();
+                if (port < kDirectPlayers) {
+                    bool changed = m_mouseCaptureService.SetPeripheralType(port, type);
+                    if (changed) {
+                        m_mouseCaptureService.ReleaseAllMice();
+                    }
                 }
             });
         }
+        // Visionmir: the multitap on port 2 (6Player) holds players 2 to 7
+        inputSettings.multitap.Observe([&](int) {
+            m_context.EnqueueEvent(events::emu::InsertPeripheral(1, inputSettings.ports[1].type.Get()));
+            m_context.EnqueueEvent(events::gui::RebindInputs());
+        });
         inputSettings.gamepad.lsDeadzone.Observe(inputContext.GamepadLSDeadzone);
         inputSettings.gamepad.rsDeadzone.Observe(inputContext.GamepadRSDeadzone);
         inputSettings.gamepad.analogToDigitalSensitivity.Observe(inputContext.GamepadAnalogToDigitalSens);
@@ -1382,6 +1389,16 @@ void App::RunEmulator() {
         util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<1>>(&m_inputService));
     m_context.saturn.instance->SMPC.GetPeripheralPort2().SetPeripheralReportCallback(
         util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<2>>(&m_inputService));
+    {
+        // Visionmir: the six connectors of the multitap on port 2 are players 2 to 7
+        auto &port2 = m_context.saturn.instance->SMPC.GetPeripheralPort2();
+        port2.SetSlotReportCallback(0, util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<2>>(&m_inputService));
+        port2.SetSlotReportCallback(1, util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<3>>(&m_inputService));
+        port2.SetSlotReportCallback(2, util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<4>>(&m_inputService));
+        port2.SetSlotReportCallback(3, util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<5>>(&m_inputService));
+        port2.SetSlotReportCallback(4, util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<6>>(&m_inputService));
+        port2.SetSlotReportCallback(5, util::MakeClassMemberOptionalCallback<&services::InputService::ReadPeripheral<7>>(&m_inputService));
+    }
 
     auto &inputContext = m_context.inputContext;
 
@@ -4009,7 +4026,7 @@ void App::UpdateProStickShortcuts() {
         actions::cd_drive::OpenCloseTray,     actions::visionmir::Home,
     };
 
-    for (uint32 port = 0; port < 2; ++port) {
+    for (uint32 port = 0; port < kMaxPlayers; ++port) {
         auto &portSettings = settings.input.ports[port];
         auto &held = m_proStickDirs[port];
         std::array<int, 4> shortcut{};

@@ -802,8 +802,13 @@ void SMPC::TriggerVBlankIN() {
 void SMPC::ReadPeripherals() {
     m_intbackReportOffset = 0;
 
-    const size_t port1Len = m_port1.UpdateInputs();
-    const size_t port2Len = m_port2.UpdateInputs();
+    // In 15-byte mode the SMPC reads at most 15 bytes from a port; a multitap can report more than that
+    auto portLen = [](const peripheral::PeripheralPort &port, uint8 mode) -> size_t {
+        const size_t len = port.UpdateInputs();
+        return (port.IsMultitap() && mode == 0) ? std::min<size_t>(len, 15) : len;
+    };
+    const size_t port1Len = portLen(m_port1, m_port1mode);
+    const size_t port2Len = portLen(m_port2, m_port2mode);
     m_intbackReport.resize(port1Len + port2Len);
     m_port1.Read(std::span<uint8>{m_intbackReport.begin(), port1Len});
     m_port2.Read(std::span<uint8>{m_intbackReport.begin() + port1Len, port2Len});
