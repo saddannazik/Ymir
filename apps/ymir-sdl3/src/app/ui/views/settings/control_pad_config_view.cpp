@@ -673,15 +673,11 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         DrawPicture(pb, kind, color, inputCtx, device, centerWidth);
         const bool proRow = kind == PadKind::ProPad && pro != nullptr;
         if (proRow) {
-            // Modern controller: two boxes side by side under the picture. "Botões do meio": Start alone, then ◀ (a
-            // mirror list) and ○ Home (player 1) under it. "Analógicos": both sticks, moving live, with the dead zone.
+            // Modern controller: the "Botões do meio" box under the picture: Start alone, then ◀ (a mirror list) and
+            // ○ Home (player 1) under it. The "Analógicos" box goes in the right column, under "Botões".
             const float middleWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
-            const float stickSize = std::floor(
-                std::clamp((centerWidth - middleWidth - gap * 0.5f - boxPadding * 2.0f - gap) * 0.5f, fontSize * 4.0f,
-                           fontSize * 5.5f));
-            const float sticksWidth = stickSize * 2.0f + gap + boxPadding * 2.0f;
             ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
-            centerIn(x, centerWidth, middleWidth + gap * 0.5f + sticksWidth);
+            centerIn(x, centerWidth, middleWidth);
             box("Botões do meio", middleWidth, [&] {
                 const float bx = ImGui::GetCursorPosX();
                 centerIn(bx, innerWidth, cellWidth);
@@ -695,18 +691,6 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                     ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
                                           "Deixe vazio para usar este botão como atalho.");
                 }
-            });
-            ImGui::SameLine(0.0f, gap * 0.5f);
-            box("Analógicos", sticksWidth, [&] {
-                // The D-pad only moves the left stick's dot while the stick plays as the D-pad ("Usar analógico como
-                // direcional"); unchecked, the stick is free (for emulator shortcuts)
-                DrawStickBox("Esquerdo", device, false, stickSize, showLeftStick ? &pb : nullptr);
-                ImGui::SameLine(0.0f, gap);
-                DrawStickBox("Direito", device, true, stickSize);
-                const char *dz = "zona morta";
-                ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
-                                     std::max(0.0f, (stickSize * 2.0f + gap - ImGui::CalcTextSize(dz).x) * 0.5f));
-                ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 0.8f), "%s", dz);
             });
         } else {
             // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
@@ -749,6 +733,23 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         centerIn(x, faceInnerWidth, cellWidth);
         cell("B", B(PadKey::B));
     });
+    if (kind == PadKind::ProPad && pro != nullptr) {
+        // Both sticks of the modern controller, moving live, with the dead zone in the middle
+        ImGui::Dummy(ImVec2(0, gap * 0.5f));
+        box("Analógicos", faceSideWidth, [&] {
+            const float sx = ImGui::GetCursorPosX();
+            const float stickSize = std::floor(std::min(fontSize * 5.5f, (faceInnerWidth - gap) * 0.5f));
+            centerIn(sx, faceInnerWidth, stickSize * 2.0f + gap);
+            // The D-pad only moves the left stick's dot while the stick plays as the D-pad ("Usar analógico como
+            // direcional"); unchecked, the stick is free (for emulator shortcuts)
+            DrawStickBox("Esquerdo", device, false, stickSize, showLeftStick ? &pb : nullptr);
+            ImGui::SameLine(0.0f, gap);
+            DrawStickBox("Direito", device, true, stickSize);
+            const char *dz = "zona morta";
+            centerIn(sx, faceInnerWidth, ImGui::CalcTextSize(dz).x);
+            ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 0.8f), "%s", dz);
+        });
+    }
     if (kind == PadKind::ProPad && pro != nullptr && !showLeftStick) {
         // The left stick is free: each direction can run an emulator shortcut
         static constexpr const char *kShortcutNames[] = {
@@ -891,8 +892,8 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
     const float fontSize = ImGui::GetFontSize();
     float drawWidth = std::min(width, fontSize * 28.0f);
     const float aspect = m_picture.size.y / m_picture.size.x;
-    // The Pro page has the "Botões do meio" and "Analógicos" boxes under it
-    const float reserve = fontSize * (kind == PadKind::ProPad ? 14.0f : 8.5f);
+    // The Pro page has the "Botões do meio" box under it
+    const float reserve = fontSize * (kind == PadKind::ProPad ? 9.5f : 8.5f);
     const float maxHeight = std::max(fontSize * 8.0f, ImGui::GetContentRegionAvail().y - reserve);
     if (drawWidth * aspect > maxHeight) {
         drawWidth = std::floor(maxHeight / aspect);
