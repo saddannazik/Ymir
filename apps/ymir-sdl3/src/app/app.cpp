@@ -2789,39 +2789,9 @@ void App::RunEmulator() {
                             settingsWindow.RequestFocus();
                         }
                     }
-                    ImGui::Separator();
-                    if (ImGui::MenuItem(TR("Geral"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::General);
-                    }
-                    if (ImGui::MenuItem(TR("Interface"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::GUI);
-                    }
-                    if (ImGui::MenuItem(TR("Atalhos"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::Hotkeys);
-                    }
-                    if (ImGui::MenuItem(TR("Sistema"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::System);
-                    }
-                    if (ImGui::MenuItem(TR("IPL (BIOS)"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::IPL);
-                    }
+                    // Visionmir: only the window and the Controles window; the tabs are in the window itself
                     if (ImGui::MenuItem(TR("Controles"))) {
                         m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
-                    }
-                    if (ImGui::MenuItem(TR("Vídeo"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::Video);
-                    }
-                    if (ImGui::MenuItem(TR("Áudio"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::Audio);
-                    }
-                    if (ImGui::MenuItem(TR("Cartucho"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::Cartridge);
-                    }
-                    if (ImGui::MenuItem(TR("Drive de CD"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::CDBlock);
-                    }
-                    if (ImGui::MenuItem(TR("Ajustes"))) {
-                        settingsWindow.OpenTab(ui::SettingsTab::Tweaks);
                     }
 
                     ImGui::EndMenu();
