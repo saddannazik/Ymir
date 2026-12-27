@@ -500,10 +500,8 @@ int App::Run(const CommandLineOptions &options) {
     // Profile priority:
     // 1. -p option: force custom profile
     // 2. -u option: force user profile, e.g. ${HOME}/.local/share/StrikerX3/Ymir on Unix
-    // 3. portable profile from current dir, if it contains the settings file
-    // 4. portable profile from executable dir, if it contains the settings file
-    // 5. user profile, if it contains the settings file
-    // 6. show dialog to choose "installed" or "portable" mode
+    // 3. Visionmir: always the folder of the executable (portable), created on the first run. If it has no settings yet
+    //    but an old profile exists in the user folder (AppData on Windows), that profile is copied here once.
     // NOTE: Under Flatpak, portable profile isn't allowed; installed profile is forced
     if (!options.profilePath.empty()) {
         // -p option
@@ -512,82 +510,30 @@ int App::Run(const CommandLineOptions &options) {
         // -u option
         m_context.profile.UseUserProfilePath();
     } else {
-        bool hasSettingsFile = false;
-
+        bool forceUser = false;
 #ifdef __linux__
         // Force "installed" mode under Flatpak
-        if (getenv("FLATPAK_ID") != nullptr) {
-            m_context.profile.UseUserProfilePath();
-            hasSettingsFile = true; // skips all checks below
-        }
+        forceUser = getenv("FLATPAK_ID") != nullptr;
 #endif
-
-        // portable profile from current dir
-        if (!hasSettingsFile) {
-            m_context.profile.UsePortableProfilePath();
-            hasSettingsFile =
-                std::filesystem::is_regular_file(m_context.profile.GetPath(ProfilePath::Root) / kSettingsFile);
-        }
-
-        if (!hasSettingsFile) {
-            // portable profile from executable dir
+        if (forceUser) {
+            m_context.profile.UseUserProfilePath();
+        } else {
             m_context.profile.UseExecutableProfilePath();
-            hasSettingsFile =
-                std::filesystem::is_regular_file(m_context.profile.GetPath(ProfilePath::Root) / kSettingsFile);
-        }
-
-        if (!hasSettingsFile) {
-            // "installed" mode profile
-            m_context.profile.UseUserProfilePath();
-            hasSettingsFile =
-                std::filesystem::is_regular_file(m_context.profile.GetPath(ProfilePath::Root) / kSettingsFile);
-        }
-
-        if (!hasSettingsFile) {
-            // ask user between "installed" and "portable" modes
-            auto userPath = Profile::GetUserProfilePath();
-            auto portablePath = Profile::GetPortableProfilePath();
-
-            std::string message = fmt::format("No existing profile found.\n"
-                                              "Looks like this is the first time you're launching Ymir.\n"
-                                              "Choose where to place settings and data:\n"
-                                              "\n"
-                                              "Installed: User's home directory - {}\n"
-                                              "Portable: Current working directory - {}",
-                                              userPath, portablePath);
-
-            constexpr int bIDInstalled = 0;
-            constexpr int bIDPortable = 1;
-            constexpr int bIDCancel = 2;
-
-            SDL_MessageBoxButtonData buttons[] = {
-                {.flags = 0, .buttonID = bIDInstalled, .text = "Installed"},
-                {.flags = 0, .buttonID = bIDPortable, .text = "Portable"},
-                {.flags = SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, .buttonID = bIDCancel, .text = "Cancel"},
-            };
-#ifdef WIN32
-            std::reverse(std::begin(buttons), std::end(buttons));
-#endif
-
-            SDL_MessageBoxData messageboxdata = {.flags = SDL_MESSAGEBOX_INFORMATION,
-                                                 .window = nullptr,
-                                                 .title = "Ymir first time run - profile mode selection",
-                                                 .message = message.c_str(),
-                                                 .numbuttons = std::size(buttons),
-                                                 .buttons = &buttons[0],
-                                                 .colorScheme = nullptr};
-
-            int buttonid;
-
-            SDL_ShowMessageBox(&messageboxdata, &buttonid);
-
-            if (buttonid == bIDCancel) {
-                devlog::info<grp::base>("User cancelled profile path selection. Quitting.");
-                return 0;
-            } else if (buttonid == bIDInstalled) {
-                m_context.profile.UseUserProfilePath();
-            } else {
-                m_context.profile.UsePortableProfilePath();
+            const auto exeRoot = m_context.profile.GetPath(ProfilePath::Root);
+            const auto userRoot = Profile::GetUserProfilePath();
+            std::error_code ec{};
+            if (!std::filesystem::is_regular_file(exeRoot / kSettingsFile) &&
+                std::filesystem::is_regular_file(userRoot / kSettingsFile) &&
+                !std::filesystem::equivalent(exeRoot, userRoot, ec)) {
+                // Bring the old profile next to the executable (files already there are kept)
+                devlog::info<grp::base>("Copying the old profile from {} to {}", userRoot, exeRoot);
+                std::filesystem::copy(userRoot, exeRoot,
+                                      std::filesystem::copy_options::recursive |
+                                          std::filesystem::copy_options::skip_existing,
+                                      ec);
+                if (ec) {
+                    devlog::warn<grp::base>("Could not copy the old profile: {}", ec.message());
+                }
             }
         }
     }
