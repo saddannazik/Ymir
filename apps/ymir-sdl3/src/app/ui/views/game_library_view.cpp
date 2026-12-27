@@ -1250,9 +1250,11 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
 
     // Cover categories: Todas as categorias (Covers/Auto), EUA / Europa (Covers/USA-EUR), Japão (Covers/JPN)
     static constexpr const char *kCategoryNames[] = {"Todas as categorias", "EUA / Europa", "Japão"};
+    // Shape of each category, shown on the right
+    static constexpr const char *kCategoryRatios[] = {"qualquer", "5:8", "1:1"};
     if (ImGui::BeginMenu(label(ICON_MS_IMAGE, "Escolher capa").c_str())) {
         for (int c = 0; c < 3; ++c) {
-            if (ImGui::MenuItem(TR(kCategoryNames[c]))) {
+            if (ImGui::MenuItem(TR(kCategoryNames[c]), TR(kCategoryRatios[c]))) {
                 m_coverTarget = game.path;
                 m_coverTargetCategory = static_cast<CoverCategory>(c);
                 m_context.EnqueueEvent(events::gui::OpenFile({
@@ -1279,7 +1281,7 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
                 if (CoverInCategory(game.path, static_cast<CoverCategory>(c)).empty()) {
                     continue;
                 }
-                if (ImGui::MenuItem(TR(kCategoryNames[c]))) {
+                if (ImGui::MenuItem(TR(kCategoryNames[c]), TR(kCategoryRatios[c]))) {
                     RemoveCover(game.path, static_cast<CoverCategory>(c));
                 }
             }

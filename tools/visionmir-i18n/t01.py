@@ -401,3 +401,4 @@ T += [
 ("Coreia","Korea","Corea"),
 ("Desconhecida","Unknown","Desconocida"),
 ]
+T += [("qualquer","any","cualquiera")]
