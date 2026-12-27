@@ -1,5 +1,6 @@
 #include "arcade_racer_config_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/ui/widgets/common_widgets.hpp>
 
 #include <app/imgui_data.hpp>
@@ -162,7 +163,7 @@ void ArcadeRacerConfigView::Display(Settings::Input::Port::ArcadeRacer &controll
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(bind.action.name);
+                ImGui::TextUnformatted(TR_EN(bind.action.name));
             }
             for (uint32 i = 0; i < input::kNumBindsPerInput; i++) {
                 if (ImGui::TableNextColumn()) {

@@ -1,5 +1,6 @@
 #include "unbound_actions_widget.hpp"
 
+#include <app/i18n.hpp>
 #include <app/imgui_data.hpp>
 
 namespace app::ui::widgets {
@@ -49,7 +50,7 @@ void UnboundActionsWidget::Display() {
             } else {
                 category = "Unknown";
             }
-            ImGui::Text("%s - %s - %s", category, action.action.group, action.action.name);
+            ImGui::Text("%s - %s - %s", category, TR_EN(action.action.group), TR_EN(action.action.name));
         }
         ImGui::EndPopup();
     }

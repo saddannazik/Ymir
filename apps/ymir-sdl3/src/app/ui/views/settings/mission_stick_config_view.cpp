@@ -1,5 +1,6 @@
 #include "mission_stick_config_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/imgui_data.hpp>
 
 namespace app::ui {
@@ -49,7 +50,7 @@ void MissionStickConfigView::Display(Settings::Input::Port::MissionStick &contro
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(bind.action.name);
+                ImGui::TextUnformatted(TR_EN(bind.action.name));
             }
             for (uint32 i = 0; i < input::kNumBindsPerInput; i++) {
                 if (ImGui::TableNextColumn()) {

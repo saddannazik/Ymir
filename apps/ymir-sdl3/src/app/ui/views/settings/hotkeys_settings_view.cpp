@@ -23,10 +23,10 @@ void HotkeysSettingsView::Display() {
     m_unboundActionsWidget.Display();
     if (ImGui::BeginTable("hotkeys", 2 + input::kNumBindsPerInput,
                           ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY)) {
-        ImGui::TableSetupColumn("Tipo", ImGuiTableColumnFlags_WidthFixed, 80.0f * imguiData->displayScale);
-        ImGui::TableSetupColumn("Comando", ImGuiTableColumnFlags_WidthFixed, 200.0f * imguiData->displayScale);
+        ImGui::TableSetupColumn(TR("Tipo"), ImGuiTableColumnFlags_WidthFixed, 100.0f * imguiData->displayScale);
+        ImGui::TableSetupColumn(TR("Comando"), ImGuiTableColumnFlags_WidthFixed, 290.0f * imguiData->displayScale);
         for (size_t i = 0; i < input::kNumBindsPerInput; i++) {
-            ImGui::TableSetupColumn(fmt::format("Atalho {}", i + 1).c_str(), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            ImGui::TableSetupColumn(fmt::format(fmt::runtime(TR("Atalho {}")), i + 1).c_str(), ImGuiTableColumnFlags_WidthStretch, 1.0f);
         }
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
@@ -35,11 +35,11 @@ void HotkeysSettingsView::Display() {
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(bind.action.group);
+                ImGui::TextUnformatted(TR_EN(bind.action.group));
             }
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(bind.action.name);
+                ImGui::TextUnformatted(TR_EN(bind.action.name));
             }
             for (uint32 i = 0; i < input::kNumBindsPerInput; i++) {
                 if (ImGui::TableNextColumn()) {

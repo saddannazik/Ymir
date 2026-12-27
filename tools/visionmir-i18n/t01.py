@@ -296,3 +296,8 @@ T = [
 ("Idioma do programa","Program language","Idioma del programa"),
 ("Muda na hora, sem reiniciar. As janelas de depuração ficam com os termos técnicos em inglês.","Changes right away, no restart needed. Debug windows keep their technical terms in English.","Cambia al instante, sin reiniciar. Las ventanas de depuración mantienen los términos técnicos en inglés."),
 ]
+T += [
+("Tipo","Type","Tipo"),
+("Comando","Action","Acción"),
+("Atalho {}","Hotkey {}","Atajo {}"),
+]

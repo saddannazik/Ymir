@@ -43,7 +43,30 @@ namespace {
         }
     }
 
+    const std::unordered_map<std::string_view, const EntryEn *> &IndexEn() {
+        static const auto index = [] {
+            std::unordered_map<std::string_view, const EntryEn *> map;
+            for (const EntryEn &entry : kTableEn) {
+                map.emplace(entry.en, &entry);
+            }
+            return map;
+        }();
+        return index;
+    }
+
 } // namespace
+
+const char *TrEn(const char *text) {
+    if (text == nullptr || g_language == Language::English) {
+        return text;
+    }
+    const auto &index = IndexEn();
+    auto it = index.find(std::string_view{text});
+    if (it == index.end()) {
+        return text;
+    }
+    return g_language == Language::Spanish ? it->second->es : it->second->pt;
+}
 
 void SetLanguage(Language language) {
     std::lock_guard lock{g_mutex};

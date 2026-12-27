@@ -25,6 +25,10 @@ Language GetLanguage();
 // The text in the current language. The pointer stays valid until the language changes.
 const char *Tr(const char *text);
 
+// The same for texts written in English in the code (names of actions and hotkeys)
+const char *TrEn(const char *text);
+
 } // namespace app::i18n
 
 #define TR(text) ::app::i18n::Tr(text)
+#define TR_EN(text) ::app::i18n::TrEn(text)

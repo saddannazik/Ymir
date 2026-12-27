@@ -1,5 +1,6 @@
 #include "virtua_gun_config_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/imgui_data.hpp>
 
 namespace app::ui {
@@ -206,7 +207,7 @@ void VirtuaGunConfigView::Display(Settings::Input::Port::VirtuaGun &controllerSe
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(bind.action.name);
+                ImGui::TextUnformatted(TR_EN(bind.action.name));
             }
             for (uint32 i = 0; i < input::kNumBindsPerInput; i++) {
                 if (ImGui::TableNextColumn()) {
