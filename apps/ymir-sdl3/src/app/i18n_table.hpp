@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 364> kTable{{
+inline constexpr std::array<Entry, 369> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -377,6 +377,11 @@ inline constexpr std::array<Entry, 364> kTable{{
     {"Muda só o nome mostrado na biblioteca; o arquivo continua igual.", "Only changes the name shown in the library; the file stays the same.", "Solo cambia el nombre mostrado en la biblioteca; el archivo sigue igual."},
     {"Nome original", "Original name", "Nombre original"},
     {"Volta a usar o nome tirado do arquivo.", "Goes back to the name taken from the file.", "Vuelve a usar el nombre tomado del archivo."},
+    {"Formato das capas", "Cover format", "Formato de las carátulas"},
+    {"Intermediário (4:5)", "In-between (4:5)", "Intermedio (4:5)"},
+    {"Automático", "Automatic", "Automático"},
+    {"Japão (1:1)", "Japan (1:1)", "Japón (1:1)"},
+    {"EUA / Europa (5:8)", "USA / Europe (5:8)", "EE. UU. / Europa (5:8)"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

@@ -378,3 +378,10 @@ T += [
 ("Nome original","Original name","Nombre original"),
 ("Volta a usar o nome tirado do arquivo.","Goes back to the name taken from the file.","Vuelve a usar el nombre tomado del archivo."),
 ]
+T += [
+("Formato das capas","Cover format","Formato de las carátulas"),
+("Intermediário (4:5)","In-between (4:5)","Intermedio (4:5)"),
+("Automático","Automatic","Automático"),
+("Japão (1:1)","Japan (1:1)","Japón (1:1)"),
+("EUA / Europa (5:8)","USA / Europe (5:8)","EE. UU. / Europa (5:8)"),
+]

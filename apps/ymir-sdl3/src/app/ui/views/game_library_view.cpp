@@ -204,6 +204,9 @@ void GameLibraryView::Load() {
             m_favorites.insert(value);
         } else if (key == "view") {
             m_gridView = value != "list";
+        } else if (key == "cover_format") {
+            const int format = std::atoi(value.c_str());
+            m_coverFormat = static_cast<CoverFormat>(std::clamp(format, 0, 3));
         } else if (key == "show_on_startup") {
             m_showOnStartup = value != "0";
         } else if (key == "name") {
@@ -226,6 +229,7 @@ void GameLibraryView::SaveConfig() const {
     out << "# Visionmir game library\n";
     out << "view=" << (m_gridView ? "grid" : "list") << "\n";
     out << "show_on_startup=" << (m_showOnStartup ? "1" : "0") << "\n";
+    out << "cover_format=" << static_cast<int>(m_coverFormat) << "\n";
     for (const auto &folder : m_folders) {
         out << "folder=" << ToUTF8(folder) << "\n";
     }
@@ -848,7 +852,7 @@ void GameLibraryView::DrawHeader(int visibleCount) {
     const char *profileLabel = profileName.empty() ? TR("Padrão") : profileName.c_str();
     const float avatarSize = ImGui::GetFrameHeight();
     const float profileWidth = avatarSize + ImGui::CalcTextSize(profileLabel).x + fontSize * 2.2f;
-    const float rightWidth = searchWidth + buttonWidth * 3 + spacing * 4 + profileWidth;
+    const float rightWidth = searchWidth + buttonWidth * 4 + spacing * 5 + profileWidth;
     ImGui::SameLine(std::max(ImGui::GetCursorPosX(), headerStartX + headerWidth - rightWidth));
 
     ImGui::SetNextItemWidth(searchWidth);
@@ -868,6 +872,25 @@ void GameLibraryView::DrawHeader(int visibleCount) {
         return clicked;
     };
 
+    // Visionmir: shape of the covers in the grid
+    {
+        static constexpr const char *kFormatNames[] = {"Intermediário (4:5)", "Automático", "Japão (1:1)",
+                                                       "EUA / Europa (5:8)"};
+        if (toggleButton(ICON_MS_ASPECT_RATIO, false, TR("Formato das capas"))) {
+            ImGui::OpenPopup("##formato_capas");
+        }
+        if (ImGui::BeginPopup("##formato_capas")) {
+            ImGui::TextDisabled("%s", TR("Formato das capas"));
+            ImGui::Separator();
+            for (int n = 0; n < 4; ++n) {
+                if (ImGui::Selectable(TR(kFormatNames[n]), static_cast<int>(m_coverFormat) == n)) {
+                    m_coverFormat = static_cast<CoverFormat>(n);
+                    SaveConfig();
+                }
+            }
+            ImGui::EndPopup();
+        }
+    }
     if (toggleButton(ICON_MS_GRID_VIEW, m_gridView, "Exibir em grade") && !m_gridView) {
         m_gridView = true;
         SaveConfig();
@@ -1334,10 +1357,17 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
     const float availWidth = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
     const int columns = std::max(1, (int)((availWidth + gap) / (minCardWidth + gap)));
     const float cardWidth = std::floor((availWidth - gap * (columns - 1)) / columns);
-    const float coverHeight = std::floor(cardWidth * 4.0f / 3.0f);
     const float lineHeight = ImGui::GetTextLineHeight();
     const float textBlockHeight = lineHeight * 2.0f + fontSize * 0.5f;
-    const float cardHeight = coverHeight + textBlockHeight;
+    // Height of each row: the tallest cover in it (all the same except in the Automatic format)
+    auto rowCoverHeight = [&](size_t first) {
+        float height = 0.0f;
+        for (size_t i = first; i < std::min(visible.size(), first + (size_t)columns); ++i) {
+            height = std::max(height, std::floor(cardWidth / CoverAspect(m_games[visible[i]])));
+        }
+        return height;
+    };
+    float rowHeight = 0.0f;
     const float badgeBarHeight = fontSize * 1.4f;
 
     auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
@@ -1353,15 +1383,20 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
 
         if (n % columns != 0) {
             ImGui::SameLine();
+        } else {
+            rowHeight = rowCoverHeight(n);
         }
+        const float coverHeight = std::floor(cardWidth / CoverAspect(game));
+        const float cardHeight = rowHeight + textBlockHeight;
 
         ImGui::PushID(index);
         ImGui::InvisibleButton("##card", ImVec2(cardWidth, cardHeight));
         const bool hovered = ImGui::IsItemHovered();
         const bool visibleOnScreen = ImGui::IsItemVisible();
         const ImVec2 cardMin = ImGui::GetItemRectMin();
-        const ImVec2 coverMin = cardMin;
-        const ImVec2 coverMax(cardMin.x + cardWidth, cardMin.y + coverHeight);
+        // Covers sit on the bottom of the row, so the titles line up
+        const ImVec2 coverMin(cardMin.x, cardMin.y + rowHeight - coverHeight);
+        const ImVec2 coverMax(cardMin.x + cardWidth, cardMin.y + rowHeight);
 
         if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
             m_selected = index;
@@ -1386,21 +1421,50 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
             // Cover, or a colored card with the title while there is none
             const Cover *cover = GetCover(game);
             if (cover != nullptr && graphics != nullptr) {
-                // Crop the image to the 3:4 card, keeping its center
-                ImVec2 uvMin(0, 0), uvMax(1, 1);
+                const ImTextureID texture = graphics->GetImGuiTextureID(cover->texture);
                 const float imageAspect = cover->size.x / cover->size.y;
                 const float cardAspect = cardWidth / coverHeight;
-                if (imageAspect > cardAspect) {
-                    const float visibleFrac = cardAspect / imageAspect;
-                    uvMin.x = (1.0f - visibleFrac) * 0.5f;
-                    uvMax.x = 1.0f - uvMin.x;
+                if (std::abs(imageAspect - cardAspect) < 0.02f) {
+                    // The cover has the card's shape
+                    drawList->AddImageRounded(texture, coverMin, coverMax, ImVec2(0, 0), ImVec2(1, 1), kColWhite,
+                                              rounding);
                 } else {
-                    const float visibleFrac = imageAspect / cardAspect;
-                    uvMin.y = (1.0f - visibleFrac) * 0.5f;
-                    uvMax.y = 1.0f - uvMin.y;
+                    // Background: the cover filling the card, dark and blurred (a few shifted, faint copies)
+                    ImVec2 uvMin(0, 0), uvMax(1, 1);
+                    if (imageAspect > cardAspect) {
+                        const float visibleFrac = cardAspect / imageAspect;
+                        uvMin.x = (1.0f - visibleFrac) * 0.5f;
+                        uvMax.x = 1.0f - uvMin.x;
+                    } else {
+                        const float visibleFrac = imageAspect / cardAspect;
+                        uvMin.y = (1.0f - visibleFrac) * 0.5f;
+                        uvMax.y = 1.0f - uvMin.y;
+                    }
+                    drawList->AddRectFilled(coverMin, coverMax, IM_COL32(0x0E, 0x12, 0x20, 255), rounding);
+                    const float blur = fontSize * 0.45f;
+                    const ImVec2 offsets[] = {{0, 0},       {blur, 0},     {-blur, 0},    {0, blur},
+                                              {0, -blur},   {blur, blur},  {-blur, blur}, {blur, -blur},
+                                              {-blur, -blur}};
+                    drawList->PushClipRect(coverMin, coverMax, true);
+                    for (const ImVec2 &o : offsets) {
+                        drawList->AddImage(texture, ImVec2(coverMin.x + o.x - blur, coverMin.y + o.y - blur),
+                                           ImVec2(coverMax.x + o.x + blur, coverMax.y + o.y + blur), uvMin, uvMax,
+                                           IM_COL32(110, 110, 110, 40));
+                    }
+                    drawList->PopClipRect();
+                    // The whole cover, centered
+                    ImVec2 imgMin = coverMin, imgMax = coverMax;
+                    if (imageAspect > cardAspect) {
+                        const float h = cardWidth / imageAspect;
+                        imgMin.y = coverMin.y + (coverHeight - h) * 0.5f;
+                        imgMax.y = imgMin.y + h;
+                    } else {
+                        const float w = coverHeight * imageAspect;
+                        imgMin.x = coverMin.x + (cardWidth - w) * 0.5f;
+                        imgMax.x = imgMin.x + w;
+                    }
+                    drawList->AddImage(texture, imgMin, imgMax, ImVec2(0, 0), ImVec2(1, 1), kColWhite);
                 }
-                drawList->AddImageRounded(graphics->GetImGuiTextureID(cover->texture), coverMin, coverMax, uvMin, uvMax,
-                                          kColWhite, rounding);
             } else {
                 drawList->AddRectFilled(coverMin, coverMax, game.tint, rounding);
 
@@ -1479,6 +1543,23 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
     ImGui::PopStyleVar();
 
     ImGui::EndChild();
+}
+
+float GameLibraryView::CoverAspect(const Game &game) const {
+    switch (m_coverFormat) {
+    case CoverFormat::Japan: return 1.0f;
+    case CoverFormat::USA: return 0.625f;
+    case CoverFormat::Automatic:
+        // The cover's own shape (once it was loaded), kept between the US and the square format
+        if (!game.coverPath.empty()) {
+            if (auto it = m_covers.find(ToUTF8(game.coverPath)); it != m_covers.end() && !it->second.failed &&
+                                                                    it->second.size.y > 0.0f) {
+                return std::clamp(it->second.size.x / it->second.size.y, 0.625f, 1.0f);
+            }
+        }
+        return 0.8f;
+    default: return 0.8f;
+    }
 }
 
 void GameLibraryView::DrawList(const std::vector<int> &visible) {

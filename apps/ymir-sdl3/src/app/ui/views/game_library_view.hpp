@@ -88,6 +88,11 @@ private:
     std::set<std::string> m_favorites; // game paths as UTF-8
     std::map<std::string, std::string> m_customNames; // game path (UTF-8) -> name shown in the library
     bool m_gridView = true;
+
+    // Visionmir: shape of the cards in the grid (order shown in the selector)
+    enum class CoverFormat : int { Intermediate = 0, Automatic = 1, Japan = 2, USA = 3 };
+    CoverFormat m_coverFormat = CoverFormat::Intermediate;
+    float CoverAspect(const Game &game) const; // width / height of the game's cover in the current format
     bool m_showOnStartup = true;
 
     void SaveConfig() const;
