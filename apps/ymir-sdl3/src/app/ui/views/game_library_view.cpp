@@ -294,18 +294,41 @@ GameLibraryView::Game GameLibraryView::MakeGame(const fs::path &path) {
 
             auto contains = [&](std::string_view word) { return lower.find(word) != std::string::npos; };
             if (game.region == Region::Unknown) {
-                // Also the Portuguese and short forms: "(Japão)", "(JPN)", "(Jap)", "(EUA)", "(Europa)", "(Brasil)"
-                if (contains("japan") || contains("jap") || lower == "jp" || lower == "jpn" || lower == "j" ||
-                    lower == "ntsc-j") {
-                    game.region = Region::Japan;
-                } else if (contains("usa") || lower == "eua" || lower == "us" || lower == "u" || lower == "ntsc-u") {
-                    game.region = Region::USA;
-                } else if (contains("europ") || lower == "eu" || lower == "eur" || lower == "e" || lower == "pal") {
-                    game.region = Region::Europe;
-                } else if (contains("brazil") || contains("brasil") || lower == "br" || lower == "b") {
-                    game.region = Region::Brazil;
-                } else if (contains("korea") || lower == "kr" || lower == "k") {
-                    game.region = Region::Korea;
+                // A tag can hold several parts: "(J-BR)" (Japanese game translated to Portuguese), "(USA, Europe)".
+                // The first part that names a region wins, so "(J-BR)" is a Japanese game.
+                std::vector<std::string> parts;
+                std::string part;
+                for (char ch : lower) {
+                    if (ch == '-' || ch == ',' || ch == ' ' || ch == '/' || ch == '+' || ch == '_') {
+                        if (!part.empty()) {
+                            parts.push_back(part);
+                        }
+                        part.clear();
+                    } else {
+                        part += ch;
+                    }
+                }
+                if (!part.empty()) {
+                    parts.push_back(part);
+                }
+                parts.insert(parts.begin(), lower); // the whole tag first ("ntsc-j", "japan")
+                for (const std::string &p : parts) {
+                    // Also the Portuguese and short forms: "(Japão)", "(JPN)", "(Jap)", "(EUA)", "(Europa)", "(Brasil)"
+                    auto has = [&](std::string_view word) { return p.find(word) != std::string::npos; };
+                    if (has("japan") || has("jap") || p == "jp" || p == "jpn" || p == "j" || p == "ntsc-j") {
+                        game.region = Region::Japan;
+                    } else if (has("usa") || p == "eua" || p == "us" || p == "u" || p == "ntsc-u") {
+                        game.region = Region::USA;
+                    } else if (has("europ") || p == "eu" || p == "eur" || p == "e" || p == "pal") {
+                        game.region = Region::Europe;
+                    } else if (has("brazil") || has("brasil") || p == "br" || p == "b") {
+                        game.region = Region::Brazil;
+                    } else if (has("korea") || p == "kr" || p == "k") {
+                        game.region = Region::Korea;
+                    }
+                    if (game.region != Region::Unknown) {
+                        break;
+                    }
                 }
             }
             if (contains("disc") || contains("disk") || contains("cd ")) {
