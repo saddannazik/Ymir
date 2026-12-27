@@ -451,7 +451,7 @@ namespace settings::cdblock {
                                     "O padrão é 2x, igual ao drive do Saturn real.\n"
                                     "Velocidades maiores diminuem o carregamento, mas podem reduzir a compatibilidade.\n"
                                     "\n"
-                                    "Indisponível com a emulação de baixo nível do bloco de CD.");
+                                    "Indisponível com a emulação de baixo nível do CD Block.");
 
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-1.0f);
@@ -479,12 +479,12 @@ namespace settings::cdblock {
         if (!hasROMs) {
             ImGui::BeginDisabled();
         }
-        if (settings.MakeDirty(ImGui::Checkbox(TR("Emulação de baixo nível do bloco de CD"), &cdblockSettings.useLLE))) {
+        if (settings.MakeDirty(ImGui::Checkbox(TR("Emulação de baixo nível do CD Block"), &cdblockSettings.useLLE))) {
             ctx.EnqueueEvent(events::emu::SetCDBlockLLE(cdblockSettings.useLLE));
         }
-        widgets::ExplanationTooltip("Escolhe entre emulação de alto ou baixo nível do bloco de CD.\n"
+        widgets::ExplanationTooltip("Escolhe entre emulação de alto ou baixo nível do CD Block.\n"
                                     "Alto nível é mais rápido, mas menos compatível.\n"
-                                    "Baixo nível é bem mais preciso, mas mais pesado e precisa de uma ROM do bloco de CD válida.\n"
+                                    "Baixo nível é bem mais preciso, mas mais pesado e precisa de uma ROM do CD Block válida.\n"
                                     ""
                                     "\n"
                                     "Mudar esta opção causa um reset completo.");
@@ -492,7 +492,7 @@ namespace settings::cdblock {
             const YmirImGuiData *imguiData = GetYmirImGuiData();
             ImGui::EndDisabled();
             ImGui::TextColored(imguiData->colors.warn,
-                               TR("Nenhuma ROM do bloco de CD encontrada. A emulação de baixo nível não pode ser ligada."));
+                               TR("Nenhuma ROM do CD Block encontrada. A emulação de baixo nível não pode ser ligada."));
         }
     }
 

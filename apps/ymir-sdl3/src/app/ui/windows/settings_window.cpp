@@ -65,7 +65,7 @@ void SettingsWindow::DrawContents() {
         {SettingsTab::System, ICON_MS_MEMORY, "Sistema"},
         {SettingsTab::IPL, ICON_MS_DEVELOPER_BOARD, "BIOS (IPL)"},
         {SettingsTab::Cartridge, ICON_MS_SD_CARD, "Cartucho"},
-        {SettingsTab::CDBlock, ICON_MS_ALBUM, "Bloco de CD"},
+        {SettingsTab::CDBlock, ICON_MS_ALBUM, "CD Block"},
         {SettingsTab::Tweaks, ICON_MS_BUILD, "Ajustes"},
     }};
 

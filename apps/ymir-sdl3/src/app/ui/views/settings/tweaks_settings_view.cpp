@@ -281,7 +281,7 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText(TR("Bloco de CD"));
+    ImGui::SeparatorText(TR("CD Block"));
     ImGui::PopFont();
 
     widgets::settings::cdblock::CDBlockLLE(m_context);

@@ -43,7 +43,7 @@ void CDBlockSettingsView::Display() {
     std::filesystem::path cdbRomsPaths = m_context.profile.GetPath(ProfilePath::CDBlockROMImages);
 
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-    ImGui::Text(TR("ROMs do bloco de CD em %s"), fmt::format("{}", cdbRomsPaths).c_str());
+    ImGui::Text(TR("ROMs do CD Block em %s"), fmt::format("{}", cdbRomsPaths).c_str());
     ImGui::PopTextWrapPos();
 
     if (ImGui::Button(TR("Abrir pasta"))) {
@@ -161,7 +161,7 @@ void CDBlockSettingsView::Display() {
         ImGui::BeginDisabled();
     }
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(TR("Arquivo da ROM do bloco de CD"));
+    ImGui::TextUnformatted(TR("Arquivo da ROM do CD Block"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + reloadButtonWidth + itemSpacingWidth * 2));
     std::string cdbPath = fmt::format("{}", settings.romPath);
@@ -171,7 +171,7 @@ void CDBlockSettingsView::Display() {
     ImGui::SameLine();
     if (ImGui::Button("...##cdb_path")) {
         m_context.EnqueueEvent(events::gui::OpenFile({
-            .dialogTitle = "Carregar ROM do bloco de CD",
+            .dialogTitle = "Carregar ROM do CD Block",
             .filters = {{"Arquivos de ROM (*.bin, *.rom)", "bin;rom"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,
             .callback = util::WrapSingleSelectionCallback<&CDBlockSettingsView::ProcessLoadCDBlockROM,
@@ -193,17 +193,17 @@ void CDBlockSettingsView::Display() {
     ImGui::Separator();
 
     if (m_context.cdbRomPath.empty()) {
-        ImGui::TextUnformatted(TR("Nenhuma ROM do bloco de CD carregada"));
+        ImGui::TextUnformatted(TR("Nenhuma ROM do CD Block carregada"));
     } else {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-        ImGui::Text(TR("Usando a ROM do bloco de CD em %s"), fmt::format("{}", m_context.cdbRomPath).c_str());
+        ImGui::Text(TR("Usando a ROM do CD Block em %s"), fmt::format("{}", m_context.cdbRomPath).c_str());
         ImGui::PopTextWrapPos();
     }
     const db::CDBlockROMInfo *info = db::GetCDBlockROMInfo(m_context.saturn.GetCDBlockROMHash());
     if (info != nullptr) {
         ImGui::Text(TR("Versão: %s"), info->version.data());
     } else {
-        ImGui::TextUnformatted(TR("ROM do bloco de CD desconhecida"));
+        ImGui::TextUnformatted(TR("ROM do CD Block desconhecida"));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -228,7 +228,7 @@ void CDBlockSettingsView::LoadCDBlockROM(std::filesystem::path file) {
 }
 
 void CDBlockSettingsView::ShowCDBlockROMLoadError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a ROM do bloco de CD: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a ROM do CD Block: {}", message)));
 }
 
 } // namespace app::ui
