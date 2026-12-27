@@ -391,3 +391,13 @@ T += [
 ("EUA / Europa","USA / Europe","EE. UU. / Europa"),
 ("Japão","Japan","Japón"),
 ]
+T += [
+("Região:","Region:","Región:"),
+("Capa:","Cover:","Carátula:"),
+("(nenhuma)","(none)","(ninguna)"),
+("América do Norte","North America","Norteamérica"),
+("Europa","Europe","Europa"),
+("Brasil","Brazil","Brasil"),
+("Coreia","Korea","Corea"),
+("Desconhecida","Unknown","Desconocida"),
+]

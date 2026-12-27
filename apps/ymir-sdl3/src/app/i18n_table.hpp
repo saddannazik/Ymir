@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 373> kTable{{
+inline constexpr std::array<Entry, 380> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -386,6 +386,13 @@ inline constexpr std::array<Entry, 373> kTable{{
     {"Todas as categorias", "All categories", "Todas las categorías"},
     {"EUA / Europa", "USA / Europe", "EE. UU. / Europa"},
     {"Japão", "Japan", "Japón"},
+    {"Região:", "Region:", "Región:"},
+    {"Capa:", "Cover:", "Carátula:"},
+    {"(nenhuma)", "(none)", "(ninguna)"},
+    {"América do Norte", "North America", "Norteamérica"},
+    {"Europa", "Europe", "Europa"},
+    {"Brasil", "Brazil", "Brasil"},
+    {"Coreia", "Korea", "Corea"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

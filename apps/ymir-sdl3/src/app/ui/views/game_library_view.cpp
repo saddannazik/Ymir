@@ -294,13 +294,15 @@ GameLibraryView::Game GameLibraryView::MakeGame(const fs::path &path) {
 
             auto contains = [&](std::string_view word) { return lower.find(word) != std::string::npos; };
             if (game.region == Region::Unknown) {
-                if (contains("japan") || lower == "jp" || lower == "j" || lower == "ntsc-j") {
+                // Also the Portuguese and short forms: "(Japão)", "(JPN)", "(Jap)", "(EUA)", "(Europa)", "(Brasil)"
+                if (contains("japan") || contains("jap") || lower == "jp" || lower == "jpn" || lower == "j" ||
+                    lower == "ntsc-j") {
                     game.region = Region::Japan;
-                } else if (contains("usa") || lower == "us" || lower == "u" || lower == "ntsc-u") {
+                } else if (contains("usa") || lower == "eua" || lower == "us" || lower == "u" || lower == "ntsc-u") {
                     game.region = Region::USA;
-                } else if (contains("europe") || lower == "eu" || lower == "e" || lower == "pal") {
+                } else if (contains("europ") || lower == "eu" || lower == "eur" || lower == "e" || lower == "pal") {
                     game.region = Region::Europe;
-                } else if (contains("brazil") || lower == "br" || lower == "b") {
+                } else if (contains("brazil") || contains("brasil") || lower == "br" || lower == "b") {
                     game.region = Region::Brazil;
                 } else if (contains("korea") || lower == "kr" || lower == "k") {
                     game.region = Region::Korea;
@@ -1523,7 +1525,14 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
             (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter))) {
             launch = true;
         }
-        ImGui::SetItemTooltip("%s\n%s", game.title.c_str(), ToUTF8(game.path).c_str());
+        if (ImGui::BeginItemTooltip()) {
+            ImGui::TextUnformatted(game.title.c_str());
+            ImGui::TextDisabled("%s", ToUTF8(game.path).c_str());
+            ImGui::TextDisabled("%s %s", TR("Região:"), TR(RegionName(game.region)));
+            ImGui::TextDisabled("%s %s", TR("Capa:"),
+                                game.coverPath.empty() ? TR("(nenhuma)") : ToUTF8(game.coverPath).c_str());
+            ImGui::EndTooltip();
+        }
         DrawGameContextMenu(game);
 
         if (visibleOnScreen) {
