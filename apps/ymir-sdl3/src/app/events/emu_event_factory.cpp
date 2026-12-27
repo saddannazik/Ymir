@@ -485,7 +485,7 @@ EmuEvent InsertCartridgeFromSettings() {
             // Use default path for specified size
             if (cartSettings.backupRAM.imagePath.empty()) {
                 cartSettings.backupRAM.imagePath =
-                    ctx.profile.GetPath(ProfilePath::PersistentState) /
+                    ctx.profile.GetPath(ProfilePath::CartridgeBackups) /
                     fmt::format("bup-ext-{}M.bin", CapacityToSize(cartSettings.backupRAM.capacity) * 8 / 1024 / 1024);
             }
 

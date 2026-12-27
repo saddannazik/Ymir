@@ -252,7 +252,7 @@ void SystemSettingsView::Display() {
     }
     widgets::ExplanationTooltip(
         fmt::format("Ligado, cada jogo ganha a sua própria memória interna de backup, guardada em {}",
-                    m_context.profile.GetPath(ProfilePath::BackupMemory) / "games")
+                    m_context.profile.GetPath(ProfilePath::InternalBackups) / "Games")
             .c_str());
 
     if (settings.internalBackupRAMPerGame) {
@@ -272,7 +272,7 @@ void SystemSettingsView::Display() {
         m_context.EnqueueEvent(events::gui::OpenFile({
             .dialogTitle = "Carregar imagem de memória de backup",
             .defaultPath = settings.internalBackupRAMImagePath.empty()
-                               ? m_context.profile.GetPath(ProfilePath::PersistentState) / "bup-int.bin"
+                               ? m_context.profile.GetPath(ProfilePath::InternalBackups) / "bup-int.bin"
                                : settings.internalBackupRAMImagePath,
             .filters = {{"Imagens de memória de backup (*.bin, *.sav)", "bin;sav"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,

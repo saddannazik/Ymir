@@ -219,7 +219,7 @@ void CartridgeSettingsView::DrawBackupRAMSettings() {
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + itemSpacingWidth * 2));
     std::string imagePath = fmt::format("{}", settings.imagePath);
     std::string defaultPath =
-        fmt::format("{}", m_context.profile.GetPath(ProfilePath::PersistentState) /
+        fmt::format("{}", m_context.profile.GetPath(ProfilePath::CartridgeBackups) /
                               fmt::format("bup-ext-{}M.bin", CapacityToSize(settings.capacity) * 8 / 1024 / 1024));
     if (MakeDirty(ImGui::InputTextWithHint("##bup_image_path", defaultPath.c_str(), &imagePath,
                                            ImGuiInputTextFlags_ElideLeft))) {
@@ -230,7 +230,7 @@ void CartridgeSettingsView::DrawBackupRAMSettings() {
         m_context.EnqueueEvent(events::gui::SaveFile({
             .dialogTitle = "Carregar imagem de memória de backup",
             .defaultPath = settings.imagePath.empty()
-                               ? m_context.profile.GetPath(ProfilePath::PersistentState) / "bup-ext.bin"
+                               ? m_context.profile.GetPath(ProfilePath::CartridgeBackups) / "bup-ext.bin"
                                : settings.imagePath,
             .filters = {{"Imagens de memória de backup (*.bin, *.sav)", "bin;sav"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,
@@ -353,7 +353,7 @@ void CartridgeSettingsView::LoadBackupImage(std::filesystem::path file) {
         // The user wants to create a new image file
         if (file.empty()) {
             file = fmt::format("{}",
-                               m_context.profile.GetPath(ProfilePath::PersistentState) /
+                               m_context.profile.GetPath(ProfilePath::CartridgeBackups) /
                                    fmt::format("bup-ext-{}M.bin", CapacityToSize(settings.capacity) * 8 / 1024 / 1024));
         }
         bupMem.CreateFrom(file, false, error, CapacityToBupSize(settings.capacity));

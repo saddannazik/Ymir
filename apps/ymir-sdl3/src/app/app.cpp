@@ -559,6 +559,8 @@ int App::Run(const CommandLineOptions &options) {
 
     devlog::debug<grp::base>("Profile directory: {}", m_context.profile.GetPath(ProfilePath::Root));
 
+    MigrateOldSaveFolders();
+
     // Apply settings
     m_context.saturn.instance->UsePreferredRegion();
     m_context.saturn.instance->configuration.cdblock.useLLE = settings.cdblock.useLLE;
@@ -3958,6 +3960,74 @@ void App::ToggleRewindBuffer() {
 void App::OnMidiInputReceived(double delta, std::vector<unsigned char> *msg, void *userData) {
     App *app = static_cast<App *>(userData);
     app->m_context.EnqueueEvent(events::emu::ReceiveMidiInput(delta, std::move(*msg)));
+}
+
+void App::MigrateOldSaveFolders() {
+    namespace fs = std::filesystem;
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    auto &profile = m_context.profile;
+    const fs::path root = profile.GetPath(ProfilePath::Root);
+    std::error_code ec{};
+
+    // Copies a file if the destination doesn't have it yet
+    auto copyFile = [&](const fs::path &from, const fs::path &to) {
+        if (fs::is_regular_file(from, ec) && !fs::exists(to, ec)) {
+            fs::create_directories(to.parent_path(), ec);
+            fs::copy_file(from, to, ec);
+            if (ec) {
+                devlog::warn<grp::base>("Could not copy {} to {}: {}", from, to, ec.message());
+            } else {
+                devlog::info<grp::base>("Save moved to the new folder: {}", to);
+            }
+        }
+    };
+    // Copies the files of a folder whose names start with a prefix (all of them if empty)
+    auto copyFolder = [&](const fs::path &from, const fs::path &to, std::string_view prefix) {
+        if (!fs::is_directory(from, ec)) {
+            return;
+        }
+        for (const auto &entry : fs::recursive_directory_iterator(from, ec)) {
+            if (!entry.is_regular_file(ec)) {
+                continue;
+            }
+            const fs::path rel = fs::relative(entry.path(), from, ec);
+            if (!prefix.empty() && !entry.path().filename().string().starts_with(prefix)) {
+                continue;
+            }
+            copyFile(entry.path(), to / rel);
+        }
+    };
+
+    const fs::path internal = profile.GetPath(ProfilePath::InternalBackups);
+    const fs::path cartridge = profile.GetPath(ProfilePath::CartridgeBackups);
+
+    // Internal backup memory and backup RAM cartridge images (old default: state/)
+    copyFile(root / "state" / "bup-int.bin", internal / "bup-int.bin");
+    copyFolder(root / "state", cartridge, "bup-ext");
+    // Per-game images (old: backup/games/)
+    copyFolder(root / "backup" / "games", internal / "Games", "bup-int");
+    copyFolder(root / "backup" / "games", cartridge / "Games", "bup-ext");
+    // Save states and exported saves
+    if (profile.GetPathOverride(ProfilePath::SaveStates).empty()) {
+        copyFolder(root / "savestates", profile.GetPath(ProfilePath::SaveStates), "");
+    }
+    if (profile.GetPathOverride(ProfilePath::ExportedBackups).empty()) {
+        copyFolder(root / "backup" / "exported", profile.GetPath(ProfilePath::ExportedBackups), "");
+    }
+
+    // Settings still pointing to the old default files
+    auto samePath = [&](const fs::path &a, const fs::path &b) { return fs::weakly_canonical(a, ec) == fs::weakly_canonical(b, ec); };
+    if (!settings.system.internalBackupRAMImagePath.empty() &&
+        samePath(settings.system.internalBackupRAMImagePath, root / "state" / "bup-int.bin")) {
+        settings.system.internalBackupRAMImagePath = internal / "bup-int.bin";
+        settings.MakeDirty();
+    }
+    auto &cartPath = settings.cartridge.backupRAM.imagePath;
+    if (!cartPath.empty() && samePath(cartPath.parent_path(), root / "state") &&
+        cartPath.filename().string().starts_with("bup-ext")) {
+        cartPath = cartridge / cartPath.filename();
+        settings.MakeDirty();
+    }
 }
 
 void App::UpdateProStickShortcuts() {

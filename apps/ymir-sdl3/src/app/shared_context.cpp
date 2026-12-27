@@ -59,7 +59,7 @@ std::filesystem::path SharedContext::GetGameFileName(bool oldStyle) const {
 std::filesystem::path SharedContext::GetInternalBackupRAMPath() const {
     const auto &settings = serviceLocator.GetRequired<Settings>();
     if (settings.system.internalBackupRAMPerGame) {
-        const std::filesystem::path basePath = profile.GetPath(ProfilePath::BackupMemory) / "games";
+        const std::filesystem::path basePath = profile.GetPath(ProfilePath::InternalBackups) / "Games";
         std::filesystem::create_directories(basePath);
 
         // Rename old-style backup files to new format
@@ -72,12 +72,12 @@ std::filesystem::path SharedContext::GetInternalBackupRAMPath() const {
     } else if (!settings.system.internalBackupRAMImagePath.empty()) {
         return settings.system.internalBackupRAMImagePath;
     } else {
-        return profile.GetPath(ProfilePath::PersistentState) / "bup-int.bin";
+        return profile.GetPath(ProfilePath::InternalBackups) / "bup-int.bin";
     }
 }
 
 std::filesystem::path SharedContext::GetPerGameExternalBackupRAMPath(ymir::bup::BackupMemorySize bupSize) const {
-    const std::filesystem::path basePath = profile.GetPath(ProfilePath::BackupMemory) / "games";
+    const std::filesystem::path basePath = profile.GetPath(ProfilePath::CartridgeBackups) / "Games";
     std::filesystem::create_directories(basePath);
     return basePath / fmt::format("bup-ext-{}M-{}.bin", BupSizeToSize(bupSize) * 8 / 1024 / 1024, GetGameFileName());
 }

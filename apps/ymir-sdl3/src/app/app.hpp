@@ -65,6 +65,9 @@ private:
     // Visionmir: left stick directions held, per player, for the Pro Controller shortcuts
     std::array<std::array<bool, 4>, kMaxPlayers> m_proStickDirs{};
     void UpdateProStickShortcuts();
+
+    // Visionmir: copies saves from the old folders (state/, backup/, savestates/) to the new Save/ folders, once
+    void MigrateOldSaveFolders();
     std::filesystem::path m_libraryLastDiscPath; // to hide the library when any game gets loaded
 
     std::thread m_emuThread;

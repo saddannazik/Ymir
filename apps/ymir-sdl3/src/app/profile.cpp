@@ -14,12 +14,15 @@ const std::filesystem::path kPathSuffixes[] = {
     std::filesystem::path("roms") / "ipl",        // IPLROMImages
     std::filesystem::path("roms") / "cdb",        // CDBlockROMImages
     std::filesystem::path("roms") / "cart",       // ROMCartImages
-    "backup",                                     // BackupMemory
-    std::filesystem::path("backup") / "exported", // ExportedBackups
+    "Save",                                       // BackupMemory
+    std::filesystem::path("Save") / "Exported",   // ExportedBackups
     "state",                                      // PersistentState
-    "savestates",                                 // SaveStates
+    std::filesystem::path("Save") / "States",     // SaveStates
     "dumps",                                      // Dumps
     "screenshots",                                // Screenshots
+    std::filesystem::path("Save") / "Internal",   // InternalBackups
+    std::filesystem::path("Save") / "Cartridge",  // CartridgeBackups
+    "Covers",                                     // Covers
 };
 
 Profile::Profile() {

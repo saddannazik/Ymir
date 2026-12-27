@@ -10,12 +10,15 @@ enum class ProfilePath {
     IPLROMImages,     // IPL ROM images         <profile>/roms/ipl/
     CDBlockROMImages, // CD block ROM images    <profile>/roms/cdb/
     ROMCartImages,    // Cartridge ROMs         <profile>/roms/cart/
-    BackupMemory,     // Backup memory images   <profile>/backup/
-    ExportedBackups,  // Exported backup files  <profile>/backup/exported/
+    BackupMemory,     // Saves (base folder)    <profile>/Save/
+    ExportedBackups,  // Exported backup files  <profile>/Save/Exported/
     PersistentState,  // Persistent app state   <profile>/state/
-    SaveStates,       // Save states            <profile>/savestates/
+    SaveStates,       // Save states            <profile>/Save/States/
     Dumps,            // Memory dumps           <profile>/dumps/
     Screenshots,      // Screenshots            <profile>/screenshots/
+    InternalBackups,  // Saturn internal memory <profile>/Save/Internal/   (per game in Games/)
+    CartridgeBackups, // Backup RAM cartridge   <profile>/Save/Cartridge/  (per game in Games/)
+    Covers,           // Game covers            <profile>/Covers/
 
     _Count,
 };

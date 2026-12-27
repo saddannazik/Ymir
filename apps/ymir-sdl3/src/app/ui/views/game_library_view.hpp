@@ -60,7 +60,8 @@ private:
 
     void Scan();
     static Game MakeGame(const std::filesystem::path &path);
-    static std::filesystem::path FindCover(const std::filesystem::path &gamePath, bool onlyGameInFolder);
+    static std::filesystem::path FindCover(const std::filesystem::path &gamePath, bool onlyGameInFolder,
+                                           const std::filesystem::path &coversDir);
 
     // ---------------------------------------------------------------------------------------------------------------
     // Covers

@@ -312,12 +312,16 @@ GameLibraryView::Game GameLibraryView::MakeGame(const fs::path &path) {
     return game;
 }
 
-fs::path GameLibraryView::FindCover(const fs::path &gamePath, bool onlyGameInFolder) {
+fs::path GameLibraryView::FindCover(const fs::path &gamePath, bool onlyGameInFolder, const fs::path &coversDir) {
     std::error_code ec;
     const fs::path dir = gamePath.parent_path();
     const fs::path stem = gamePath.stem();
 
     std::vector<fs::path> candidates;
+    // Visionmir: first the Covers folder next to the emulator: "Covers/Game.png"
+    for (const auto ext : kCoverExtensions) {
+        candidates.push_back(coversDir / fs::path{stem}.concat(ext));
+    }
     for (const auto ext : kCoverExtensions) {
         // "Game.png" next to "Game.cue"
         candidates.push_back(dir / fs::path{stem}.concat(ext));
@@ -373,8 +377,9 @@ void GameLibraryView::Scan() {
     for (const auto &game : m_games) {
         ++gamesPerFolder[game.folder];
     }
+    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
     for (auto &game : m_games) {
-        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1);
+        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDir);
     }
 
     std::sort(m_games.begin(), m_games.end(), [](const Game &a, const Game &b) {

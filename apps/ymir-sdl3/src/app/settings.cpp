@@ -1061,7 +1061,7 @@ void Settings::ResetToDefaults() {
     gui.frameRateOSDPosition = GUI::FrameRateOSDPosition::TopRight;
     gui.showSpeedIndicatorForAllSpeeds = false;
 
-    system.internalBackupRAMImagePath = m_context.profile.GetPath(ProfilePath::PersistentState) / "bup-int.bin";
+    system.internalBackupRAMImagePath = m_context.profile.GetPath(ProfilePath::InternalBackups) / "bup-int.bin";
     system.internalBackupRAMPerGame = false;
 
     system.autodetectRegion = true;
