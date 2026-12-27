@@ -598,7 +598,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             // One short line saying what the box does
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + innerWidth);
             ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
-            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos (⏮ ⏭ ◀) valem no jogo."
+            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos (" ICON_MS_SKIP_PREVIOUS " " ICON_MS_SKIP_NEXT " " ICON_MS_ARROW_LEFT ") valem no jogo."
                                                     : "O controle funciona no modo normal.");
             ImGui::PopStyleColor();
             ImGui::PopTextWrapPos();
