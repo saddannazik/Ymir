@@ -1030,14 +1030,15 @@ void GameLibraryView::DrawHeader(int visibleCount) {
         dl->AddRectFilled(start, ImVec2(start.x + profileWidth, start.y + avatarSize),
                           hovered ? IM_COL32(0x1D, 0x27, 0x42, 255) : IM_COL32(0x12, 0x18, 0x29, 255), avatarSize * 0.5f);
         dl->AddRect(start, ImVec2(start.x + profileWidth, start.y + avatarSize), kColAccent, avatarSize * 0.5f);
-        const ImVec2 after = ImGui::GetCursorScreenPos();
         ImGui::SetCursorScreenPos(start);
         m_avatars.Draw(profileName, avatarSize);
         dl->AddText(ImVec2(start.x + avatarSize + fontSize * 0.5f, start.y + (avatarSize - fontSize) * 0.5f),
                     IM_COL32_WHITE, profileLabel);
         dl->AddText(ImVec2(start.x + profileWidth - fontSize * 1.2f, start.y + (avatarSize - fontSize) * 0.5f),
                     kColTextMuted, ICON_MS_EXPAND_MORE);
-        ImGui::SetCursorScreenPos(after);
+        // The whole chip as the last item, so that the next item on the line goes after it (not after the photo)
+        ImGui::SetCursorScreenPos(start);
+        ImGui::Dummy(ImVec2(profileWidth, avatarSize));
         if (clicked) {
             ImGui::OpenPopup("##perfis_popup");
         }
