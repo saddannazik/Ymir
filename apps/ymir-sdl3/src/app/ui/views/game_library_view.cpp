@@ -2,6 +2,9 @@
 
 #include <app/settings.hpp>
 
+#include <ymir/media/disc.hpp>
+#include <ymir/media/loader/loader.hpp>
+
 #include <app/events/emu_event_factory.hpp>
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
@@ -177,6 +180,141 @@ namespace {
 GameLibraryView::GameLibraryView(SharedContext &context)
     : m_context(context) {}
 
+GameLibraryView::~GameLibraryView() {
+    if (m_headerWorker.joinable()) {
+        m_headerWorker.request_stop();
+        m_headerWorker.join();
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Visionmir: regions from the disc headers
+
+std::string GameLibraryView::HeaderKey(const fs::path &path) {
+    std::error_code ec;
+    const auto size = fs::file_size(path, ec);
+    const auto time = fs::last_write_time(path, ec).time_since_epoch().count();
+    return fmt::format("{}|{}|{}", ToUTF8(path), size, time);
+}
+
+void GameLibraryView::LoadHeaderCache() {
+    m_headerRegions.clear();
+    std::ifstream in{m_context.profile.GetPath(ProfilePath::PersistentState) / "library-regions.txt"};
+    std::string line;
+    while (in && std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        // "<key>=<area symbols>" (the key has no '=': path|size|time; the path may, so split at the last one)
+        const size_t eq = line.rfind('=');
+        if (eq != std::string::npos && eq > 0) {
+            m_headerRegions[line.substr(0, eq)] = line.substr(eq + 1);
+        }
+    }
+}
+
+void GameLibraryView::SaveHeaderCache() const {
+    std::ofstream out{m_context.profile.GetPath(ProfilePath::PersistentState) / "library-regions.txt"};
+    for (const auto &[key, areas] : m_headerRegions) {
+        out << key << "=" << areas << "\n";
+    }
+}
+
+GameLibraryView::Region GameLibraryView::RegionFromHeader(const std::string &areas, Region nameRegion) {
+    // Area symbols: J = Japan; T, K = Asia/Korea; U, B = North and South America; E, A, L = PAL (Europe)
+    auto regionOf = [](char c) {
+        switch (c) {
+        case 'J': return Region::Japan;
+        case 'U':
+        case 'B': return Region::USA;
+        case 'E':
+        case 'A':
+        case 'L': return Region::Europe;
+        case 'T':
+        case 'K': return Region::Korea;
+        default: return Region::Unknown;
+        }
+    };
+    std::vector<Region> found;
+    for (char c : areas) {
+        const Region r = regionOf(c);
+        if (r != Region::Unknown && std::find(found.begin(), found.end(), r) == found.end()) {
+            found.push_back(r);
+        }
+    }
+    if (found.empty()) {
+        return nameRegion;
+    }
+    // Brazilian releases use the North American code: keep "Brasil" from the file name
+    auto allows = [&](Region r) {
+        return std::find(found.begin(), found.end(), r == Region::Brazil ? Region::USA : r) != found.end();
+    };
+    if (nameRegion != Region::Unknown && allows(nameRegion)) {
+        return nameRegion;
+    }
+    return found.front();
+}
+
+void GameLibraryView::StartHeaderReader() {
+    if (m_headerWorker.joinable()) {
+        m_headerWorker.request_stop();
+        m_headerWorker.join();
+    }
+    std::vector<fs::path> pending;
+    for (const auto &game : m_games) {
+        if (!m_headerRegions.contains(HeaderKey(game.path))) {
+            pending.push_back(game.path);
+        }
+    }
+    if (pending.empty()) {
+        return;
+    }
+    m_headerWorker = std::jthread([this, pending = std::move(pending)](std::stop_token stop) {
+        for (const auto &path : pending) {
+            if (stop.stop_requested()) {
+                return;
+            }
+            ymir::media::Disc disc{};
+            std::string areas;
+            if (ymir::media::LoadDisc(path, disc, false, [](auto, auto) {})) {
+                areas = disc.header.rawCompatAreaCode;
+                // Keep only the symbols (letters), without spaces or padding
+                areas.erase(std::remove_if(areas.begin(), areas.end(), [](char c) { return c < 'A' || c > 'Z'; }),
+                            areas.end());
+            }
+            std::lock_guard lock{m_headerMutex};
+            m_headerResults.emplace_back(HeaderKey(path), areas.empty() ? std::string{"-"} : areas);
+        }
+    });
+}
+
+void GameLibraryView::ApplyHeaderResults() {
+    std::vector<std::pair<std::string, std::string>> results;
+    {
+        std::lock_guard lock{m_headerMutex};
+        results.swap(m_headerResults);
+    }
+    if (results.empty()) {
+        return;
+    }
+    for (auto &[key, areas] : results) {
+        m_headerRegions[key] = areas;
+    }
+    SaveHeaderCache();
+    // Update the regions (and so the covers) of the games that were read
+    for (auto &game : m_games) {
+        auto it = m_headerRegions.find(HeaderKey(game.path));
+        if (it == m_headerRegions.end()) {
+            continue;
+        }
+        const Region region = RegionFromHeader(it->second, game.nameRegion);
+        if (region != game.region) {
+            game.region = region;
+            RefreshCover(game.path);
+        }
+    }
+}
+
 fs::path GameLibraryView::ConfigPath() const {
     return m_context.profile.GetPath(ProfilePath::PersistentState) / "library.txt";
 }
@@ -185,6 +323,7 @@ void GameLibraryView::Load() {
     m_folders.clear();
     m_favorites.clear();
     m_customNames.clear();
+    LoadHeaderCache();
 
     std::ifstream in{ConfigPath()};
     std::string line;
@@ -341,6 +480,7 @@ GameLibraryView::Game GameLibraryView::MakeGame(const fs::path &path) {
         }
     }
 
+    game.nameRegion = game.region;
     game.title = Trim(title);
     if (game.title.empty()) {
         game.title = stem;
@@ -425,6 +565,12 @@ void GameLibraryView::Scan() {
         ++gamesPerFolder[game.folder];
     }
     PrepareCoverFolders();
+    // Regions already read from the disc headers
+    for (auto &game : m_games) {
+        if (auto it = m_headerRegions.find(HeaderKey(game.path)); it != m_headerRegions.end()) {
+            game.region = RegionFromHeader(it->second, game.nameRegion);
+        }
+    }
     for (auto &game : m_games) {
         game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region));
         if (auto it = m_customNames.find(ToUTF8(game.path)); it != m_customNames.end()) {
@@ -440,6 +586,9 @@ void GameLibraryView::Scan() {
         }
         return a.details < b.details;
     });
+
+    // Visionmir: read the region of the new games from their disc headers
+    StartHeaderReader();
 }
 
 // =====================================================================================================================
@@ -693,6 +842,8 @@ void GameLibraryView::Display() {
             AddFolder(*folder);
         }
     }
+    // ... the regions read from the disc headers ...
+    ApplyHeaderResults();
     // ... and a cover chosen in the right-click menu
     {
         std::optional<std::pair<fs::path, fs::path>> cover;

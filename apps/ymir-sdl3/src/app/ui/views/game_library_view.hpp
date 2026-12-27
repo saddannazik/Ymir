@@ -17,6 +17,7 @@
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <thread>
 #include <vector>
 
 namespace app::ui {
@@ -24,6 +25,7 @@ namespace app::ui {
 class GameLibraryView {
 public:
     explicit GameLibraryView(SharedContext &context);
+    ~GameLibraryView();
 
     /// @brief Loads the library configuration (folders, favorites, view mode) and scans the folders for games.
     void Load();
@@ -54,7 +56,8 @@ private:
         std::string details;             // extra tags from the file name, such as "Disc 1"
         std::string format;              // file extension in upper case, such as "CHD"
         std::string folder;              // folder that holds the file, for display
-        Region region = Region::Unknown; // region detected from the file name
+        Region region = Region::Unknown; // region of the game: from the disc header, or else from the file name
+        Region nameRegion = Region::Unknown; // region read from the file name
         std::filesystem::path coverPath; // cover image, empty if none was found
         ImU32 tint = 0;                  // card color used while there is no cover
     };
@@ -62,6 +65,19 @@ private:
     std::vector<Game> m_games;
 
     void Scan();
+
+    // Visionmir: regions read from the disc headers ("SEGA SEGASATURN" sector), in the background. The results are
+    // kept in <profile>/state/library-regions.txt (key: path, size and date of the file).
+    std::map<std::string, std::string> m_headerRegions; // key -> area symbols of the header ("J", "JUE"...)
+    std::mutex m_headerMutex;
+    std::vector<std::pair<std::string, std::string>> m_headerResults; // read by the worker, applied by Display()
+    std::jthread m_headerWorker;
+    static std::string HeaderKey(const std::filesystem::path &path);
+    void LoadHeaderCache();
+    void SaveHeaderCache() const;
+    void StartHeaderReader();
+    void ApplyHeaderResults();
+    static Region RegionFromHeader(const std::string &areas, Region nameRegion);
     static Game MakeGame(const std::filesystem::path &path);
     static std::filesystem::path FindCover(const std::filesystem::path &gamePath, bool onlyGameInFolder,
                                            const std::vector<std::filesystem::path> &coversDirs);
