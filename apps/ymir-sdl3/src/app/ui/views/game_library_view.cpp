@@ -1002,6 +1002,10 @@ void GameLibraryView::DrawSidebar(float width) {
 
 void GameLibraryView::DrawHeader(int visibleCount) {
     (void)visibleCount;
+    // Visionmir: the whole top bar is drawn bigger than the rest of the interface
+    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.3f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
+                        ImVec2(ImGui::GetStyle().FramePadding.x * 1.4f, ImGui::GetStyle().FramePadding.y * 1.6f));
     const float fontSize = ImGui::GetFontSize();
     const float headerStartX = ImGui::GetCursorPosX();
     const float headerWidth = ImGui::GetContentRegionAvail().x;
@@ -1202,6 +1206,8 @@ void GameLibraryView::DrawHeader(int visibleCount) {
     if (toggleButton(ICON_MS_REFRESH, false, TR("Procurar jogos novamente nas pastas"))) {
         Scan();
     }
+    ImGui::PopStyleVar();
+    ImGui::PopFont();
 }
 
 void GameLibraryView::DrawEmptyState() {
