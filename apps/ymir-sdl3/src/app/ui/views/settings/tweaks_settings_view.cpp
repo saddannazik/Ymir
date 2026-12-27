@@ -92,8 +92,8 @@ void TweaksSettingsView::Display() {
         // -------------------------------------------------------------------------------------------------------------
         // CD Block
 
-        fmt::format_to(inserter, "### CD Block\n");
-        fmt::format_to(inserter, "- {}\n", checkbox("Use low level CD Block emulation", settings.cdblock.useLLE));
+        fmt::format_to(inserter, "### drive de CD\n");
+        fmt::format_to(inserter, "- {}\n", checkbox("Use low level drive de CD emulation", settings.cdblock.useLLE));
         fmt::format_to(inserter, "- CD read speed: {}x\n", settings.cdblock.readSpeedFactor.Get());
 
         // =============================================================================================================
@@ -281,7 +281,7 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText(TR("CD Block"));
+    ImGui::SeparatorText(TR("Drive de CD"));
     ImGui::PopFont();
 
     widgets::settings::cdblock::CDBlockLLE(m_context);

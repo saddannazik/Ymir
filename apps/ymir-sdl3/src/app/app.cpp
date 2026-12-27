@@ -2817,7 +2817,7 @@ void App::RunEmulator() {
                     if (ImGui::MenuItem(TR("Cartucho"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::Cartridge);
                     }
-                    if (ImGui::MenuItem(TR("CD Block"))) {
+                    if (ImGui::MenuItem(TR("Drive de CD"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::CDBlock);
                     }
                     if (ImGui::MenuItem(TR("Ajustes"))) {
@@ -2936,7 +2936,7 @@ void App::RunEmulator() {
                         ImGui::EndMenu();
                     }
 
-                    if (ImGui::BeginMenu(TR("CD Block"))) {
+                    if (ImGui::BeginMenu(TR("Drive de CD"))) {
                         auto &windowSet = m_windowManagerService.CDBlockWindowSet();
                         ImGui::BeginDisabled();
                         ImGui::TextUnformatted(TR("HLE"));

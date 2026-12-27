@@ -330,7 +330,7 @@ void GeneralSettingsView::Display() {
         };
 
         drawRow("Imagens de BIOS (IPL)", ProfilePath::IPLROMImages);
-        drawRow("Imagens de ROM do CD Block", ProfilePath::CDBlockROMImages);
+        drawRow("Imagens de ROM do drive de CD", ProfilePath::CDBlockROMImages);
         drawRow("Imagens de ROM de cartucho", ProfilePath::ROMCartImages);
         drawRow("Capas dos jogos", ProfilePath::Covers);
         drawRow("Saves (pasta principal)", ProfilePath::BackupMemory);
