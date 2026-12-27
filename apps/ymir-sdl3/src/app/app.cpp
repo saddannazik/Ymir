@@ -2322,6 +2322,22 @@ void App::RunEmulator() {
         // ---------------------------------------------------------------------
         // Draw ImGui widgets
 
+        // Visionmir: the game library needs a minimum window size so the top bar and the covers fit; while a game is
+        // shown, the window can be as small as the emulator allows (e.g. fitted to the game's image)
+        {
+            static int lastMinState = -1;
+            const int minState = m_showGameLibrary ? 1 : 0;
+            if (minState != lastMinState) {
+                lastMinState = minState;
+                const float scale = m_imguiData.displayScale;
+                if (m_showGameLibrary) {
+                    SDL_SetWindowMinimumSize(screen.window, (int)(1040.0f * scale), (int)(640.0f * scale));
+                } else {
+                    SDL_SetWindowMinimumSize(screen.window, 0, 0);
+                }
+            }
+        }
+
         // Start the Dear ImGui frame
         m_graphicsService.ImGuiNewFrame();
         ImGui::NewFrame();
