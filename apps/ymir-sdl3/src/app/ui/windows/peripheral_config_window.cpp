@@ -160,11 +160,19 @@ void PeripheralConfigWindow::RestoreSnapshot() {
 void PeripheralConfigWindow::PrepareWindow() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     const float scale = imguiData->displayScale;
-    ImGui::SetNextWindowSizeConstraints(ImVec2(920 * scale, 700 * scale), ImVec2(1600 * scale, 1100 * scale));
-    ImGui::SetNextWindowSize(ImVec2(960 * scale, 760 * scale), ImGuiCond_FirstUseEver);
     auto *vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
-                            ImVec2(0.5f, 0.5f));
+    // Never bigger than the area below the menu bar (it scrolls instead), and centered again whenever the main window
+    // changes size, so ImGui doesn't push it up or down
+    const float margin = 8.0f * scale;
+    const ImVec2 maxSize(std::min(1600 * scale, vp->WorkSize.x - margin * 2), std::min(1100 * scale, vp->WorkSize.y - margin * 2));
+    const ImVec2 minSize(std::min(920 * scale, maxSize.x), std::min(700 * scale, maxSize.y));
+    ImGui::SetNextWindowSizeConstraints(minSize, maxSize);
+    ImGui::SetNextWindowSize(ImVec2(960 * scale, 760 * scale), ImGuiCond_FirstUseEver);
+    static ImVec2 lastViewportSize{0, 0};
+    const bool viewportChanged = vp->WorkSize.x != lastViewportSize.x || vp->WorkSize.y != lastViewportSize.y;
+    lastViewportSize = vp->WorkSize;
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f),
+                            viewportChanged ? ImGuiCond_Always : ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 }
 
 void PeripheralConfigWindow::DrawContents() {

@@ -1,5 +1,7 @@
 #include "settings_window.hpp"
 
+#include <algorithm>
+
 #include <app/i18n.hpp>
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
@@ -39,13 +41,22 @@ void SettingsWindow::OpenTab(SettingsTab tab) {
 void SettingsWindow::PrepareWindow() {
     m_windowConfig.name = std::string{TR("Configurações")} + "###Settings";
     auto *vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
-                            ImVec2(0.5f, 0.5f));
+    // Visionmir: centered when it opens and again whenever the main window changes size (e.g. when the game library
+    // appears and the main window grows to its minimum size); otherwise ImGui pushes it up or down to keep it inside
+    static ImVec2 lastViewportSize{0, 0};
+    const bool viewportChanged = vp->WorkSize.x != lastViewportSize.x || vp->WorkSize.y != lastViewportSize.y;
+    lastViewportSize = vp->WorkSize;
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f),
+                            viewportChanged ? ImGuiCond_Always : ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 
     const YmirImGuiData *imguiData = GetYmirImGuiData();
-    // Room for the controller page (picture between two columns) next to the side menu
-    const ImVec2 minSize(960 * imguiData->displayScale, 560 * imguiData->displayScale);
-    const ImVec2 maxSize(1600 * imguiData->displayScale, 1000 * imguiData->displayScale);
+    // Room for the controller page (picture between two columns) next to the side menu, but never bigger than the
+    // area below the menu bar
+    const float margin = 8.0f * imguiData->displayScale;
+    const ImVec2 maxSize(std::min(1600 * imguiData->displayScale, vp->WorkSize.x - margin * 2),
+                         std::min(1000 * imguiData->displayScale, vp->WorkSize.y - margin * 2));
+    const ImVec2 minSize(std::min(960 * imguiData->displayScale, maxSize.x),
+                         std::min(560 * imguiData->displayScale, maxSize.y));
     ImGui::SetNextWindowSizeConstraints(minSize, maxSize);
 }
 
