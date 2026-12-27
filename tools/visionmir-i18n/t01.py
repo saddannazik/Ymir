@@ -341,7 +341,7 @@ T += [
 ("PNG ou JPG · opcional","PNG or JPG · optional","PNG o JPG · opcional"),
 ("Nome","Name","Nombre"),
 ("Até 12 caracteres","Up to 12 characters","Hasta 12 caracteres"),
-(r"Os saves deste perfil ficam em Profiles\\%s\\Save\\. Sem foto, aparece a inicial do nome.",r"This profile's saves go to Profiles\\%s\\Save\\. Without a photo, the name's initial is shown.",r"Las partidas de este perfil van a Profiles\\%s\\Save\\. Sin foto, se muestra la inicial del nombre."),
+(r"Os saves deste perfil ficam em Save\\Profiles\\%s\\. Sem foto, aparece a inicial do nome.",r"This profile's saves go to Save\\Profiles\\%s\\. Without a photo, the name's initial is shown.",r"Las partidas de este perfil van a Save\\Profiles\\%s\\. Sin foto, se muestra la inicial del nombre."),
 ("Criar perfil","Create profile","Crear perfil"),
 ("Digite um nome.","Type a name.","Escribe un nombre."),
 ("O nome pode ter até 12 caracteres.","The name can have up to 12 characters.","El nombre puede tener hasta 12 caracteres."),

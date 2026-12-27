@@ -1044,6 +1044,7 @@ void Settings::ResetToDefaults() {
     general.pauseWhenUnfocused = false;
     general.language = 0;
     general.portableFolders = false;
+    general.folderLayout = 0;
     general.profile.clear();
     i18n::SetLanguage(i18n::Language::Portuguese);
     general.unpauseOnDiscLoad = true;
@@ -1267,6 +1268,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblGeneral, "PauseWhenUnfocused", general.pauseWhenUnfocused);
         Parse(tblGeneral, "Language", general.language, 0, 0, i18n::kNumLanguages - 1);
         Parse(tblGeneral, "PortableFolders", general.portableFolders);
+        Parse(tblGeneral, "FolderLayout", general.folderLayout);
         Parse(tblGeneral, "Profile", general.profile);
         i18n::SetLanguage(static_cast<i18n::Language>(general.language));
         Parse(tblGeneral, "UnpauseOnDiscLoad", general.unpauseOnDiscLoad);
@@ -1965,6 +1967,7 @@ SettingsSaveResult Settings::Save() {
             {"PauseWhenUnfocused", general.pauseWhenUnfocused},
             {"Language", general.language},
             {"PortableFolders", general.portableFolders},
+            {"FolderLayout", general.folderLayout},
             {"Profile", general.profile},
             {"UnpauseOnDiscLoad", general.unpauseOnDiscLoad},
             {"StartPaused", general.startPaused},

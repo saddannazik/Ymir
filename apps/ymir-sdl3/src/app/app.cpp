@@ -4005,22 +4005,84 @@ void App::MigrateOldSaveFolders() {
         settings.MakeDirty();
     }
 
+    // Everything below copies files from old folders: only once, so that files deleted later don't come back
+    constexpr int kFolderLayout = 2;
+    const bool copyOldFiles = settings.general.folderLayout < kFolderLayout;
+
+    // Visionmir root layout: BIOS/ (was roms/ipl), System/State (was state), System/Dumps (was dumps) and the user
+    // profiles inside Save/Profiles/<name>/ (was Profiles/<name>/Save/). Files are copied; the old folders are kept.
+    if (copyOldFiles && profile.GetPathOverride(ProfilePath::IPLROMImages).empty()) {
+        copyFolder(root / "roms" / "ipl", profile.GetPath(ProfilePath::IPLROMImages), "");
+    }
+    const fs::path newState = profile.GetPath(ProfilePath::PersistentState);
+    if (copyOldFiles && profile.GetPathOverride(ProfilePath::PersistentState).empty()) {
+        copyFolder(root / "state", newState, "");
+    }
+    if (copyOldFiles && profile.GetPathOverride(ProfilePath::Dumps).empty()) {
+        copyFolder(root / "dumps", profile.GetPath(ProfilePath::Dumps), "");
+    }
+    if (copyOldFiles && fs::is_directory(root / "Profiles", ec)) {
+        for (const auto &entry : fs::directory_iterator(root / "Profiles", ec)) {
+            if (!entry.is_directory(ec)) {
+                continue;
+            }
+            const fs::path target = root / "Save" / "Profiles" / entry.path().filename();
+            copyFolder(entry.path() / "Save", target, "");
+            copyFolder(entry.path(), target, "avatar");
+        }
+    }
+    // Save file paths in the settings: they are stored relative to the program data folder, which moved, and may
+    // point into an old profile folder
+    auto fixSavePath = [&](fs::path &path) {
+        if (path.empty()) {
+            return;
+        }
+        if (!fs::exists(path, ec)) {
+            const fs::path old = (root / "state" / path.lexically_relative(newState)).lexically_normal();
+            if (!old.empty() && fs::exists(old, ec)) {
+                path = old;
+                settings.MakeDirty();
+            }
+        }
+        const fs::path rel = path.lexically_normal().lexically_relative((root / "Profiles").lexically_normal());
+        if (!rel.empty() && !rel.native().starts_with(fs::path{".."}.native())) {
+            // Profiles/<name>/Save/<rest> -> Save/Profiles/<name>/<rest>
+            auto it = rel.begin();
+            const fs::path name = *it++;
+            if (it != rel.end() && *it == "Save") {
+                ++it;
+                fs::path rest;
+                for (; it != rel.end(); ++it) {
+                    rest /= *it;
+                }
+                path = root / "Save" / "Profiles" / name / rest;
+                settings.MakeDirty();
+            }
+        }
+    };
+    fixSavePath(settings.system.internalBackupRAMImagePath);
+    fixSavePath(settings.cartridge.backupRAM.imagePath);
+
     const fs::path internal = profile.GetPath(ProfilePath::InternalBackups);
     const fs::path cartridge = profile.GetPath(ProfilePath::CartridgeBackups);
 
-    // Internal backup memory and backup RAM cartridge images (old default: state/)
-    copyFile(root / "state" / "bup-int.bin", internal / "bup-int.bin");
-    copyFolder(root / "state", cartridge, "bup-ext");
-    // Per-game images (old: backup/games/)
-    copyFolder(root / "backup" / "games", internal / "Games", "bup-int");
-    copyFolder(root / "backup" / "games", cartridge / "Games", "bup-ext");
-    // Save states and exported saves
-    if (profile.GetPathOverride(ProfilePath::SaveStates).empty()) {
-        copyFolder(root / "savestates", profile.GetPath(ProfilePath::SaveStates), "");
-    }
-    if (profile.GetPathOverride(ProfilePath::ExportedBackups).empty()) {
-        copyFolder(root / "backup" / "exported", profile.GetPath(ProfilePath::ExportedBackups), "");
-    }
+    if (copyOldFiles) {
+        // Internal backup memory and backup RAM cartridge images (old default: state/)
+        copyFile(root / "state" / "bup-int.bin", internal / "bup-int.bin");
+        copyFolder(root / "state", cartridge, "bup-ext");
+        // Per-game images (old: backup/games/)
+        copyFolder(root / "backup" / "games", internal / "Games", "bup-int");
+        copyFolder(root / "backup" / "games", cartridge / "Games", "bup-ext");
+        // Save states and exported saves
+        if (profile.GetPathOverride(ProfilePath::SaveStates).empty()) {
+            copyFolder(root / "savestates", profile.GetPath(ProfilePath::SaveStates), "");
+        }
+        if (profile.GetPathOverride(ProfilePath::ExportedBackups).empty()) {
+            copyFolder(root / "backup" / "exported", profile.GetPath(ProfilePath::ExportedBackups), "");
+        }
+        settings.general.folderLayout = kFolderLayout;
+        settings.MakeDirty();
+    } // copyOldFiles
 
     // Settings still pointing to the old default files
     auto samePath = [&](const fs::path &a, const fs::path &b) { return fs::weakly_canonical(a, ec) == fs::weakly_canonical(b, ec); };

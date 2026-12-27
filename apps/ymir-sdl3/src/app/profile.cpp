@@ -11,15 +11,15 @@ namespace app {
 // Must match the order listed in the ProfilePath enum.
 const std::filesystem::path kPathSuffixes[] = {
     "",                                           // Root
-    std::filesystem::path("roms") / "ipl",        // IPLROMImages
+    "BIOS",                                       // IPLROMImages
     std::filesystem::path("roms") / "cdb",        // CDBlockROMImages
     std::filesystem::path("roms") / "cart",       // ROMCartImages
     "Save",                                       // BackupMemory
     std::filesystem::path("Save") / "Exported",   // ExportedBackups
-    "state",                                      // PersistentState
+    std::filesystem::path("System") / "State",    // PersistentState
     std::filesystem::path("Save") / "States",     // SaveStates
-    "dumps",                                      // Dumps
-    "screenshots",                                // Screenshots
+    std::filesystem::path("System") / "Dumps",    // Dumps
+    "Screenshots",                                // Screenshots
     std::filesystem::path("Save") / "Internal",   // InternalBackups
     std::filesystem::path("Save") / "Cartridge",  // CartridgeBackups
     "Covers",                                     // Covers
@@ -101,7 +101,8 @@ std::filesystem::path Profile::GetPath(ProfilePath profPath) const {
             return m_pathOverrides[index];
         }
         if (!m_userProfile.empty() && IsSavePath(profPath)) {
-            return GetUserProfileFolder(m_userProfile) / kPathSuffixes[index] / "";
+            // The profile's folder takes the place of Save/: Save/Internal -> Save/Profiles/<name>/Internal
+            return GetUserProfileFolder(m_userProfile) / kPathSuffixes[index].lexically_relative("Save") / "";
         }
         return m_profilePath / kPathSuffixes[index] / "";
     } else {
@@ -133,7 +134,7 @@ void Profile::SetUserProfile(std::string name) {
 }
 
 std::filesystem::path Profile::GetUserProfileFolder(const std::string &name) const {
-    return m_profilePath / "Profiles" / std::filesystem::path{std::u8string{name.begin(), name.end()}};
+    return m_profilePath / "Save" / "Profiles" / std::filesystem::path{std::u8string{name.begin(), name.end()}};
 }
 
 bool Profile::IsSavePath(ProfilePath profPath) {

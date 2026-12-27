@@ -344,7 +344,7 @@ inline constexpr std::array<Entry, 381> kTable{{
     {"PNG ou JPG · opcional", "PNG or JPG · optional", "PNG o JPG · opcional"},
     {"Nome", "Name", "Nombre"},
     {"Até 12 caracteres", "Up to 12 characters", "Hasta 12 caracteres"},
-    {"Os saves deste perfil ficam em Profiles\\%s\\Save\\. Sem foto, aparece a inicial do nome.", "This profile's saves go to Profiles\\%s\\Save\\. Without a photo, the name's initial is shown.", "Las partidas de este perfil van a Profiles\\%s\\Save\\. Sin foto, se muestra la inicial del nombre."},
+    {"Os saves deste perfil ficam em Save\\Profiles\\%s\\. Sem foto, aparece a inicial do nome.", "This profile's saves go to Save\\Profiles\\%s\\. Without a photo, the name's initial is shown.", "Las partidas de este perfil van a Save\\Profiles\\%s\\. Sin foto, se muestra la inicial del nombre."},
     {"Criar perfil", "Create profile", "Crear perfil"},
     {"Digite um nome.", "Type a name.", "Escribe un nombre."},
     {"O nome pode ter até 12 caracteres.", "The name can have up to 12 characters.", "El nombre puede tener hasta 12 caracteres."},

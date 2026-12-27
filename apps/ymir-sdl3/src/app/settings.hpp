@@ -148,6 +148,9 @@ struct Settings {
         // profile copied and cleared, once)
         bool portableFolders = false;
 
+        // Visionmir: version of the folder layout the files were moved to (copies from old folders happen only once)
+        int folderLayout = 0;
+
         // Visionmir: user profile in use (its saves): empty = "Padrão"
         std::string profile;
 

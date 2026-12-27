@@ -70,7 +70,7 @@ namespace {
 
 std::vector<std::string> List(SharedContext &ctx) {
     std::vector<std::string> names;
-    const fs::path root = ctx.profile.GetPath(ProfilePath::Root) / "Profiles";
+    const fs::path root = ctx.profile.GetPath(ProfilePath::Root) / "Save" / "Profiles";
     std::error_code ec{};
     if (!fs::is_directory(root, ec)) {
         return names;
@@ -148,7 +148,7 @@ bool CheckName(SharedContext &ctx, std::string_view name, const char *&error, st
 bool Create(SharedContext &ctx, const std::string &name, const fs::path &photo, std::string &error) {
     const fs::path folder = ctx.profile.GetUserProfileFolder(name);
     std::error_code ec{};
-    fs::create_directories(folder / "Save", ec);
+    fs::create_directories(folder, ec);
     if (ec) {
         error = "Não foi possível criar a pasta do perfil: " + ec.message();
         return false;

@@ -2,7 +2,7 @@
 
 // Visionmir: user profiles, like in the Eden emulator. Without any, the "Padrão" profile is used (the normal Save/
 // folder, no name, no photo). Each profile created has a name (up to 12 characters), an optional photo and its own
-// saves in <profile>/Profiles/<name>/Save/ (internal memory, cartridge, save states, exported saves). Settings and
+// saves in <profile>/Save/Profiles/<name>/ (internal memory, cartridge, save states, exported saves). Settings and
 // controls are shared by all profiles.
 
 #include <filesystem>

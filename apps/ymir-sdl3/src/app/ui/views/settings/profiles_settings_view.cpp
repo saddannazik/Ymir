@@ -152,7 +152,7 @@ void ProfilesSettingsView::Display() {
             ImGui::PopFont();
             const std::string folder =
                 name.empty() ? std::string{TR("Pasta Save\\ · sem nome e sem foto")}
-                             : fmt::format("Profiles\\{}\\Save\\", name);
+                             : fmt::format("Save\\Profiles\\{}\\", name);
             ImGui::TextColored(kColMuted, "%s", folder.c_str());
             ImGui::EndGroup();
             if (name == current) {
@@ -328,7 +328,7 @@ void ProfilesSettingsView::DrawDialog() {
     ImGui::TextDisabled("%zu/%zu", user_profiles::CountChars(m_name), user_profiles::kMaxNameLength);
     if (creating) {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + fontSize * 14.0f);
-        ImGui::TextDisabled(TR("Os saves deste perfil ficam em Profiles\\%s\\Save\\. Sem foto, aparece a inicial do "
+        ImGui::TextDisabled(TR("Os saves deste perfil ficam em Save\\Profiles\\%s\\. Sem foto, aparece a inicial do "
                                "nome."),
                             typed.empty() ? "..." : typed.c_str());
         ImGui::PopTextWrapPos();
