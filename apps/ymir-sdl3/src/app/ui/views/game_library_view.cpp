@@ -15,6 +15,9 @@
 #include <SDL3/SDL_clipboard.h>
 #include <SDL3/SDL_misc.h>
 
+
+#include <app/game_shortcut.hpp>
+
 #include <stb_image.h>
 
 #include <fmt/format.h>
@@ -181,6 +184,7 @@ fs::path GameLibraryView::ConfigPath() const {
 void GameLibraryView::Load() {
     m_folders.clear();
     m_favorites.clear();
+    m_customNames.clear();
 
     std::ifstream in{ConfigPath()};
     std::string line;
@@ -202,6 +206,12 @@ void GameLibraryView::Load() {
             m_gridView = value != "list";
         } else if (key == "show_on_startup") {
             m_showOnStartup = value != "0";
+        } else if (key == "name") {
+            // "name=<game path>|<name shown in the library>"
+            const size_t bar = value.find('|');
+            if (bar != std::string::npos && bar + 1 < value.size()) {
+                m_customNames[value.substr(0, bar)] = value.substr(bar + 1);
+            }
         }
     }
 
@@ -221,6 +231,9 @@ void GameLibraryView::SaveConfig() const {
     }
     for (const auto &favorite : m_favorites) {
         out << "favorite=" << favorite << "\n";
+    }
+    for (const auto &[path, name] : m_customNames) {
+        out << "name=" << path << "|" << name << "\n";
     }
 }
 
@@ -382,6 +395,9 @@ void GameLibraryView::Scan() {
     const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
     for (auto &game : m_games) {
         game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDir);
+        if (auto it = m_customNames.find(ToUTF8(game.path)); it != m_customNames.end()) {
+            game.title = it->second;
+        }
     }
 
     std::sort(m_games.begin(), m_games.end(), [](const Game &a, const Game &b) {
@@ -645,6 +661,17 @@ void GameLibraryView::Display() {
             AddFolder(*folder);
         }
     }
+    // ... and a cover chosen in the right-click menu
+    {
+        std::optional<std::pair<fs::path, fs::path>> cover;
+        {
+            std::lock_guard lock{m_pendingCoverMutex};
+            cover.swap(m_pendingCover);
+        }
+        if (cover) {
+            SetCover(cover->first, cover->second);
+        }
+    }
 
     const float fontSize = ImGui::GetFontSize();
     const float sidebarWidth = fontSize * 15.0f;
@@ -675,6 +702,22 @@ void GameLibraryView::Display() {
         ImGui::PopStyleVar();
     }
     ImGui::EndChild();
+
+    DrawRenameDialog();
+
+    // Result of the last menu action, at the bottom of the screen for a few seconds
+    if (!m_menuMessage.empty() && ImGui::GetTime() - m_menuMessageTime < 4.0) {
+        const ImVec2 vp = ImGui::GetMainViewport()->WorkPos;
+        const ImVec2 vs = ImGui::GetMainViewport()->WorkSize;
+        const ImVec2 size = ImGui::CalcTextSize(m_menuMessage.c_str());
+        const ImVec2 pad(fontSize, fontSize * 0.6f);
+        const ImVec2 pos(vp.x + (vs.x - size.x) * 0.5f - pad.x, vp.y + vs.y - size.y - pad.y * 2 - fontSize * 2);
+        ImDrawList *dl = ImGui::GetForegroundDrawList();
+        dl->AddRectFilled(pos, ImVec2(pos.x + size.x + pad.x * 2, pos.y + size.y + pad.y * 2),
+                          IM_COL32(0x12, 0x18, 0x29, 240), fontSize * 0.4f);
+        dl->AddRect(pos, ImVec2(pos.x + size.x + pad.x * 2, pos.y + size.y + pad.y * 2), kColAccent, fontSize * 0.4f);
+        dl->AddText(ImVec2(pos.x + pad.x, pos.y + pad.y), IM_COL32_WHITE, m_menuMessage.c_str());
+    }
 }
 
 void GameLibraryView::DrawSidebar(float width) {
@@ -946,26 +989,237 @@ void GameLibraryView::DrawEmptyState() {
     }
 }
 
+
 void GameLibraryView::DrawGameContextMenu(const Game &game) {
-    if (ImGui::BeginPopupContextItem("##game_menu")) {
-        ImGui::TextDisabled("%s", game.title.c_str());
-        ImGui::Separator();
-        if (ImGui::MenuItem(ICON_MS_PLAY_ARROW " Jogar")) {
-            Launch(game);
-        }
-        if (ImGui::MenuItem(IsFavorite(game) ? ICON_MS_STAR " Remover dos favoritos" : ICON_MS_STAR " Favoritar")) {
-            ToggleFavorite(game);
-        }
-        ImGui::Separator();
-        if (ImGui::MenuItem(ICON_MS_FOLDER " Abrir pasta do jogo")) {
-            const std::string url = "file:///" + ToUTF8(game.path.parent_path());
-            SDL_OpenURL(url.c_str());
-        }
-        if (ImGui::MenuItem("Copiar caminho do arquivo")) {
-            SDL_SetClipboardText(ToUTF8(game.path).c_str());
-        }
-        ImGui::EndPopup();
+    if (!ImGui::BeginPopupContextItem("##game_menu")) {
+        return;
     }
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    auto &profile = m_context.profile;
+    auto openFolder = [](const fs::path &folder) {
+        std::error_code ec;
+        fs::create_directories(folder, ec);
+        SDL_OpenURL(("file:///" + ToUTF8(folder)).c_str());
+    };
+    auto label = [](const char *icon, const char *text) { return fmt::format("{}  {}", icon, TR(text)); };
+
+    ImGui::TextDisabled("%s", game.title.c_str());
+    ImGui::Separator();
+
+    bool favorite = IsFavorite(game);
+    if (ImGui::Checkbox(TR("Favoritar"), &favorite)) {
+        ToggleFavorite(game);
+    }
+    ImGui::Separator();
+
+    if (ImGui::MenuItem(label(ICON_MS_PLAY_ARROW, "Iniciar jogo").c_str())) {
+        Launch(game);
+    }
+    if (ImGui::MenuItem(label(ICON_MS_FOLDER, "Abrir pasta local do jogo").c_str())) {
+        openFolder(game.path.parent_path());
+    }
+    ImGui::Separator();
+
+    // Saves of the profile in use
+    if (ImGui::MenuItem(label(ICON_MS_SAVE, "Memória interna do Saturn (saves)").c_str())) {
+        openFolder(settings.system.internalBackupRAMPerGame
+                       ? profile.GetPath(ProfilePath::InternalBackups) / "Games"
+                       : profile.GetPath(ProfilePath::InternalBackups));
+    }
+    if (ImGui::MenuItem(label(ICON_MS_SD_CARD, "Cartucho de Backup RAM (saves)").c_str())) {
+        openFolder(profile.GetPath(ProfilePath::CartridgeBackups));
+    }
+    if (ImGui::MenuItem(label(ICON_MS_HISTORY, "Save States").c_str())) {
+        openFolder(profile.GetPath(ProfilePath::SaveStates));
+    }
+    if (ImGui::MenuItem(label(ICON_MS_UPLOAD_FILE, "Saves exportados").c_str())) {
+        openFolder(profile.GetPath(ProfilePath::ExportedBackups));
+    }
+    ImGui::Separator();
+
+    if (ImGui::MenuItem(label(ICON_MS_PHOTO_CAMERA, "Abrir pasta de screenshots").c_str())) {
+        openFolder(profile.GetPath(ProfilePath::Screenshots));
+    }
+    if (ImGui::MenuItem(label(ICON_MS_PHOTO_LIBRARY, "Abrir pasta de capas de jogos").c_str())) {
+        openFolder(profile.GetPath(ProfilePath::Covers));
+    }
+    ImGui::Separator();
+
+    if (ImGui::MenuItem(label(ICON_MS_IMAGE, "Escolher capa...").c_str())) {
+        m_coverTarget = game.path;
+        m_context.EnqueueEvent(events::gui::OpenFile({
+            .dialogTitle = TR("Escolher capa do jogo"),
+            .defaultPath = {},
+            .filters = {{TR("Imagens (*.png, *.jpg)"), "png;jpg;jpeg"}},
+            .userdata = this,
+            .callback = util::WrapSingleSelectionCallback<&GameLibraryView::OnCoverSelected,
+                                                          &util::NoopCancelFileDialogCallback,
+                                                          &GameLibraryView::OnCoverError>,
+        }));
+    }
+    if (ImGui::MenuItem(label(ICON_MS_HIDE_IMAGE, "Remover capa").c_str(), nullptr, false, !game.coverPath.empty())) {
+        RemoveCover(game.path);
+    }
+    ImGui::Separator();
+
+    ImGui::MenuItem(label(ICON_MS_CODE, "Cheats...").c_str(), TR("em breve"), false, false);
+    ImGui::Separator();
+
+    if (ImGui::MenuItem(label(ICON_MS_EDIT, "Renomear jogo...").c_str())) {
+        m_renameTarget = game.path;
+        std::snprintf(m_renameBuffer, sizeof(m_renameBuffer), "%s", game.title.c_str());
+        m_openRename = true;
+    }
+#ifdef _WIN32
+    if (ImGui::MenuItem(label(ICON_MS_LINK, "Criar atalho do jogo").c_str())) {
+        std::string error;
+        if (CreateGameShortcut(game.path, game.title, error)) {
+            m_menuMessage = fmt::format(fmt::runtime(TR("Atalho \"{}\" criado na Área de Trabalho.")), game.title);
+        } else {
+            m_menuMessage = fmt::format(fmt::runtime(TR("Não foi possível criar o atalho: {}")), error);
+        }
+        m_menuMessageTime = ImGui::GetTime();
+    }
+#else
+    ImGui::MenuItem(label(ICON_MS_LINK, "Criar atalho do jogo").c_str(), nullptr, false, false);
+#endif
+    ImGui::Separator();
+
+    ImGui::MenuItem(label(ICON_MS_SETTINGS, "Configurar jogo...").c_str(), TR("em breve"), false, false);
+
+    ImGui::EndPopup();
+}
+
+void GameLibraryView::OnCoverSelected(void *userdata, std::filesystem::path path, int) {
+    auto *self = static_cast<GameLibraryView *>(userdata);
+    std::lock_guard lock{self->m_pendingCoverMutex};
+    self->m_pendingCover.emplace(self->m_coverTarget, path);
+}
+
+void GameLibraryView::OnCoverError(void *, const char *, int) {}
+
+void GameLibraryView::SetCover(const fs::path &gamePath, const fs::path &image) {
+    std::string ext = ToUTF8(image.extension());
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+    if (ext != ".png" && ext != ".jpg" && ext != ".jpeg") {
+        m_menuMessage = TR("A capa precisa ser PNG ou JPG.");
+        m_menuMessageTime = ImGui::GetTime();
+        return;
+    }
+    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
+    std::error_code ec;
+    fs::create_directories(coversDir, ec);
+    RemoveCover(gamePath); // only the copy in Covers/
+    const fs::path target = coversDir / fs::path{gamePath.stem()}.concat(ext);
+    fs::copy_file(image, target, fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        m_menuMessage = fmt::format(fmt::runtime(TR("Não foi possível copiar a capa: {}")), ec.message());
+        m_menuMessageTime = ImGui::GetTime();
+    }
+    RefreshCover(gamePath);
+}
+
+void GameLibraryView::RemoveCover(const fs::path &gamePath) {
+    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
+    std::error_code ec;
+    for (const auto ext : kCoverExtensions) {
+        const fs::path path = coversDir / fs::path{gamePath.stem()}.concat(ext);
+        m_covers.erase(ToUTF8(path));
+        fs::remove(path, ec);
+    }
+    RefreshCover(gamePath);
+}
+
+void GameLibraryView::RefreshCover(const fs::path &gamePath) {
+    std::unordered_map<std::string, int> gamesPerFolder;
+    for (const auto &game : m_games) {
+        ++gamesPerFolder[game.folder];
+    }
+    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
+    for (auto &game : m_games) {
+        if (game.path == gamePath) {
+            if (!game.coverPath.empty()) {
+                m_covers.erase(ToUTF8(game.coverPath));
+            }
+            game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDir);
+            if (!game.coverPath.empty()) {
+                m_covers.erase(ToUTF8(game.coverPath));
+            }
+        }
+    }
+}
+
+void GameLibraryView::DrawRenameDialog() {
+    const float fontSize = ImGui::GetFontSize();
+    if (m_openRename) {
+        ImGui::OpenPopup("##renomear_jogo");
+        m_openRename = false;
+    }
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal("##renomear_jogo", nullptr,
+                                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                                    ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize)) {
+        return;
+    }
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::TextUnformatted(TR("Renomear jogo"));
+    ImGui::PopFont();
+    ImGui::TextDisabled("%s", TR("Muda só o nome mostrado na biblioteca; o arquivo continua igual."));
+    ImGui::Spacing();
+    ImGui::SetNextItemWidth(fontSize * 22.0f);
+    if (ImGui::IsWindowAppearing()) {
+        ImGui::SetKeyboardFocusHere();
+    }
+    const bool enter =
+        ImGui::InputText("##nome_jogo", m_renameBuffer, sizeof(m_renameBuffer), ImGuiInputTextFlags_EnterReturnsTrue);
+    ImGui::TextDisabled("%s", ToUTF8(m_renameTarget.filename()).c_str());
+    ImGui::Spacing();
+
+    const std::string key = ToUTF8(m_renameTarget);
+    auto apply = [&](const std::string &name) {
+        if (name.empty()) {
+            m_customNames.erase(key);
+        } else {
+            m_customNames[key] = name;
+        }
+        SaveConfig();
+        const Game original = MakeGame(m_renameTarget);
+        for (auto &game : m_games) {
+            if (game.path == m_renameTarget) {
+                game.title = name.empty() ? original.title : name;
+            }
+        }
+        ImGui::CloseCurrentPopup();
+    };
+
+    std::string typed{m_renameBuffer};
+    while (!typed.empty() && typed.back() == ' ') {
+        typed.pop_back();
+    }
+    while (!typed.empty() && typed.front() == ' ') {
+        typed.erase(typed.begin());
+    }
+
+    if (ImGui::Button(TR("Nome original"))) {
+        apply({});
+    }
+    ImGui::SetItemTooltip("%s", TR("Volta a usar o nome tirado do arquivo."));
+    ImGui::SameLine();
+    const float bw = fontSize * 6.5f;
+    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - bw * 2 - ImGui::GetStyle().ItemSpacing.x);
+    if (ImGui::Button(TR("Cancelar"), ImVec2(bw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(typed.empty());
+    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
+    if (ImGui::Button(TR("Renomear"), ImVec2(bw, 0)) || (enter && !typed.empty())) {
+        apply(typed);
+    }
+    ImGui::PopStyleColor();
+    ImGui::EndDisabled();
+    ImGui::EndPopup();
 }
 
 void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns) {

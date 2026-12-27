@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 340> kTable{{
+inline constexpr std::array<Entry, 364> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -353,6 +353,30 @@ inline constexpr std::array<Entry, 340> kTable{{
     {"A foto precisa ser PNG ou JPG.", "The photo must be PNG or JPG.", "La foto debe ser PNG o JPG."},
     {"Perfil em uso (clique para trocar)", "Profile in use (click to switch)", "Perfil en uso (clic para cambiar)"},
     {"Gerenciar perfis...", "Manage profiles...", "Administrar perfiles..."},
+    {"Favoritar", "Favorite", "Favorito"},
+    {"Iniciar jogo", "Start game", "Iniciar juego"},
+    {"Abrir pasta local do jogo", "Open game folder", "Abrir carpeta del juego"},
+    {"Memória interna do Saturn (saves)", "Saturn internal memory (saves)", "Memoria interna de Saturn (partidas)"},
+    {"Cartucho de Backup RAM (saves)", "Backup RAM cartridge (saves)", "Cartucho de RAM de respaldo (partidas)"},
+    {"Save States", "Save states", "Estados guardados"},
+    {"Abrir pasta de screenshots", "Open screenshots folder", "Abrir carpeta de capturas"},
+    {"Abrir pasta de capas de jogos", "Open game covers folder", "Abrir carpeta de carátulas"},
+    {"Escolher capa...", "Choose cover...", "Elegir carátula..."},
+    {"Remover capa", "Remove cover", "Quitar carátula"},
+    {"Cheats...", "Cheats...", "Trucos..."},
+    {"em breve", "coming soon", "próximamente"},
+    {"Renomear jogo...", "Rename game...", "Renombrar juego..."},
+    {"Criar atalho do jogo", "Create game shortcut", "Crear acceso directo del juego"},
+    {"Configurar jogo...", "Game settings...", "Configurar juego..."},
+    {"Escolher capa do jogo", "Choose game cover", "Elegir carátula del juego"},
+    {"Atalho \"{}\" criado na Área de Trabalho.", "Shortcut \"{}\" created on the desktop.", "Acceso directo \"{}\" creado en el escritorio."},
+    {"Não foi possível criar o atalho: {}", "Could not create the shortcut: {}", "No se pudo crear el acceso directo: {}"},
+    {"A capa precisa ser PNG ou JPG.", "The cover must be PNG or JPG.", "La carátula debe ser PNG o JPG."},
+    {"Não foi possível copiar a capa: {}", "Could not copy the cover: {}", "No se pudo copiar la carátula: {}"},
+    {"Renomear jogo", "Rename game", "Renombrar juego"},
+    {"Muda só o nome mostrado na biblioteca; o arquivo continua igual.", "Only changes the name shown in the library; the file stays the same.", "Solo cambia el nombre mostrado en la biblioteca; el archivo sigue igual."},
+    {"Nome original", "Original name", "Nombre original"},
+    {"Volta a usar o nome tirado do arquivo.", "Goes back to the name taken from the file.", "Vuelve a usar el nombre tomado del archivo."},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

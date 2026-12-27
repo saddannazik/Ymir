@@ -11,6 +11,7 @@
 #include <imgui.h>
 
 #include <filesystem>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -85,6 +86,7 @@ private:
 
     std::vector<std::filesystem::path> m_folders;
     std::set<std::string> m_favorites; // game paths as UTF-8
+    std::map<std::string, std::string> m_customNames; // game path (UTF-8) -> name shown in the library
     bool m_gridView = true;
     bool m_showOnStartup = true;
 
@@ -100,6 +102,24 @@ private:
 
     std::mutex m_pendingFolderMutex;
     std::optional<std::filesystem::path> m_pendingFolder;
+
+    // Visionmir: right-click menu actions
+    std::mutex m_pendingCoverMutex;
+    std::optional<std::pair<std::filesystem::path, std::filesystem::path>> m_pendingCover; // game, picked image
+    std::filesystem::path m_coverTarget;                                                 // game waiting for a cover
+    static void OnCoverSelected(void *userdata, std::filesystem::path path, int filter);
+    static void OnCoverError(void *userdata, const char *message, int filter);
+    void SetCover(const std::filesystem::path &gamePath, const std::filesystem::path &image);
+    void RemoveCover(const std::filesystem::path &gamePath);
+    void RefreshCover(const std::filesystem::path &gamePath);
+
+    std::filesystem::path m_renameTarget;
+    char m_renameBuffer[128] = {};
+    bool m_openRename = false;
+    void DrawRenameDialog();
+
+    std::string m_menuMessage; // result of the last menu action (e.g. shortcut created), shown for a while
+    double m_menuMessageTime = 0.0;
 
     void OpenAddFolderDialog();
     static void OnFolderSelected(void *userdata, std::filesystem::path path, int filter);

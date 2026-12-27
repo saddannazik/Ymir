@@ -13,6 +13,8 @@ add_executable(ymir-sdl3
     src/app/profile.cpp
     src/app/user_profiles.cpp
     src/app/user_profiles.hpp
+    src/app/game_shortcut.cpp
+    src/app/game_shortcut.hpp
     src/app/i18n.cpp
     src/app/i18n.hpp
     src/app/i18n_table.hpp
@@ -580,6 +582,9 @@ target_link_libraries(ymir-sdl3 PRIVATE
 if (WIN32)
     target_link_libraries(ymir-sdl3 PRIVATE
         Dwmapi
+        Ole32
+        Shell32
+        Uuid
 
         WIL::WIL
     )
