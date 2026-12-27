@@ -872,7 +872,8 @@ void GameLibraryView::Display() {
         } else {
             const std::vector<int> visible = VisibleGames();
             DrawHeader((int)visible.size());
-            ImGui::Spacing();
+            // Space between the top bar and the covers (the hover effect makes the covers grow a little)
+            ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 1.4f));
             if (visible.empty()) {
                 ImGui::Spacing();
                 ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted),
