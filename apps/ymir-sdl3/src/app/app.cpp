@@ -78,6 +78,7 @@
 #include "app.hpp"
 
 #include <app/i18n.hpp>
+#include <app/user_profiles.hpp>
 #include "actions.hpp"
 
 #include <ymir/ymir.hpp>
@@ -560,6 +561,7 @@ int App::Run(const CommandLineOptions &options) {
     devlog::debug<grp::base>("Profile directory: {}", m_context.profile.GetPath(ProfilePath::Root));
 
     MigrateOldSaveFolders();
+    user_profiles::ApplyFromSettings(m_context);
 
     // Apply settings
     m_context.saturn.instance->UsePreferredRegion();

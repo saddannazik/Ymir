@@ -2,6 +2,7 @@
 
 #include <array>
 #include <filesystem>
+#include <string>
 
 namespace app {
 
@@ -68,8 +69,22 @@ public:
     // Clears the override for the specified path.
     void ClearOverridePath(ProfilePath profPath);
 
+    // Visionmir: user profile whose saves are used (empty = "Padrão", the normal Save/ folder). The save folders
+    // (Save/ and everything in it) then point to <profile>/Profiles/<name>/Save/.
+    void SetUserProfile(std::string name);
+    const std::string &GetUserProfile() const {
+        return m_userProfile;
+    }
+
+    // Folder of a user profile: <profile>/Profiles/<name>/
+    std::filesystem::path GetUserProfileFolder(const std::string &name) const;
+
+    // Whether a path type belongs to the saves (separate for each user profile)
+    static bool IsSavePath(ProfilePath profPath);
+
 private:
     std::filesystem::path m_profilePath;
+    std::string m_userProfile;
 
     std::array<std::filesystem::path, static_cast<size_t>(ProfilePath::_Count)> m_pathOverrides;
 };

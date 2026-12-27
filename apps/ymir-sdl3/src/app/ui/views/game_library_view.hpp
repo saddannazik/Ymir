@@ -3,6 +3,7 @@
 // Visionmir game library: the home screen that lists the games found in the user's folders, shows their covers and
 // launches them.
 
+#include <app/ui/widgets/avatar_widgets.hpp>
 #include <app/shared_context.hpp>
 
 #include <app/services/gfx/gfx_gui_types.hpp>
@@ -39,6 +40,7 @@ public:
 
 private:
     SharedContext &m_context;
+    widgets::AvatarCache m_avatars{m_context};
 
     // ---------------------------------------------------------------------------------------------------------------
     // Games

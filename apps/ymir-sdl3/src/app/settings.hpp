@@ -148,6 +148,9 @@ struct Settings {
         // profile copied and cleared, once)
         bool portableFolders = false;
 
+        // Visionmir: user profile in use (its saves): empty = "Padrão"
+        std::string profile;
+
         bool preloadDiscImagesToRAM;
         bool rememberLastLoadedDisc;
 

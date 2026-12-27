@@ -11,6 +11,8 @@ add_executable(ymir-sdl3
     src/app/display.hpp
     src/app/message.hpp
     src/app/profile.cpp
+    src/app/user_profiles.cpp
+    src/app/user_profiles.hpp
     src/app/i18n.cpp
     src/app/i18n.hpp
     src/app/i18n_table.hpp
@@ -251,6 +253,8 @@ add_executable(ymir-sdl3
     src/app/ui/views/settings/control_pad_config_view.cpp
     src/app/ui/views/settings/control_pad_config_view.hpp
     src/app/ui/views/settings/general_settings_view.cpp
+    src/app/ui/views/settings/profiles_settings_view.cpp
+    src/app/ui/views/settings/profiles_settings_view.hpp
     src/app/ui/views/settings/general_settings_view.hpp
     src/app/ui/views/settings/gui_settings_view.cpp
     src/app/ui/views/settings/gui_settings_view.hpp
@@ -294,6 +298,8 @@ add_executable(ymir-sdl3
     src/app/ui/widgets/scanline_overlay.cpp
     src/app/ui/widgets/scanline_overlay.hpp
     src/app/ui/widgets/settings_widgets.cpp
+    src/app/ui/widgets/avatar_widgets.cpp
+    src/app/ui/widgets/avatar_widgets.hpp
     src/app/ui/widgets/settings_widgets.hpp
     src/app/ui/widgets/system_widgets.cpp
     src/app/ui/widgets/system_widgets.hpp

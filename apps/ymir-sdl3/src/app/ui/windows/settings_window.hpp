@@ -12,6 +12,7 @@
 #include <app/ui/views/settings/hotkeys_settings_view.hpp>
 #include <app/ui/views/settings/input_settings_view.hpp>
 #include <app/ui/views/settings/ipl_settings_view.hpp>
+#include <app/ui/views/settings/profiles_settings_view.hpp>
 #include <app/ui/views/settings/system_settings_view.hpp>
 #include <app/ui/views/settings/tweaks_settings_view.hpp>
 #include <app/ui/views/settings/video_settings_view.hpp>
@@ -33,6 +34,7 @@ private:
     SettingsTab m_currentTab = SettingsTab::General; // tab shown in the side menu
 
     GeneralSettingsView m_generalSettingsView;
+    ProfilesSettingsView m_profilesSettingsView;
     GUISettingsView m_guiSettingsView;
     HotkeysSettingsView m_hotkeysSettingsView;
     SystemSettingsView m_systemSettingsView;

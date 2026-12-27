@@ -14,6 +14,7 @@ namespace app::ui {
 SettingsWindow::SettingsWindow(SharedContext &context)
     : WindowBase(context)
     , m_generalSettingsView(context)
+    , m_profilesSettingsView(context)
     , m_guiSettingsView(context)
     , m_hotkeysSettingsView(context)
     , m_systemSettingsView(context)
@@ -55,8 +56,9 @@ void SettingsWindow::DrawContents() {
         const char *icon;
         const char *label;
     };
-    static constexpr std::array<Category, 11> kCategories{{
+    static constexpr std::array<Category, 12> kCategories{{
         {SettingsTab::General, ICON_MS_TUNE, "Geral"},
+        {SettingsTab::Profiles, ICON_MS_ACCOUNT_CIRCLE, "Perfis"},
         {SettingsTab::GUI, ICON_MS_PALETTE, "Interface"},
         {SettingsTab::Video, ICON_MS_TV, "Vídeo"},
         {SettingsTab::Audio, ICON_MS_VOLUME_UP, "Áudio"},
@@ -106,7 +108,7 @@ void SettingsWindow::DrawContents() {
         for (const Category &category : kCategories) {
             if (category.tab == m_currentTab) {
                 ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
-                ImGui::TextUnformatted(category.label);
+                ImGui::TextUnformatted(TR(category.label));
                 ImGui::PopFont();
                 ImGui::Separator();
                 ImGui::Spacing();
@@ -116,6 +118,7 @@ void SettingsWindow::DrawContents() {
 
         switch (m_currentTab) {
         case SettingsTab::General: m_generalSettingsView.Display(); break;
+        case SettingsTab::Profiles: m_profilesSettingsView.Display(); break;
         case SettingsTab::GUI: m_guiSettingsView.Display(); break;
         case SettingsTab::Hotkeys: m_hotkeysSettingsView.Display(); break;
         case SettingsTab::System: m_systemSettingsView.Display(); break;

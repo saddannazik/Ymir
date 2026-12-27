@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 309> kTable{{
+inline constexpr std::array<Entry, 340> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -322,6 +322,37 @@ inline constexpr std::array<Entry, 309> kTable{{
     {"Saves exportados", "Exported saves", "Partidas exportadas"},
     {"Dados do programa", "Program data", "Datos del programa"},
     {"Despejos de memória", "Memory dumps", "Volcados de memoria"},
+    {"Perfis", "Profiles", "Perfiles"},
+    {"Cada perfil tem os seus próprios saves (memória interna, cartucho e estados salvos). Configurações e controles valem para todos.", "Each profile has its own saves (internal memory, cartridge and save states). Settings and controllers are shared by all.", "Cada perfil tiene sus propias partidas (memoria interna, cartucho y estados guardados). La configuración y los controles valen para todos."},
+    {"Padrão", "Default", "Predeterminado"},
+    {"Pasta Save\\ · sem nome e sem foto", "Save\\ folder · no name and no photo", "Carpeta Save\\ · sin nombre ni foto"},
+    {"em uso", "in use", "en uso"},
+    {"Novo perfil", "New profile", "Nuevo perfil"},
+    {"Usar este perfil", "Use this profile", "Usar este perfil"},
+    {"Renomear", "Rename", "Renombrar"},
+    {"Trocar foto", "Change photo", "Cambiar foto"},
+    {"Tirar foto", "Remove photo", "Quitar foto"},
+    {"Apagar", "Delete", "Borrar"},
+    {"O perfil Padrão não pode ser apagado nem renomeado. Trocar de perfil fecha o jogo aberto. Clique duplo num perfil para usá-lo.", "The Default profile can't be deleted or renamed. Switching profiles closes the open game. Double-click a profile to use it.", "El perfil Predeterminado no se puede borrar ni renombrar. Cambiar de perfil cierra el juego abierto. Doble clic en un perfil para usarlo."},
+    {"Escolher foto do perfil", "Choose profile photo", "Elegir foto del perfil"},
+    {"Imagens (*.png, *.jpg)", "Images (*.png, *.jpg)", "Imágenes (*.png, *.jpg)"},
+    {"Apagar perfil", "Delete profile", "Borrar perfil"},
+    {"Apagar o perfil \"%s\"? Todos os saves dele (memória interna, cartucho e estados salvos) serão apagados e não poderão ser recuperados.", "Delete the profile \"%s\"? All of its saves (internal memory, cartridge and save states) will be deleted and cannot be recovered.", "¿Borrar el perfil \"%s\"? Todas sus partidas (memoria interna, cartucho y estados guardados) se borrarán y no podrán recuperarse."},
+    {"Cancelar", "Cancel", "Cancelar"},
+    {"Renomear perfil", "Rename profile", "Renombrar perfil"},
+    {"Escolher foto...", "Choose photo...", "Elegir foto..."},
+    {"PNG ou JPG · opcional", "PNG or JPG · optional", "PNG o JPG · opcional"},
+    {"Nome", "Name", "Nombre"},
+    {"Até 12 caracteres", "Up to 12 characters", "Hasta 12 caracteres"},
+    {"Os saves deste perfil ficam em Profiles\\%s\\Save\\. Sem foto, aparece a inicial do nome.", "This profile's saves go to Profiles\\%s\\Save\\. Without a photo, the name's initial is shown.", "Las partidas de este perfil van a Profiles\\%s\\Save\\. Sin foto, se muestra la inicial del nombre."},
+    {"Criar perfil", "Create profile", "Crear perfil"},
+    {"Digite um nome.", "Type a name.", "Escribe un nombre."},
+    {"O nome pode ter até 12 caracteres.", "The name can have up to 12 characters.", "El nombre puede tener hasta 12 caracteres."},
+    {"O nome não pode ter \\ / : * ? \" < > |", "The name can\'t have \\ / : * ? \" < > |", "El nombre no puede tener \\ / : * ? \" < > |"},
+    {"Já existe um perfil com esse nome.", "A profile with that name already exists.", "Ya existe un perfil con ese nombre."},
+    {"A foto precisa ser PNG ou JPG.", "The photo must be PNG or JPG.", "La foto debe ser PNG o JPG."},
+    {"Perfil em uso (clique para trocar)", "Profile in use (click to switch)", "Perfil en uso (clic para cambiar)"},
+    {"Gerenciar perfis...", "Manage profiles...", "Administrar perfiles..."},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

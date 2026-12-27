@@ -1,0 +1,44 @@
+#pragma once
+
+// Visionmir: round profile photos. Without a photo, the circle shows the name's first letter (or a person icon for the
+// "Padrão" profile).
+
+#include <app/shared_context.hpp>
+#include <app/services/gfx/gfx_types.hpp>
+
+#include <imgui.h>
+
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+
+namespace app::ui::widgets {
+
+class AvatarCache {
+public:
+    explicit AvatarCache(SharedContext &context);
+    ~AvatarCache();
+
+    // Draws the avatar of a profile ("" = Padrão) as a circle at the cursor, as an item of the given diameter
+    void Draw(const std::string &profileName, float diameter, bool highlight = false);
+
+    // Draws the avatar of an image file (e.g. the photo picked for a new profile)
+    void DrawFile(const std::filesystem::path &photo, const std::string &name, float diameter, bool highlight = false);
+
+    // Forgets the loaded photos (after a photo was changed)
+    void Clear();
+
+private:
+    struct Entry {
+        gfx::GUITextureHandle texture = gfx::kInvalidGUITextureHandle;
+        bool failed = false;
+    };
+
+    SharedContext &m_context;
+    std::unordered_map<std::string, Entry> m_entries;
+
+    const Entry *Get(const std::filesystem::path &path);
+    void DrawCircle(const Entry *entry, const std::string &name, float diameter, bool highlight);
+};
+
+} // namespace app::ui::widgets

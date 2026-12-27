@@ -70,7 +70,7 @@ void Profile::UseProfilePath(std::filesystem::path path) {
 
 bool Profile::CheckFolders() const {
     for (size_t i = 0; i < static_cast<size_t>(ProfilePath::_Count); ++i) {
-        const auto path = m_pathOverrides[i].empty() ? m_profilePath / kPathSuffixes[i] : m_pathOverrides[i];
+        const auto path = GetPath(static_cast<ProfilePath>(i));
         if (!std::filesystem::is_directory(path)) {
             return false;
         }
@@ -82,7 +82,7 @@ bool Profile::CreateFolders(std::error_code &error) {
     error.clear();
 
     for (size_t i = 0; i < static_cast<size_t>(ProfilePath::_Count); ++i) {
-        const auto path = m_pathOverrides[i].empty() ? m_profilePath / kPathSuffixes[i] : m_pathOverrides[i];
+        const auto path = GetPath(static_cast<ProfilePath>(i));
         if (!std::filesystem::is_directory(path)) {
             std::filesystem::create_directories(path, error);
         }
@@ -99,6 +99,9 @@ std::filesystem::path Profile::GetPath(ProfilePath profPath) const {
     if (index < std::size(kPathSuffixes)) {
         if (!m_pathOverrides[index].empty()) {
             return m_pathOverrides[index];
+        }
+        if (!m_userProfile.empty() && IsSavePath(profPath)) {
+            return GetUserProfileFolder(m_userProfile) / kPathSuffixes[index] / "";
         }
         return m_profilePath / kPathSuffixes[index] / "";
     } else {
@@ -119,6 +122,29 @@ void Profile::SetPathOverride(ProfilePath profPath, std::filesystem::path path) 
 void Profile::ClearOverridePath(ProfilePath profPath) {
     const auto index = static_cast<size_t>(profPath);
     m_pathOverrides[index].clear();
+}
+
+} // namespace app
+
+namespace app {
+
+void Profile::SetUserProfile(std::string name) {
+    m_userProfile = std::move(name);
+}
+
+std::filesystem::path Profile::GetUserProfileFolder(const std::string &name) const {
+    return m_profilePath / "Profiles" / std::filesystem::path{std::u8string{name.begin(), name.end()}};
+}
+
+bool Profile::IsSavePath(ProfilePath profPath) {
+    switch (profPath) {
+    case ProfilePath::BackupMemory:
+    case ProfilePath::ExportedBackups:
+    case ProfilePath::SaveStates:
+    case ProfilePath::InternalBackups:
+    case ProfilePath::CartridgeBackups: return true;
+    default: return false;
+    }
 }
 
 } // namespace app

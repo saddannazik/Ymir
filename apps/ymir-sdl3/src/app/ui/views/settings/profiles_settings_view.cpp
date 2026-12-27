@@ -1,0 +1,372 @@
+#include "profiles_settings_view.hpp"
+
+#include <app/events/gui_event_factory.hpp>
+#include <app/i18n.hpp>
+#include <app/imgui_data.hpp>
+#include <app/ui/fonts/IconsMaterialSymbols.h>
+#include <app/user_profiles.hpp>
+
+#include <util/sdl_file_dialog.hpp>
+
+#include <fmt/format.h>
+
+#include <cstring>
+
+namespace app::ui {
+
+namespace {
+
+    constexpr ImVec4 kColMuted{0.49f, 0.53f, 0.64f, 1.0f};
+    constexpr ImVec4 kColDanger{0.97f, 0.44f, 0.44f, 1.0f};
+    constexpr ImVec4 kColAccent{0.184f, 0.373f, 0.816f, 1.0f};
+    constexpr ImVec4 kColAccentHover{0.239f, 0.482f, 1.0f, 1.0f};
+
+    std::string ToUTF8(const std::filesystem::path &path) {
+        const auto u8 = path.u8string();
+        return std::string{u8.begin(), u8.end()};
+    }
+
+    // Keeps the name within 12 characters while typing
+    int LimitNameCallback(ImGuiInputTextCallbackData *data) {
+        if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter) {
+            const char c = static_cast<char>(data->EventChar < 128 ? data->EventChar : 'a');
+            if (std::strchr("\\/:*?\"<>|", c) != nullptr && data->EventChar < 128) {
+                return 1;
+            }
+            const char *buf = static_cast<const char *>(data->UserData);
+            if (user_profiles::CountChars(buf) >= user_profiles::kMaxNameLength) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+
+    std::string Trim(const char *text) {
+        std::string s{text};
+        while (!s.empty() && s.front() == ' ') {
+            s.erase(s.begin());
+        }
+        while (!s.empty() && s.back() == ' ') {
+            s.pop_back();
+        }
+        return s;
+    }
+
+} // namespace
+
+ProfilesSettingsView::ProfilesSettingsView(SharedContext &context)
+    : SettingsViewBase(context)
+    , m_avatars(context) {}
+
+void ProfilesSettingsView::PickPhoto(bool forSelected) {
+    {
+        std::lock_guard lock{m_pickMutex};
+        m_pickedForSelected = forSelected;
+    }
+    m_context.EnqueueEvent(events::gui::OpenFile({
+        .dialogTitle = TR("Escolher foto do perfil"),
+        .defaultPath = {},
+        .filters = {{TR("Imagens (*.png, *.jpg)"), "png;jpg;jpeg"}},
+        .userdata = this,
+        .callback = util::WrapSingleSelectionCallback<&ProfilesSettingsView::OnPhotoPicked,
+                                                      &util::NoopCancelFileDialogCallback,
+                                                      &ProfilesSettingsView::OnPhotoPickError>,
+    }));
+}
+
+void ProfilesSettingsView::OnPhotoPicked(void *userdata, std::filesystem::path file, int) {
+    auto *self = static_cast<ProfilesSettingsView *>(userdata);
+    std::lock_guard lock{self->m_pickMutex};
+    self->m_pickedPhoto = file;
+    self->m_hasPick = true;
+}
+
+void ProfilesSettingsView::OnPhotoPickError(void *, const char *, int) {}
+
+void ProfilesSettingsView::Display() {
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float fontSize = ImGui::GetFontSize();
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const std::string &current = m_context.profile.GetUserProfile();
+    if (!m_selectedValid) {
+        m_selected = current;
+        m_selectedValid = true;
+    }
+
+    // A photo picked in the file dialog
+    {
+        std::lock_guard lock{m_pickMutex};
+        if (m_hasPick) {
+            m_hasPick = false;
+            if (m_pickedForSelected) {
+                std::string error;
+                if (!user_profiles::SetPhoto(m_context, m_selected, m_pickedPhoto, error)) {
+                    m_error = error;
+                }
+                m_avatars.Clear();
+            } else {
+                m_photo = m_pickedPhoto;
+            }
+        }
+    }
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::SeparatorText(TR("Perfis"));
+    ImGui::PopFont();
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextColored(kColMuted, "%s",
+                       TR("Cada perfil tem os seus próprios saves (memória interna, cartucho e estados salvos). "
+                          "Configurações e controles valem para todos."));
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+
+    // ---- List ------------------------------------------------------------------------------------------------------
+    const auto names = user_profiles::List(m_context);
+    if (!m_selected.empty() && std::find(names.begin(), names.end(), m_selected) == names.end()) {
+        m_selected.clear();
+    }
+    const float avatarSize = std::floor(fontSize * 2.6f);
+    const float rowHeight = avatarSize + style.FramePadding.y * 2.0f;
+    const float listHeight = std::min<float>((names.size() + 1) * (rowHeight + style.ItemSpacing.y) + style.WindowPadding.y * 2,
+                                             fontSize * 22.0f);
+    if (ImGui::BeginChild("##profiles_list", ImVec2(0, listHeight), ImGuiChildFlags_Borders)) {
+        auto drawRow = [&](const std::string &name) {
+            ImGui::PushID(name.empty() ? "##padrao" : name.c_str());
+            const bool selected = m_selected == name;
+            const ImVec2 rowPos = ImGui::GetCursorScreenPos();
+            if (ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowDoubleClick,
+                                  ImVec2(0, rowHeight))) {
+                m_selected = name;
+                if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    user_profiles::Use(m_context, name);
+                }
+            }
+            const ImVec2 after = ImGui::GetCursorScreenPos();
+            ImGui::SetCursorScreenPos(ImVec2(rowPos.x + style.FramePadding.x, rowPos.y + style.FramePadding.y));
+            m_avatars.Draw(name, avatarSize, name == current);
+            ImGui::SameLine(0.0f, fontSize * 0.8f);
+            ImGui::BeginGroup();
+            ImGui::Dummy(ImVec2(0, (avatarSize - fontSize * 2.4f) * 0.5f));
+            ImGui::PushFont(imguiData->fonts.sansSerif.bold, 0.0f);
+            ImGui::TextUnformatted(name.empty() ? TR("Padrão") : name.c_str());
+            ImGui::PopFont();
+            const std::string folder =
+                name.empty() ? std::string{TR("Pasta Save\\ · sem nome e sem foto")}
+                             : fmt::format("Profiles\\{}\\Save\\", name);
+            ImGui::TextColored(kColMuted, "%s", folder.c_str());
+            ImGui::EndGroup();
+            if (name == current) {
+                const char *tag = TR("em uso");
+                const float tagW = ImGui::CalcTextSize(tag).x + fontSize;
+                const float right = ImGui::GetWindowContentRegionMax().x + ImGui::GetWindowPos().x - style.ItemSpacing.x;
+                const ImVec2 tagPos(right - tagW, rowPos.y + (rowHeight - fontSize * 1.4f) * 0.5f);
+                ImDrawList *dl = ImGui::GetWindowDrawList();
+                dl->AddRectFilled(tagPos, ImVec2(tagPos.x + tagW, tagPos.y + fontSize * 1.4f),
+                                  IM_COL32(0x1B, 0x3A, 0x2C, 255), fontSize * 0.7f);
+                dl->AddText(ImVec2(tagPos.x + fontSize * 0.5f, tagPos.y + fontSize * 0.2f),
+                            IM_COL32(0x3F, 0xCF, 0x8E, 255), tag);
+            }
+            ImGui::SetCursorScreenPos(after);
+            ImGui::PopID();
+        };
+        drawRow("");
+        for (const auto &name : names) {
+            drawRow(name);
+        }
+    }
+    ImGui::EndChild();
+
+    // ---- Buttons ---------------------------------------------------------------------------------------------------
+    ImGui::Spacing();
+    ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentHover);
+    if (ImGui::Button(fmt::format("{} {}", ICON_MS_ADD, TR("Novo perfil")).c_str())) {
+        m_dialog = Dialog::Create;
+        m_openDialog = true;
+        m_name[0] = '\0';
+        m_photo.clear();
+        m_error.clear();
+    }
+    ImGui::PopStyleColor(2);
+
+    const bool isPadrao = m_selected.empty();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(m_selected == current);
+    if (ImGui::Button(TR("Usar este perfil"))) {
+        user_profiles::Use(m_context, m_selected);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(isPadrao);
+    if (ImGui::Button(TR("Renomear"))) {
+        m_dialog = Dialog::Rename;
+        m_openDialog = true;
+        std::snprintf(m_name, sizeof(m_name), "%s", m_selected.c_str());
+        m_error.clear();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(TR("Trocar foto"))) {
+        PickPhoto(true);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(TR("Tirar foto"))) {
+        std::string error;
+        user_profiles::SetPhoto(m_context, m_selected, {}, error);
+        m_avatars.Clear();
+    }
+    ImGui::SameLine();
+    ImGui::PushStyleColor(ImGuiCol_Text, kColDanger);
+    if (ImGui::Button(TR("Apagar"))) {
+        m_dialog = Dialog::Remove;
+        m_openDialog = true;
+        m_error.clear();
+    }
+    ImGui::PopStyleColor();
+    ImGui::EndDisabled();
+
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextColored(kColMuted, "%s",
+                       TR("O perfil Padrão não pode ser apagado nem renomeado. Trocar de perfil fecha o jogo "
+                          "aberto. Clique duplo num perfil para usá-lo."));
+    if (!m_error.empty() && m_dialog == Dialog::None) {
+        ImGui::TextColored(kColDanger, "%s", TR(m_error.c_str()));
+    }
+    ImGui::PopTextWrapPos();
+
+    DrawDialog();
+}
+
+void ProfilesSettingsView::DrawDialog() {
+    const float fontSize = ImGui::GetFontSize();
+    if (m_openDialog) {
+        ImGui::OpenPopup("##perfil_dialogo");
+        m_openDialog = false;
+    }
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(fontSize * 28.0f, 0));
+    if (!ImGui::BeginPopupModal("##perfil_dialogo", nullptr,
+                                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                                    ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize)) {
+        return;
+    }
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    auto close = [&] {
+        m_dialog = Dialog::None;
+        ImGui::CloseCurrentPopup();
+    };
+
+    if (m_dialog == Dialog::Remove) {
+        ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+        ImGui::TextUnformatted(TR("Apagar perfil"));
+        ImGui::PopFont();
+        ImGui::Spacing();
+        ImGui::PushTextWrapPos(fontSize * 26.0f);
+        ImGui::Text(TR("Apagar o perfil \"%s\"? Todos os saves dele (memória interna, cartucho e estados salvos) "
+                       "serão apagados e não poderão ser recuperados."),
+                    m_selected.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        const float bw = fontSize * 6.5f;
+        ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - bw * 2 - ImGui::GetStyle().ItemSpacing.x);
+        if (ImGui::Button(TR("Cancelar"), ImVec2(bw, 0))) {
+            close();
+        }
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.76f, 0.15f, 0.15f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.22f, 0.22f, 1.0f));
+        if (ImGui::Button(TR("Apagar"), ImVec2(bw, 0))) {
+            std::string error;
+            if (!user_profiles::Remove(m_context, m_selected, error)) {
+                m_error = error;
+            }
+            m_selected = m_context.profile.GetUserProfile();
+            m_avatars.Clear();
+            close();
+        }
+        ImGui::PopStyleColor(2);
+        ImGui::EndPopup();
+        return;
+    }
+
+    const bool creating = m_dialog == Dialog::Create;
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::TextUnformatted(creating ? TR("Novo perfil") : TR("Renomear perfil"));
+    ImGui::PopFont();
+    ImGui::Spacing();
+
+    const std::string typed = Trim(m_name);
+    if (creating) {
+        // Photo on the left
+        ImGui::BeginGroup();
+        const float big = std::floor(fontSize * 5.5f);
+        if (m_photo.empty()) {
+            m_avatars.DrawFile({}, typed, big, true);
+        } else {
+            m_avatars.DrawFile(m_photo, typed, big, true);
+        }
+        if (ImGui::Button(TR("Escolher foto..."), ImVec2(big, 0))) {
+            PickPhoto(false);
+        }
+        ImGui::TextDisabled("%s", TR("PNG ou JPG · opcional"));
+        ImGui::EndGroup();
+        ImGui::SameLine(0.0f, fontSize);
+    }
+
+    ImGui::BeginGroup();
+    ImGui::TextUnformatted(TR("Nome"));
+    ImGui::SetNextItemWidth(fontSize * 14.0f);
+    if (ImGui::IsWindowAppearing()) {
+        ImGui::SetKeyboardFocusHere();
+    }
+    const bool enter = ImGui::InputText("##nome", m_name, sizeof(m_name),
+                                        ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_EnterReturnsTrue,
+                                        LimitNameCallback, m_name);
+    ImGui::TextDisabled("%s", TR("Até 12 caracteres"));
+    ImGui::SameLine();
+    ImGui::TextDisabled("%zu/%zu", user_profiles::CountChars(m_name), user_profiles::kMaxNameLength);
+    if (creating) {
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + fontSize * 14.0f);
+        ImGui::TextDisabled(TR("Os saves deste perfil ficam em Profiles\\%s\\Save\\. Sem foto, aparece a inicial do "
+                               "nome."),
+                            typed.empty() ? "..." : typed.c_str());
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::EndGroup();
+
+    const char *problem = nullptr;
+    const bool valid = user_profiles::CheckName(m_context, typed, problem, creating ? std::string_view{} : m_selected);
+    if (!typed.empty() && !valid && problem != nullptr) {
+        ImGui::TextColored(kColDanger, "%s", TR(problem));
+    }
+    if (!m_error.empty()) {
+        ImGui::TextColored(kColDanger, "%s", TR(m_error.c_str()));
+    }
+
+    ImGui::Spacing();
+    const float bw = fontSize * 7.0f;
+    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - bw * 2 - ImGui::GetStyle().ItemSpacing.x);
+    if (ImGui::Button(TR("Cancelar"), ImVec2(bw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        close();
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!valid);
+    ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentHover);
+    if (ImGui::Button(creating ? TR("Criar perfil") : TR("Renomear"), ImVec2(bw, 0)) || (enter && valid)) {
+        std::string error;
+        const bool ok = creating ? user_profiles::Create(m_context, typed, m_photo, error)
+                                 : user_profiles::Rename(m_context, m_selected, typed, error);
+        if (ok) {
+            m_selected = typed;
+            m_avatars.Clear();
+            close();
+        } else {
+            m_error = error;
+        }
+    }
+    ImGui::PopStyleColor(2);
+    ImGui::EndDisabled();
+    ImGui::EndPopup();
+}
+
+} // namespace app::ui

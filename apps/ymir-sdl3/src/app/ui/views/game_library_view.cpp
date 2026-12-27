@@ -6,6 +6,8 @@
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/services/graphics_service.hpp>
+#include <app/i18n.hpp>
+#include <app/user_profiles.hpp>
 #include <app/ui/fonts/IconsMaterialSymbols.h>
 
 #include <util/sdl_file_dialog.hpp>
@@ -795,11 +797,15 @@ void GameLibraryView::DrawHeader(int visibleCount) {
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d %s", visibleCount,
                        visibleCount == 1 ? "jogo" : "jogos");
 
-    // Right side: search, view mode, refresh
+    // Right side: search, view mode, refresh, then the profile in use
     const float buttonWidth = ImGui::GetFrameHeight() * 1.3f;
     const float searchWidth = fontSize * 16.0f;
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
-    const float rightWidth = searchWidth + buttonWidth * 3 + spacing * 3;
+    const std::string &profileName = m_context.profile.GetUserProfile();
+    const char *profileLabel = profileName.empty() ? TR("Padrão") : profileName.c_str();
+    const float avatarSize = ImGui::GetFrameHeight();
+    const float profileWidth = avatarSize + ImGui::CalcTextSize(profileLabel).x + fontSize * 2.2f;
+    const float rightWidth = searchWidth + buttonWidth * 3 + spacing * 4 + profileWidth;
     ImGui::SameLine(std::max(ImGui::GetCursorPosX(), headerStartX + headerWidth - rightWidth));
 
     ImGui::SetNextItemWidth(searchWidth);
@@ -829,6 +835,58 @@ void GameLibraryView::DrawHeader(int visibleCount) {
     }
     if (toggleButton(ICON_MS_REFRESH, false, "Procurar jogos novamente nas pastas")) {
         Scan();
+    }
+
+    // Visionmir: profile in use; click to switch profiles
+    ImGui::SameLine();
+    {
+        const ImVec2 start = ImGui::GetCursorScreenPos();
+        ImGui::PushID("##perfil_chip");
+        const bool clicked = ImGui::InvisibleButton("##chip", ImVec2(profileWidth, avatarSize));
+        const bool hovered = ImGui::IsItemHovered();
+        ImGui::SetItemTooltip("%s", TR("Perfil em uso (clique para trocar)"));
+        ImDrawList *dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(start, ImVec2(start.x + profileWidth, start.y + avatarSize),
+                          hovered ? IM_COL32(0x1D, 0x27, 0x42, 255) : IM_COL32(0x12, 0x18, 0x29, 255), avatarSize * 0.5f);
+        dl->AddRect(start, ImVec2(start.x + profileWidth, start.y + avatarSize), kColAccent, avatarSize * 0.5f);
+        const ImVec2 after = ImGui::GetCursorScreenPos();
+        ImGui::SetCursorScreenPos(start);
+        m_avatars.Draw(profileName, avatarSize);
+        dl->AddText(ImVec2(start.x + avatarSize + fontSize * 0.5f, start.y + (avatarSize - fontSize) * 0.5f),
+                    IM_COL32_WHITE, profileLabel);
+        dl->AddText(ImVec2(start.x + profileWidth - fontSize * 1.2f, start.y + (avatarSize - fontSize) * 0.5f),
+                    kColTextMuted, ICON_MS_EXPAND_MORE);
+        ImGui::SetCursorScreenPos(after);
+        if (clicked) {
+            ImGui::OpenPopup("##perfis_popup");
+        }
+        if (ImGui::BeginPopup("##perfis_popup")) {
+            auto item = [&](const std::string &name) {
+                ImGui::PushID(name.empty() ? "##padrao" : name.c_str());
+                const ImVec2 pos = ImGui::GetCursorScreenPos();
+                const float h = fontSize * 1.8f;
+                if (ImGui::Selectable("##p", name == profileName, 0, ImVec2(fontSize * 12.0f, h))) {
+                    user_profiles::Use(m_context, name);
+                }
+                const ImVec2 next = ImGui::GetCursorScreenPos();
+                ImGui::SetCursorScreenPos(pos);
+                m_avatars.Draw(name, h);
+                ImGui::GetWindowDrawList()->AddText(ImVec2(pos.x + h + fontSize * 0.5f, pos.y + (h - fontSize) * 0.5f),
+                                                    IM_COL32_WHITE, name.empty() ? TR("Padrão") : name.c_str());
+                ImGui::SetCursorScreenPos(next);
+                ImGui::PopID();
+            };
+            item("");
+            for (const auto &name : user_profiles::List(m_context)) {
+                item(name);
+            }
+            ImGui::Separator();
+            if (ImGui::Selectable(fmt::format("{}  {}", ICON_MS_SETTINGS, TR("Gerenciar perfis...")).c_str())) {
+                m_context.EnqueueEvent(events::gui::OpenSettings(ui::SettingsTab::Profiles));
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
     }
 }
 
