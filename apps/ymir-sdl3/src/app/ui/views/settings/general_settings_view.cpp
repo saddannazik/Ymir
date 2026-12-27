@@ -283,15 +283,15 @@ void GeneralSettingsView::Display() {
     ImGui::TextUnformatted(TR("Usar outras pastas"));
 
     if (ImGui::BeginTable("path_overrides", 2, ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("Tipo", ImGuiTableColumnFlags_WidthFixed);
-        ImGui::TableSetupColumn("Caminho", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(TR("Tipo"), ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn(TR("Caminho"), ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableHeadersRow();
 
         auto drawRow = [&](const char *name, ProfilePath profPath) {
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted(name);
+                ImGui::TextUnformatted(TR(name));
             }
             if (ImGui::TableNextColumn()) {
                 std::string label = fmt::format("##prof_path_override_{}", static_cast<uint32>(profPath));
@@ -308,7 +308,7 @@ void GeneralSettingsView::Display() {
                 if (ImGui::Button(fmt::format("...{}", label).c_str())) {
                     m_selectedProfPath = profPath;
                     m_context.EnqueueEvent(events::gui::SelectFolder({
-                        .dialogTitle = fmt::format("Selecione a pasta: {}", name),
+                        .dialogTitle = fmt::format(fmt::runtime(TR("Selecione a pasta: {}")), TR(name)),
                         .defaultPath = m_context.profile.GetPath(profPath),
                         .userdata = this,
                         .callback =
@@ -318,11 +318,11 @@ void GeneralSettingsView::Display() {
                     }));
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(fmt::format("Limpar{}", label).c_str())) {
+                if (ImGui::Button(fmt::format("{}{}", TR("Limpar"), label).c_str())) {
                     profile.ClearOverridePath(profPath);
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(fmt::format("Abrir{}", label).c_str())) {
+                if (ImGui::Button(fmt::format("{}{}", TR("Abrir"), label).c_str())) {
                     auto path = m_context.profile.GetPath(profPath);
                     SDL_OpenURL(fmt::format("file:///{}", path).c_str());
                 }
@@ -332,10 +332,13 @@ void GeneralSettingsView::Display() {
         drawRow("Imagens de BIOS (IPL)", ProfilePath::IPLROMImages);
         drawRow("Imagens de ROM do bloco de CD", ProfilePath::CDBlockROMImages);
         drawRow("Imagens de ROM de cartucho", ProfilePath::ROMCartImages);
-        drawRow("Memória de backup", ProfilePath::BackupMemory);
-        drawRow("Backups exportados", ProfilePath::ExportedBackups);
-        drawRow("Dados do programa", ProfilePath::PersistentState);
+        drawRow("Capas dos jogos", ProfilePath::Covers);
+        drawRow("Saves (pasta principal)", ProfilePath::BackupMemory);
+        drawRow("Memória interna do Saturn", ProfilePath::InternalBackups);
+        drawRow("Cartucho de RAM de backup", ProfilePath::CartridgeBackups);
         drawRow("Estados salvos", ProfilePath::SaveStates);
+        drawRow("Saves exportados", ProfilePath::ExportedBackups);
+        drawRow("Dados do programa", ProfilePath::PersistentState);
         drawRow("Despejos de memória", ProfilePath::Dumps);
         drawRow("Capturas de tela", ProfilePath::Screenshots);
 

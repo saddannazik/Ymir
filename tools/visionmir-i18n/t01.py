@@ -301,3 +301,20 @@ T += [
 ("Comando","Action","Acción"),
 ("Atalho {}","Hotkey {}","Atajo {}"),
 ]
+T += [
+("Caminho","Path","Ruta"),
+("Abrir","Open","Abrir"),
+("Selecione a pasta: {}","Select folder: {}","Selecciona la carpeta: {}"),
+("Imagens de BIOS (IPL)","BIOS images (IPL)","Imágenes de BIOS (IPL)"),
+("Imagens de ROM do bloco de CD","CD block ROM images","Imágenes de ROM del bloque de CD"),
+("Imagens de ROM de cartucho","Cartridge ROM images","Imágenes de ROM de cartucho"),
+("Capas dos jogos","Game covers","Carátulas de los juegos"),
+("Saves (pasta principal)","Saves (main folder)","Partidas (carpeta principal)"),
+("Memória interna do Saturn","Saturn internal memory","Memoria interna de Saturn"),
+("Cartucho de RAM de backup","Backup RAM cartridge","Cartucho de RAM de respaldo"),
+("Estados salvos","Save states","Estados guardados"),
+("Saves exportados","Exported saves","Partidas exportadas"),
+("Dados do programa","Program data","Datos del programa"),
+("Despejos de memória","Memory dumps","Volcados de memoria"),
+("Capturas de tela","Screenshots","Capturas de pantalla"),
+]

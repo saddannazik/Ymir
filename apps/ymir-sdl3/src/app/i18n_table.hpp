@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 295> kTable{{
+inline constexpr std::array<Entry, 309> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -308,6 +308,20 @@ inline constexpr std::array<Entry, 295> kTable{{
     {"Tipo", "Type", "Tipo"},
     {"Comando", "Action", "Acción"},
     {"Atalho {}", "Hotkey {}", "Atajo {}"},
+    {"Caminho", "Path", "Ruta"},
+    {"Abrir", "Open", "Abrir"},
+    {"Selecione a pasta: {}", "Select folder: {}", "Selecciona la carpeta: {}"},
+    {"Imagens de BIOS (IPL)", "BIOS images (IPL)", "Imágenes de BIOS (IPL)"},
+    {"Imagens de ROM do bloco de CD", "CD block ROM images", "Imágenes de ROM del bloque de CD"},
+    {"Imagens de ROM de cartucho", "Cartridge ROM images", "Imágenes de ROM de cartucho"},
+    {"Capas dos jogos", "Game covers", "Carátulas de los juegos"},
+    {"Saves (pasta principal)", "Saves (main folder)", "Partidas (carpeta principal)"},
+    {"Memória interna do Saturn", "Saturn internal memory", "Memoria interna de Saturn"},
+    {"Cartucho de RAM de backup", "Backup RAM cartridge", "Cartucho de RAM de respaldo"},
+    {"Estados salvos", "Save states", "Estados guardados"},
+    {"Saves exportados", "Exported saves", "Partidas exportadas"},
+    {"Dados do programa", "Program data", "Datos del programa"},
+    {"Despejos de memória", "Memory dumps", "Volcados de memoria"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

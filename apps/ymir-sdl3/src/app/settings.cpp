@@ -1300,6 +1300,9 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             parse("SaveStates", ProfilePath::SaveStates);
             parse("Dumps", ProfilePath::Dumps);
             parse("Screenshots", ProfilePath::Screenshots);
+            parse("InternalBackups", ProfilePath::InternalBackups);
+            parse("CartridgeBackups", ProfilePath::CartridgeBackups);
+            parse("Covers", ProfilePath::Covers);
         }
     }
 
@@ -1976,6 +1979,9 @@ SettingsSaveResult Settings::Save() {
                 {"SaveStates", m_context.profile.GetPathOverride(ProfilePath::SaveStates).native()},
                 {"Dumps", m_context.profile.GetPathOverride(ProfilePath::Dumps).native()},
                 {"Screenshots", m_context.profile.GetPathOverride(ProfilePath::Screenshots).native()},
+                {"InternalBackups", m_context.profile.GetPathOverride(ProfilePath::InternalBackups).native()},
+                {"CartridgeBackups", m_context.profile.GetPathOverride(ProfilePath::CartridgeBackups).native()},
+                {"Covers", m_context.profile.GetPathOverride(ProfilePath::Covers).native()},
             }}},
         }}},
 
