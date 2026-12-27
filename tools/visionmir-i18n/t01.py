@@ -385,3 +385,9 @@ T += [
 ("Japão (1:1)","Japan (1:1)","Japón (1:1)"),
 ("EUA / Europa (5:8)","USA / Europe (5:8)","EE. UU. / Europa (5:8)"),
 ]
+T += [
+("Escolher capa","Choose cover","Elegir carátula"),
+("Todas as categorias","All categories","Todas las categorías"),
+("EUA / Europa","USA / Europe","EE. UU. / Europa"),
+("Japão","Japan","Japón"),
+]

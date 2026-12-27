@@ -331,15 +331,18 @@ GameLibraryView::Game GameLibraryView::MakeGame(const fs::path &path) {
     return game;
 }
 
-fs::path GameLibraryView::FindCover(const fs::path &gamePath, bool onlyGameInFolder, const fs::path &coversDir) {
+fs::path GameLibraryView::FindCover(const fs::path &gamePath, bool onlyGameInFolder,
+                                    const std::vector<fs::path> &coversDirs) {
     std::error_code ec;
     const fs::path dir = gamePath.parent_path();
     const fs::path stem = gamePath.stem();
 
     std::vector<fs::path> candidates;
-    // Visionmir: first the Covers folder next to the emulator: "Covers/Game.png"
-    for (const auto ext : kCoverExtensions) {
-        candidates.push_back(coversDir / fs::path{stem}.concat(ext));
+    // Visionmir: first the Covers folders next to the emulator ("Covers/Auto/Game.png", ...), in the format's order
+    for (const auto &coversDir : coversDirs) {
+        for (const auto ext : kCoverExtensions) {
+            candidates.push_back(coversDir / fs::path{stem}.concat(ext));
+        }
     }
     for (const auto ext : kCoverExtensions) {
         // "Game.png" next to "Game.cue"
@@ -396,9 +399,10 @@ void GameLibraryView::Scan() {
     for (const auto &game : m_games) {
         ++gamesPerFolder[game.folder];
     }
-    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
+    PrepareCoverFolders();
+    const std::vector<fs::path> coversDirs = CoverSearchDirs();
     for (auto &game : m_games) {
-        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDir);
+        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDirs);
         if (auto it = m_customNames.find(ToUTF8(game.path)); it != m_customNames.end()) {
             game.title = it->second;
         }
@@ -673,7 +677,7 @@ void GameLibraryView::Display() {
             cover.swap(m_pendingCover);
         }
         if (cover) {
-            SetCover(cover->first, cover->second);
+            SetCover(cover->first, cover->second, m_pendingCoverCategory);
         }
     }
 
@@ -886,6 +890,7 @@ void GameLibraryView::DrawHeader(int visibleCount) {
                 if (ImGui::Selectable(TR(kFormatNames[n]), static_cast<int>(m_coverFormat) == n)) {
                     m_coverFormat = static_cast<CoverFormat>(n);
                     SaveConfig();
+                    RefreshAllCovers(); // each format looks first in its own category folder
                 }
             }
             ImGui::EndPopup();
@@ -1068,20 +1073,43 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     }
     ImGui::Separator();
 
-    if (ImGui::MenuItem(label(ICON_MS_IMAGE, "Escolher capa...").c_str())) {
-        m_coverTarget = game.path;
-        m_context.EnqueueEvent(events::gui::OpenFile({
-            .dialogTitle = TR("Escolher capa do jogo"),
-            .defaultPath = {},
-            .filters = {{TR("Imagens (*.png, *.jpg)"), "png;jpg;jpeg"}},
-            .userdata = this,
-            .callback = util::WrapSingleSelectionCallback<&GameLibraryView::OnCoverSelected,
-                                                          &util::NoopCancelFileDialogCallback,
-                                                          &GameLibraryView::OnCoverError>,
-        }));
+    // Cover categories: Todas as categorias (Covers/Auto), EUA / Europa (Covers/USA-EUR), Japão (Covers/JPN)
+    static constexpr const char *kCategoryNames[] = {"Todas as categorias", "EUA / Europa", "Japão"};
+    if (ImGui::BeginMenu(label(ICON_MS_IMAGE, "Escolher capa").c_str())) {
+        for (int c = 0; c < 3; ++c) {
+            if (ImGui::MenuItem(TR(kCategoryNames[c]))) {
+                m_coverTarget = game.path;
+                m_coverTargetCategory = static_cast<CoverCategory>(c);
+                m_context.EnqueueEvent(events::gui::OpenFile({
+                    .dialogTitle = TR("Escolher capa do jogo"),
+                    .defaultPath = {},
+                    .filters = {{TR("Imagens (*.png, *.jpg)"), "png;jpg;jpeg"}},
+                    .userdata = this,
+                    .callback = util::WrapSingleSelectionCallback<&GameLibraryView::OnCoverSelected,
+                                                                  &util::NoopCancelFileDialogCallback,
+                                                                  &GameLibraryView::OnCoverError>,
+                }));
+            }
+            ImGui::SetItemTooltip("%s", ToUTF8(fs::path{"Covers"} / CoverCategoryDir(static_cast<CoverCategory>(c)).filename()).c_str());
+        }
+        ImGui::EndMenu();
     }
-    if (ImGui::MenuItem(label(ICON_MS_HIDE_IMAGE, "Remover capa").c_str(), nullptr, false, !game.coverPath.empty())) {
-        RemoveCover(game.path);
+    {
+        bool any = false;
+        for (int c = 0; c < 3; ++c) {
+            any |= !CoverInCategory(game.path, static_cast<CoverCategory>(c)).empty();
+        }
+        if (ImGui::BeginMenu(label(ICON_MS_HIDE_IMAGE, "Remover capa").c_str(), any)) {
+            for (int c = 0; c < 3; ++c) {
+                if (CoverInCategory(game.path, static_cast<CoverCategory>(c)).empty()) {
+                    continue;
+                }
+                if (ImGui::MenuItem(TR(kCategoryNames[c]))) {
+                    RemoveCover(game.path, static_cast<CoverCategory>(c));
+                }
+            }
+            ImGui::EndMenu();
+        }
     }
     ImGui::Separator();
 
@@ -1117,11 +1145,92 @@ void GameLibraryView::OnCoverSelected(void *userdata, std::filesystem::path path
     auto *self = static_cast<GameLibraryView *>(userdata);
     std::lock_guard lock{self->m_pendingCoverMutex};
     self->m_pendingCover.emplace(self->m_coverTarget, path);
+    self->m_pendingCoverCategory = self->m_coverTargetCategory;
 }
 
 void GameLibraryView::OnCoverError(void *, const char *, int) {}
 
-void GameLibraryView::SetCover(const fs::path &gamePath, const fs::path &image) {
+fs::path GameLibraryView::CoverCategoryDir(CoverCategory category) const {
+    const fs::path covers = m_context.profile.GetPath(ProfilePath::Covers);
+    switch (category) {
+    case CoverCategory::USA: return covers / "USA-EUR";
+    case CoverCategory::Japan: return covers / "JPN";
+    default: return covers / "Auto";
+    }
+}
+
+std::vector<fs::path> GameLibraryView::CoverSearchDirs() const {
+    using enum CoverCategory;
+    switch (m_coverFormat) {
+    case CoverFormat::USA: return {CoverCategoryDir(USA), CoverCategoryDir(Auto), CoverCategoryDir(Japan)};
+    case CoverFormat::Japan: return {CoverCategoryDir(Japan), CoverCategoryDir(Auto), CoverCategoryDir(USA)};
+    default: return {CoverCategoryDir(Auto), CoverCategoryDir(USA), CoverCategoryDir(Japan)};
+    }
+}
+
+fs::path GameLibraryView::CoverInCategory(const fs::path &gamePath, CoverCategory category) const {
+    std::error_code ec;
+    const fs::path dir = CoverCategoryDir(category);
+    for (const auto ext : kCoverExtensions) {
+        const fs::path path = dir / fs::path{gamePath.stem()}.concat(ext);
+        if (fs::is_regular_file(path, ec)) {
+            return path;
+        }
+    }
+    return {};
+}
+
+void GameLibraryView::PrepareCoverFolders() {
+    // The three category folders, and the covers loose in Covers/ (from before the categories) moved to Covers/Auto
+    std::error_code ec;
+    const fs::path covers = m_context.profile.GetPath(ProfilePath::Covers);
+    for (int c = 0; c < 3; ++c) {
+        fs::create_directories(CoverCategoryDir(static_cast<CoverCategory>(c)), ec);
+    }
+    const fs::path autoDir = CoverCategoryDir(CoverCategory::Auto);
+    for (const auto &entry : fs::directory_iterator(covers, ec)) {
+        if (!entry.is_regular_file(ec)) {
+            continue;
+        }
+        std::string ext = ToUTF8(entry.path().extension());
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+        if (ext != ".png" && ext != ".jpg" && ext != ".jpeg") {
+            continue;
+        }
+        const fs::path target = autoDir / entry.path().filename();
+        std::error_code moveError;
+        if (!fs::exists(target, moveError)) {
+            fs::rename(entry.path(), target, moveError);
+        }
+    }
+}
+
+void GameLibraryView::ForgetCover(const fs::path &path) {
+    auto it = m_covers.find(ToUTF8(path));
+    if (it == m_covers.end()) {
+        return;
+    }
+    if (it->second.texture != gfx::kInvalidGUITextureHandle) {
+        if (auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>()) {
+            graphics->DestroyTexture(it->second.texture);
+        }
+    }
+    m_covers.erase(it);
+}
+
+void GameLibraryView::RefreshAllCovers() {
+    // The images already loaded stay in the cache; only which file each game uses changes
+    std::unordered_map<std::string, int> gamesPerFolder;
+    for (const auto &game : m_games) {
+        ++gamesPerFolder[game.folder];
+    }
+    const std::vector<fs::path> coversDirs = CoverSearchDirs();
+    for (auto &game : m_games) {
+        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDirs);
+    }
+}
+
+void GameLibraryView::SetCover(const fs::path &gamePath, const fs::path &image, CoverCategory category) {
     std::string ext = ToUTF8(image.extension());
     std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
     if (ext != ".png" && ext != ".jpg" && ext != ".jpeg") {
@@ -1129,25 +1238,26 @@ void GameLibraryView::SetCover(const fs::path &gamePath, const fs::path &image) 
         m_menuMessageTime = ImGui::GetTime();
         return;
     }
-    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
+    const fs::path dir = CoverCategoryDir(category);
     std::error_code ec;
-    fs::create_directories(coversDir, ec);
-    RemoveCover(gamePath); // only the copy in Covers/
-    const fs::path target = coversDir / fs::path{gamePath.stem()}.concat(ext);
+    fs::create_directories(dir, ec);
+    RemoveCover(gamePath, category); // the old copy in this category, whatever its extension
+    const fs::path target = dir / fs::path{gamePath.stem()}.concat(ext);
     fs::copy_file(image, target, fs::copy_options::overwrite_existing, ec);
     if (ec) {
         m_menuMessage = fmt::format(fmt::runtime(TR("Não foi possível copiar a capa: {}")), ec.message());
         m_menuMessageTime = ImGui::GetTime();
     }
+    ForgetCover(target);
     RefreshCover(gamePath);
 }
 
-void GameLibraryView::RemoveCover(const fs::path &gamePath) {
-    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
+void GameLibraryView::RemoveCover(const fs::path &gamePath, CoverCategory category) {
+    const fs::path dir = CoverCategoryDir(category);
     std::error_code ec;
     for (const auto ext : kCoverExtensions) {
-        const fs::path path = coversDir / fs::path{gamePath.stem()}.concat(ext);
-        m_covers.erase(ToUTF8(path));
+        const fs::path path = dir / fs::path{gamePath.stem()}.concat(ext);
+        ForgetCover(path);
         fs::remove(path, ec);
     }
     RefreshCover(gamePath);
@@ -1158,16 +1268,10 @@ void GameLibraryView::RefreshCover(const fs::path &gamePath) {
     for (const auto &game : m_games) {
         ++gamesPerFolder[game.folder];
     }
-    const fs::path coversDir = m_context.profile.GetPath(ProfilePath::Covers);
+    const std::vector<fs::path> coversDirs = CoverSearchDirs();
     for (auto &game : m_games) {
         if (game.path == gamePath) {
-            if (!game.coverPath.empty()) {
-                m_covers.erase(ToUTF8(game.coverPath));
-            }
-            game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDir);
-            if (!game.coverPath.empty()) {
-                m_covers.erase(ToUTF8(game.coverPath));
-            }
+            game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDirs);
         }
     }
 }

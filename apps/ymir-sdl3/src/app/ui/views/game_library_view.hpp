@@ -64,7 +64,18 @@ private:
     void Scan();
     static Game MakeGame(const std::filesystem::path &path);
     static std::filesystem::path FindCover(const std::filesystem::path &gamePath, bool onlyGameInFolder,
-                                           const std::filesystem::path &coversDir);
+                                           const std::vector<std::filesystem::path> &coversDirs);
+
+    // Visionmir: cover categories, each in its own folder in Covers/
+    enum class CoverCategory : int { Auto = 0, USA = 1, Japan = 2 };
+    std::filesystem::path CoverCategoryDir(CoverCategory category) const;
+    // Category folders in the order they're searched for the current format
+    std::vector<std::filesystem::path> CoverSearchDirs() const;
+    // Cover of a game in one category, or empty
+    std::filesystem::path CoverInCategory(const std::filesystem::path &gamePath, CoverCategory category) const;
+    void PrepareCoverFolders();
+    void RefreshAllCovers();
+    void ForgetCover(const std::filesystem::path &path); // drops a loaded cover (its file changed)
 
     // ---------------------------------------------------------------------------------------------------------------
     // Covers
@@ -112,10 +123,12 @@ private:
     std::mutex m_pendingCoverMutex;
     std::optional<std::pair<std::filesystem::path, std::filesystem::path>> m_pendingCover; // game, picked image
     std::filesystem::path m_coverTarget;                                                 // game waiting for a cover
+    CoverCategory m_pendingCoverCategory = CoverCategory::Auto;
+    CoverCategory m_coverTargetCategory = CoverCategory::Auto;
     static void OnCoverSelected(void *userdata, std::filesystem::path path, int filter);
     static void OnCoverError(void *userdata, const char *message, int filter);
-    void SetCover(const std::filesystem::path &gamePath, const std::filesystem::path &image);
-    void RemoveCover(const std::filesystem::path &gamePath);
+    void SetCover(const std::filesystem::path &gamePath, const std::filesystem::path &image, CoverCategory category);
+    void RemoveCover(const std::filesystem::path &gamePath, CoverCategory category);
     void RefreshCover(const std::filesystem::path &gamePath);
 
     std::filesystem::path m_renameTarget;
