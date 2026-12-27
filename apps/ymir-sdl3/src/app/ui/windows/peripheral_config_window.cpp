@@ -584,8 +584,8 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     const bool isAnalogPad = type == peripheral::PeripheralType::AnalogPad;
     input::InputBind &dpadBind = isAnalogPad ? portSettings.analogPad.binds.dpad : portSettings.controlPad.binds.dpad;
 
-    // Options of the player: "Usar analógico como direcional" and Multitap. At the bottom of the tab (stackedWidth 0) or,
-    // on the Pro page, in the left column under the Modo Pro-Controller box (stackedWidth = the column width).
+    // Options of the player ("Usar analógico como direcional"). At the bottom of the tab (stackedWidth 0) or, for the
+    // Saturn Control Pad, in the left column under the Modo Pro-Controller box (stackedWidth = the column width).
     auto drawOptions = [&](float stackedWidth) {
         // The analog stick works as the D-pad when the D-pad bind has the stick of the chosen gamepad. Only the Saturn
         // Control Pad has this option: the 3D Control Pad has its own analog stick.
@@ -687,7 +687,9 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
 
         (void)stackedWidth;
     };
-    if (proPage) {
+    // Saturn Control Pad (normal or Pro): the option goes in the left column, under the Modo Pro-Controller box
+    const bool optionsOnLeft = type == peripheral::PeripheralType::ControlPad;
+    if (optionsOnLeft) {
         m_controlPadView.SetLeftExtra(drawOptions);
     }
 
@@ -734,7 +736,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
                                    ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
     ImGui::SetCursorPosY(bottomY);
 
-    if (!proPage) {
+    if (!optionsOnLeft) {
         ImGui::BeginGroup();
         drawOptions(0.0f);
         ImGui::EndGroup();
