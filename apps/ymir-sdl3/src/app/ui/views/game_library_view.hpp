@@ -69,8 +69,8 @@ private:
     // Visionmir: cover categories, each in its own folder in Covers/
     enum class CoverCategory : int { Auto = 0, USA = 1, Japan = 2 };
     std::filesystem::path CoverCategoryDir(CoverCategory category) const;
-    // Category folders in the order they're searched for the current format
-    std::vector<std::filesystem::path> CoverSearchDirs() const;
+    // Category folders in the order they're searched for a game in the current format
+    std::vector<std::filesystem::path> CoverSearchDirs(Region region) const;
     // Cover of a game in one category, or empty
     std::filesystem::path CoverInCategory(const std::filesystem::path &gamePath, CoverCategory category) const;
     void PrepareCoverFolders();

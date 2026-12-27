@@ -400,9 +400,8 @@ void GameLibraryView::Scan() {
         ++gamesPerFolder[game.folder];
     }
     PrepareCoverFolders();
-    const std::vector<fs::path> coversDirs = CoverSearchDirs();
     for (auto &game : m_games) {
-        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDirs);
+        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region));
         if (auto it = m_customNames.find(ToUTF8(game.path)); it != m_customNames.end()) {
             game.title = it->second;
         }
@@ -1159,12 +1158,20 @@ fs::path GameLibraryView::CoverCategoryDir(CoverCategory category) const {
     }
 }
 
-std::vector<fs::path> GameLibraryView::CoverSearchDirs() const {
+std::vector<fs::path> GameLibraryView::CoverSearchDirs(Region region) const {
     using enum CoverCategory;
     switch (m_coverFormat) {
     case CoverFormat::USA: return {CoverCategoryDir(USA), CoverCategoryDir(Auto), CoverCategoryDir(Japan)};
     case CoverFormat::Japan: return {CoverCategoryDir(Japan), CoverCategoryDir(Auto), CoverCategoryDir(USA)};
-    default: return {CoverCategoryDir(Auto), CoverCategoryDir(USA), CoverCategoryDir(Japan)};
+    default:
+        // Intermediário and Automático: first the cover of the game's own region, then whatever the other folders have
+        switch (region) {
+        case Region::Japan: return {CoverCategoryDir(Japan), CoverCategoryDir(Auto), CoverCategoryDir(USA)};
+        case Region::USA:
+        case Region::Europe:
+        case Region::Brazil: return {CoverCategoryDir(USA), CoverCategoryDir(Auto), CoverCategoryDir(Japan)};
+        default: return {CoverCategoryDir(Auto), CoverCategoryDir(USA), CoverCategoryDir(Japan)};
+        }
     }
 }
 
@@ -1224,9 +1231,8 @@ void GameLibraryView::RefreshAllCovers() {
     for (const auto &game : m_games) {
         ++gamesPerFolder[game.folder];
     }
-    const std::vector<fs::path> coversDirs = CoverSearchDirs();
     for (auto &game : m_games) {
-        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDirs);
+        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region));
     }
 }
 
@@ -1268,10 +1274,9 @@ void GameLibraryView::RefreshCover(const fs::path &gamePath) {
     for (const auto &game : m_games) {
         ++gamesPerFolder[game.folder];
     }
-    const std::vector<fs::path> coversDirs = CoverSearchDirs();
     for (auto &game : m_games) {
         if (game.path == gamePath) {
-            game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, coversDirs);
+            game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region));
         }
     }
 }
