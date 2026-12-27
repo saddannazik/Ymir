@@ -874,6 +874,7 @@ void GameLibraryView::DrawHeader(int visibleCount) {
                 ImGui::GetWindowDrawList()->AddText(ImVec2(pos.x + h + fontSize * 0.5f, pos.y + (h - fontSize) * 0.5f),
                                                     IM_COL32_WHITE, name.empty() ? TR("Padrão") : name.c_str());
                 ImGui::SetCursorScreenPos(next);
+                ImGui::Dummy(ImVec2(0, 0));
                 ImGui::PopID();
             };
             item("");

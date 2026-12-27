@@ -166,7 +166,9 @@ void ProfilesSettingsView::Display() {
                 dl->AddText(ImVec2(tagPos.x + fontSize * 0.5f, tagPos.y + fontSize * 0.2f),
                             IM_COL32(0x3F, 0xCF, 0x8E, 255), tag);
             }
+            // Back below the row; the Dummy tells ImGui the list really goes down to here
             ImGui::SetCursorScreenPos(after);
+            ImGui::Dummy(ImVec2(0, 0));
             ImGui::PopID();
         };
         drawRow("");
