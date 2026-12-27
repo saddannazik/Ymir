@@ -3969,6 +3969,10 @@ void App::MigrateOldSaveFolders() {
     const fs::path root = profile.GetPath(ProfilePath::Root);
     std::error_code ec{};
 
+    auto samePathFn = [&](const fs::path &a, const fs::path &b) {
+        return fs::weakly_canonical(a, ec) == fs::weakly_canonical(b, ec);
+    };
+
     // Copies a file if the destination doesn't have it yet
     auto copyFile = [&](const fs::path &from, const fs::path &to) {
         if (fs::is_regular_file(from, ec) && !fs::exists(to, ec)) {
@@ -3997,6 +4001,37 @@ void App::MigrateOldSaveFolders() {
             copyFile(entry.path(), to / rel);
         }
     };
+
+    // Custom folders of an old profile (e.g. "D:/Games/Ymir/Save States"): their files come next to the executable and
+    // the custom folder is cleared, so that every profile folder is in the executable's folder. Done once.
+    if (!settings.general.portableFolders) {
+        constexpr ProfilePath kCustomizable[] = {
+            ProfilePath::IPLROMImages,    ProfilePath::CDBlockROMImages, ProfilePath::ROMCartImages,
+            ProfilePath::BackupMemory,    ProfilePath::ExportedBackups,  ProfilePath::PersistentState,
+            ProfilePath::SaveStates,      ProfilePath::Dumps,            ProfilePath::Screenshots,
+        };
+        for (ProfilePath type : kCustomizable) {
+            const fs::path custom = profile.GetPathOverride(type);
+            if (custom.empty()) {
+                continue;
+            }
+            profile.ClearOverridePath(type);
+            const fs::path target = profile.GetPath(type);
+            devlog::info<grp::base>("Bringing {} to {}", custom, target);
+            if (type == ProfilePath::BackupMemory) {
+                // The old backup folder had games/ (per-game images) and exported/
+                copyFolder(custom / "games", profile.GetPath(ProfilePath::InternalBackups) / "Games", "bup-int");
+                copyFolder(custom / "games", profile.GetPath(ProfilePath::CartridgeBackups) / "Games", "bup-ext");
+                copyFolder(custom / "exported", profile.GetPath(ProfilePath::ExportedBackups), "");
+            } else if (!samePathFn(custom, target)) {
+                copyFolder(custom, target, "");
+            }
+        }
+        std::error_code createError{};
+        profile.CreateFolders(createError);
+        settings.general.portableFolders = true;
+        settings.MakeDirty();
+    }
 
     const fs::path internal = profile.GetPath(ProfilePath::InternalBackups);
     const fs::path cartridge = profile.GetPath(ProfilePath::CartridgeBackups);

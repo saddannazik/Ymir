@@ -144,6 +144,10 @@ struct Settings {
         // Visionmir: interface language (i18n::Language): 0 = Português (Brasil), 1 = English, 2 = Español
         int language = 0;
 
+        // Visionmir: the profile folders were already brought next to the executable (custom folders from an old
+        // profile copied and cleared, once)
+        bool portableFolders = false;
+
         bool preloadDiscImagesToRAM;
         bool rememberLastLoadedDisc;
 

@@ -1043,6 +1043,7 @@ void Settings::ResetToDefaults() {
 
     general.pauseWhenUnfocused = false;
     general.language = 0;
+    general.portableFolders = false;
     i18n::SetLanguage(i18n::Language::Portuguese);
     general.unpauseOnDiscLoad = true;
     general.startPaused = false;
@@ -1264,6 +1265,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblGeneral, "UseAltSpeed", general.useAltSpeed);
         Parse(tblGeneral, "PauseWhenUnfocused", general.pauseWhenUnfocused);
         Parse(tblGeneral, "Language", general.language, 0, 0, i18n::kNumLanguages - 1);
+        Parse(tblGeneral, "PortableFolders", general.portableFolders);
         i18n::SetLanguage(static_cast<i18n::Language>(general.language));
         Parse(tblGeneral, "UnpauseOnDiscLoad", general.unpauseOnDiscLoad);
         Parse(tblGeneral, "StartPaused", general.startPaused);
@@ -1957,6 +1959,7 @@ SettingsSaveResult Settings::Save() {
             {"UseAltSpeed", general.useAltSpeed.Get()},
             {"PauseWhenUnfocused", general.pauseWhenUnfocused},
             {"Language", general.language},
+            {"PortableFolders", general.portableFolders},
             {"UnpauseOnDiscLoad", general.unpauseOnDiscLoad},
             {"StartPaused", general.startPaused},
             {"CheckForUpdates", general.checkForUpdates},
