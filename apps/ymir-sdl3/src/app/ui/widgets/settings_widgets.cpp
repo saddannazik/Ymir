@@ -1,5 +1,6 @@
 #include "settings_widgets.hpp"
 
+#include <app/i18n.hpp>
 #include "common_widgets.hpp"
 
 #include <app/imgui_data.hpp>
@@ -39,7 +40,7 @@ namespace settings::system {
         if (forced) {
             ImGui::BeginDisabled();
         }
-        if (settings.MakeDirty(ImGui::Checkbox("Emular o cache do SH-2", &emulateSH2Cache))) {
+        if (settings.MakeDirty(ImGui::Checkbox(TR("Emular o cache do SH-2"), &emulateSH2Cache))) {
             ctx.EnqueueEvent(events::emu::SetEmulateSH2Cache(emulateSH2Cache));
             settings.system.emulateSH2Cache = emulateSH2Cache;
         }
@@ -51,7 +52,7 @@ namespace settings::system {
             const YmirImGuiData *imguiData = GetYmirImGuiData();
             ImGui::EndDisabled();
             ImGui::SameLine();
-            ImGui::TextColored(imguiData->colors.notice, "Definido pelo jogo carregado");
+            ImGui::TextColored(imguiData->colors.notice, TR("Definido pelo jogo carregado"));
         }
     }
 
@@ -63,7 +64,7 @@ namespace settings::system {
         auto &settings = ctx.serviceLocator.GetRequired<Settings>();
         int factor = settings.system.sh2ClockFactor.Get();
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Velocidade do SH-2");
+        ImGui::TextUnformatted(TR("Velocidade do SH-2"));
         widgets::ExplanationTooltip("ATENÇÃO: pode quebrar jogos, dessincronizar o som ou travar.\n"
                                     "Use com cuidado!\n"
                                     "\n"
@@ -79,7 +80,7 @@ namespace settings::system {
             settings.system.sh2ClockFactor = factor;
         }
         ImGui::SameLine();
-        if (settings.MakeDirty(ImGui::Button("Restaurar##sh2_clock_factor"))) {
+        if (settings.MakeDirty(ImGui::Button(TR("Restaurar##sh2_clock_factor")))) {
             settings.system.sh2ClockFactor = app::config_defaults::system::kDefaultSH2ClockFactor;
         }
     }
@@ -92,7 +93,7 @@ namespace settings::video {
         auto &settings = ctx.serviceLocator.GetRequired<Settings>();
         auto &videoSettings = settings.video;
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Sistema de vídeo:");
+        ImGui::TextUnformatted(TR("Sistema de vídeo:"));
         widgets::ExplanationTooltip(
             "Escolhe a API gráfica usada para desenhar a interface.\n"
             "Define quais recursos extras ficam disponíveis, como renderização pela placa de vídeo e shaders.\n"
@@ -126,10 +127,10 @@ namespace settings::video {
         const gfx::Backend backend = videoSettings.graphicsBackend;
 
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Placa de vídeo:");
+        ImGui::TextUnformatted(TR("Placa de vídeo:"));
         ImGui::SameLine();
         if (backend == gfx::Backend::SDLRenderer) {
-            ImGui::TextDisabled("(indisponível no SDL Renderer)");
+            ImGui::TextDisabled(TR("(indisponível no SDL Renderer)"));
         } else {
             std::vector<gfx::Adapter> adapters = gfx::GetGraphicsAdapters(backend);
             std::string currAdapter;
@@ -155,7 +156,7 @@ namespace settings::video {
                 ImGui::EndCombo();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Atualizar##graphics_adapters")) {
+            if (ImGui::Button(TR("Atualizar##graphics_adapters"))) {
                 gfx::RefreshGraphicsAdapters(backend);
             }
         }
@@ -178,7 +179,7 @@ namespace settings::video {
         if (isSoftwareRendered) {
             ImGui::BeginDisabled();
         }
-        if (settings.MakeDirty(ImGui::Checkbox("Usar a placa de vídeo para o VDP1/VDP2", &hwAccel))) {
+        if (settings.MakeDirty(ImGui::Checkbox(TR("Usar a placa de vídeo para o VDP1/VDP2"), &hwAccel))) {
             videoSettings.useHardwareAcceleration = hwAccel;
             ctx.EnqueueEvent(events::emu::SwitchVDPRenderer());
         }
@@ -199,7 +200,7 @@ namespace settings::video {
         ImGui::PushID("##disp_rot");
         using Rot = Settings::Video::DisplayRotation;
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Rotação da imagem:");
+        ImGui::TextUnformatted(TR("Rotação da imagem:"));
         auto option = [&](const char *name, Rot value, bool sameLine = true) {
             if (sameLine) {
                 ImGui::SameLine();
@@ -220,7 +221,7 @@ namespace settings::video {
         void ThreadedVDP(SharedContext &ctx) {
             auto &settings = ctx.serviceLocator.GetRequired<Settings>();
             bool threadedVDP1 = settings.video.swRenderer.threadedVDP1;
-            if (settings.MakeDirty(ImGui::Checkbox("VDP1 em thread separada", &threadedVDP1))) {
+            if (settings.MakeDirty(ImGui::Checkbox(TR("VDP1 em thread separada"), &threadedVDP1))) {
                 ctx.EnqueueEvent(events::emu::EnableThreadedVDP1(threadedVDP1));
             }
             widgets::ExplanationTooltip("Desenha o VDP1 numa thread própria.\n"
@@ -228,7 +229,7 @@ namespace settings::video {
                                         "Desligado, o VDP1 é desenhado junto com a emulação.");
 
             bool threadedVDP2 = settings.video.swRenderer.threadedVDP2;
-            if (settings.MakeDirty(ImGui::Checkbox("VDP2 em thread separada", &threadedVDP2))) {
+            if (settings.MakeDirty(ImGui::Checkbox(TR("VDP2 em thread separada"), &threadedVDP2))) {
                 ctx.EnqueueEvent(events::emu::EnableThreadedVDP2(threadedVDP2));
             }
             widgets::ExplanationTooltip(
@@ -246,7 +247,7 @@ namespace settings::video {
 
                 bool threadedDeinterlacer = settings.video.swRenderer.threadedDeinterlacer;
                 if (settings.MakeDirty(
-                        ImGui::Checkbox("Thread separada para o desentrelaçamento", &threadedDeinterlacer))) {
+                        ImGui::Checkbox(TR("Thread separada para o desentrelaçamento"), &threadedDeinterlacer))) {
                     ctx.EnqueueEvent(events::emu::EnableThreadedDeinterlacer(threadedDeinterlacer));
                 }
                 widgets::ExplanationTooltip(
@@ -272,7 +273,7 @@ namespace settings::video {
             auto &settings = ctx.serviceLocator.GetRequired<Settings>();
             auto &videoSettings = settings.video;
             bool deinterlace = videoSettings.enhancements.deinterlace.Get();
-            if (settings.MakeDirty(ImGui::Checkbox("Desentrelaçar vídeo", &deinterlace))) {
+            if (settings.MakeDirty(ImGui::Checkbox(TR("Desentrelaçar vídeo"), &deinterlace))) {
                 videoSettings.enhancements.deinterlace = deinterlace;
             }
             widgets::ExplanationTooltip(
@@ -294,7 +295,7 @@ namespace settings::video {
             auto &settings = ctx.serviceLocator.GetRequired<Settings>();
             auto &videoSettings = settings.video;
             bool transparentMeshes = videoSettings.enhancements.transparentMeshes.Get();
-            if (settings.MakeDirty(ImGui::Checkbox("Malhas transparentes", &transparentMeshes))) {
+            if (settings.MakeDirty(ImGui::Checkbox(TR("Malhas transparentes"), &transparentMeshes))) {
                 videoSettings.enhancements.transparentMeshes = transparentMeshes;
             }
             widgets::ExplanationTooltip(
@@ -322,7 +323,7 @@ namespace settings::audio {
         };
 
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Interpolação:");
+        ImGui::TextUnformatted(TR("Interpolação:"));
         widgets::ExplanationTooltip("- Vizinho mais próximo: a mais leve, com som mais áspero.\n"
                                     "- Linear: igual ao hardware real, com som mais suave (padrão).");
         interpOption("Vizinho mais próximo", InterpMode::NearestNeighbor);
@@ -348,7 +349,7 @@ namespace settings::audio {
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted("Granularidade da emulação de áudio");
+                ImGui::TextUnformatted(TR("Granularidade da emulação de áudio"));
                 widgets::ExplanationTooltip(
                     "ATENÇÃO: esta opção pesa muito no desempenho!\n"
                     "\n"
@@ -370,7 +371,7 @@ namespace settings::audio {
             ImGui::TableNextRow();
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
-                ImGui::Text("Tamanho do passo: %s", StepGranularityToString(stepGranularity).c_str());
+                ImGui::Text(TR("Tamanho do passo: %s"), StepGranularityToString(stepGranularity).c_str());
                 widgets::ExplanationTooltip(
                     "A barra inteira representa uma amostra. O SCSP processa 32 slots por amostra, mostrados pelas divisões da barra.\n\n"
                     ""
@@ -422,7 +423,7 @@ namespace settings::audio {
     void ThreadedSCSP(SharedContext &ctx) {
         auto &settings = ctx.serviceLocator.GetRequired<Settings>();
         bool threadedSCSP = settings.audio.threadedSCSP;
-        if (settings.MakeDirty(ImGui::Checkbox("SCSP e CPU de som em thread separada", &threadedSCSP))) {
+        if (settings.MakeDirty(ImGui::Checkbox(TR("SCSP e CPU de som em thread separada"), &threadedSCSP))) {
             ctx.EnqueueEvent(events::emu::EnableThreadedSCSP(threadedSCSP));
         }
         widgets::ExplanationTooltip("Roda o SCSP e o MC68EC000 numa thread própria.\n"
@@ -445,7 +446,7 @@ namespace settings::cdblock {
             ImGui::BeginDisabled();
         }
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Velocidade de leitura do CD");
+        ImGui::TextUnformatted(TR("Velocidade de leitura do CD"));
         widgets::ExplanationTooltip("Muda a velocidade máxima de leitura do drive de CD emulado.\n"
                                     "O padrão é 2x, igual ao drive do Saturn real.\n"
                                     "Velocidades maiores diminuem o carregamento, mas podem reduzir a compatibilidade.\n"
@@ -478,7 +479,7 @@ namespace settings::cdblock {
         if (!hasROMs) {
             ImGui::BeginDisabled();
         }
-        if (settings.MakeDirty(ImGui::Checkbox("Emulação de baixo nível do bloco de CD", &cdblockSettings.useLLE))) {
+        if (settings.MakeDirty(ImGui::Checkbox(TR("Emulação de baixo nível do bloco de CD"), &cdblockSettings.useLLE))) {
             ctx.EnqueueEvent(events::emu::SetCDBlockLLE(cdblockSettings.useLLE));
         }
         widgets::ExplanationTooltip("Escolhe entre emulação de alto ou baixo nível do bloco de CD.\n"
@@ -491,7 +492,7 @@ namespace settings::cdblock {
             const YmirImGuiData *imguiData = GetYmirImGuiData();
             ImGui::EndDisabled();
             ImGui::TextColored(imguiData->colors.warn,
-                               "Nenhuma ROM do bloco de CD encontrada. A emulação de baixo nível não pode ser ligada.");
+                               TR("Nenhuma ROM do bloco de CD encontrada. A emulação de baixo nível não pode ser ligada."));
         }
     }
 

@@ -77,6 +77,7 @@
 
 #include "app.hpp"
 
+#include <app/i18n.hpp>
 #include "actions.hpp"
 
 #include <ymir/ymir.hpp>
@@ -2415,19 +2416,19 @@ void App::RunEmulator() {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
             if (ImGui::BeginMainMenuBar()) {
                 ImGui::PopStyleVar();
-                if (ImGui::BeginMenu("Arquivo")) {
+                if (ImGui::BeginMenu(TR("Arquivo"))) {
                     // Visionmir game library
-                    ImGui::MenuItem("Biblioteca de jogos", nullptr, &m_showGameLibrary);
+                    ImGui::MenuItem(TR("Biblioteca de jogos"), nullptr, &m_showGameLibrary);
                     ImGui::Separator();
 
                     // CD drive
-                    if (ImGui::MenuItem("Carregar imagem de disco",
+                    if (ImGui::MenuItem(TR("Carregar imagem de disco"),
                                         input::ToShortcut(inputContext, actions::cd_drive::LoadDisc).c_str())) {
                         m_discService.OpenLoadDiscDialog();
                     }
-                    if (ImGui::BeginMenu("Imagens de disco recentes")) {
+                    if (ImGui::BeginMenu(TR("Imagens de disco recentes"))) {
                         if (m_context.state.recentDiscs.empty()) {
-                            ImGui::TextDisabled("(vazio)");
+                            ImGui::TextDisabled(TR("(vazio)"));
                         } else {
                             for (int i = 0; auto &path : m_context.state.recentDiscs) {
                                 std::string fullPathStr = fmt::format("{}", path);
@@ -2444,7 +2445,7 @@ void App::RunEmulator() {
                                 if (shorten) {
                                     if (ImGui::BeginItemTooltip()) {
                                         ImGui::PushTextWrapPos(450.0f * m_imguiData.displayScale);
-                                        ImGui::Text("%s", fullPathStr.c_str());
+                                        ImGui::Text(TR("%s"), fullPathStr.c_str());
                                         ImGui::PopTextWrapPos();
                                         ImGui::EndTooltip();
                                     }
@@ -2452,7 +2453,7 @@ void App::RunEmulator() {
                                 ++i;
                             }
                             ImGui::Separator();
-                            if (ImGui::MenuItem("Limpar")) {
+                            if (ImGui::MenuItem(TR("Limpar"))) {
                                 m_context.state.recentDiscs.clear();
                                 m_discService.SaveRecentDiscs();
                             }
@@ -2460,7 +2461,7 @@ void App::RunEmulator() {
                         ImGui::EndMenu();
                     }
 #if Ymir_FF_HOST_CD_DRIVES
-                    if (ImGui::BeginMenu("Carregar do drive")) {
+                    if (ImGui::BeginMenu(TR("Carregar do drive"))) {
                         for (const media::host::HostDriveInfo &info : media::host::GetEnumeratedHostCDDrives()) {
                             const std::string drivePath = info.GetDisplayPath();
                             const char *stateStr;
@@ -2477,18 +2478,18 @@ void App::RunEmulator() {
                         }
                         ImGui::Separator();
                         ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
-                        if (ImGui::MenuItem("Procurar drives novamente")) {
+                        if (ImGui::MenuItem(TR("Procurar drives novamente"))) {
                             media::host::EnumerateHostCDDrives();
                         }
                         ImGui::PopItemFlag();
                         ImGui::EndMenu();
                     }
 #endif
-                    if (ImGui::MenuItem("Abrir/fechar bandeja",
+                    if (ImGui::MenuItem(TR("Abrir/fechar bandeja"),
                                         input::ToShortcut(inputContext, actions::cd_drive::OpenCloseTray).c_str())) {
                         m_context.EnqueueEvent(events::emu::OpenCloseTray());
                     }
-                    if (ImGui::MenuItem("Ejetar disco",
+                    if (ImGui::MenuItem(TR("Ejetar disco"),
                                         input::ToShortcut(inputContext, actions::cd_drive::EjectDisc).c_str())) {
                         m_context.EnqueueEvent(events::emu::EjectDisc());
                     }
@@ -2534,19 +2535,19 @@ void App::RunEmulator() {
                     };
 
                     auto drawCommonSaveStatesSection = [&] {
-                        if (ImGui::MenuItem("Limpar todos")) {
+                        if (ImGui::MenuItem(TR("Limpar todos"))) {
                             m_windowManagerService.OpenGenericModal(
                                 "Limpar todos os estados salvos",
                                 [&] {
                                     ImGui::TextUnformatted(
-                                        "Tem certeza de que deseja apagar todos os estados salvos deste jogo?");
-                                    if (ImGui::Button("Sim", ImVec2(80 * m_imguiData.displayScale,
+                                        TR("Tem certeza de que deseja apagar todos os estados salvos deste jogo?"));
+                                    if (ImGui::Button(TR("Sim"), ImVec2(80 * m_imguiData.displayScale,
                                                                     0 * m_imguiData.displayScale))) {
                                         m_saveStateService.ClearSaveStates();
                                         m_windowManagerService.CloseGenericModal();
                                     }
                                     ImGui::SameLine();
-                                    if (ImGui::Button("Não", ImVec2(80 * m_imguiData.displayScale,
+                                    if (ImGui::Button(TR("Não"), ImVec2(80 * m_imguiData.displayScale,
                                                                    0 * m_imguiData.displayScale))) {
                                         m_windowManagerService.CloseGenericModal();
                                     }
@@ -2555,13 +2556,13 @@ void App::RunEmulator() {
                         }
                     };
 
-                    if (ImGui::BeginMenu("Carregar estado")) {
+                    if (ImGui::BeginMenu(TR("Carregar estado"))) {
                         drawSaveStatesList(false);
                         ImGui::Separator();
                         drawCommonSaveStatesSection();
                         ImGui::EndMenu();
                     }
-                    if (ImGui::BeginMenu("Salvar estado")) {
+                    if (ImGui::BeginMenu(TR("Salvar estado"))) {
                         drawSaveStatesList(true);
                         ImGui::Separator();
                         drawCommonSaveStatesSection();
@@ -2570,58 +2571,58 @@ void App::RunEmulator() {
                     {
                         auto &saves = m_context.serviceLocator.GetRequired<services::SaveStateService>();
                         if (ImGui::MenuItem(
-                                "Desfazer salvamento de estado",
+                                TR("Desfazer salvamento de estado"),
                                 input::ToShortcut(inputContext, actions::save_states::UndoSaveState).c_str(), false,
                                 saves.GetCurrentSlotBackupStatesCount() > 0)) {
                             m_context.EnqueueEvent(events::emu::UndoSaveState());
                         }
                         if (ImGui::MenuItem(
-                                "Desfazer carregamento de estado",
+                                TR("Desfazer carregamento de estado"),
                                 input::ToShortcut(inputContext, actions::save_states::UndoLoadState).c_str(), false,
                                 saves.CanUndoLoadState())) {
                             m_context.EnqueueEvent(events::emu::UndoLoadState());
                         }
                     }
-                    if (ImGui::MenuItem("Abrir pasta dos estados salvos")) {
+                    if (ImGui::MenuItem(TR("Abrir pasta dos estados salvos"))) {
                         auto path = m_context.profile.GetPath(ProfilePath::SaveStates) /
                                     ToString(m_context.saturn.instance->GetDiscHash());
 
                         SDL_OpenURL(fmt::format("file:///{}", path).c_str());
                     }
-                    if (ImGui::MenuItem("Recarregar estados salvos do disco")) {
+                    if (ImGui::MenuItem(TR("Recarregar estados salvos do disco"))) {
                         m_saveStateService.LoadSaveStates();
                     }
 
                     ImGui::Separator();
 
-                    if (ImGui::MenuItem("Capturar tela",
+                    if (ImGui::MenuItem(TR("Capturar tela"),
                                         input::ToShortcut(inputContext, actions::general::TakeScreenshot).c_str())) {
                         m_context.EnqueueEvent(events::gui::TakeScreenshot());
                     }
-                    if (ImGui::MenuItem("Abrir pasta das capturas de tela")) {
+                    if (ImGui::MenuItem(TR("Abrir pasta das capturas de tela"))) {
                         SDL_OpenURL(
                             fmt::format("file:///{}", m_context.profile.GetPath(ProfilePath::Screenshots)).c_str());
                     }
 
                     ImGui::Separator();
 
-                    if (ImGui::MenuItem("Abrir pasta do perfil")) {
+                    if (ImGui::MenuItem(TR("Abrir pasta do perfil"))) {
                         SDL_OpenURL(fmt::format("file:///{}", m_context.profile.GetPath(ProfilePath::Root)).c_str());
                     }
 
                     ImGui::Separator();
 
-                    if (ImGui::MenuItem("Sair", "Alt+F4")) {
+                    if (ImGui::MenuItem(TR("Sair"), "Alt+F4")) {
                         SDL_Event quitEvent{.type = SDL_EVENT_QUIT};
                         SDL_PushEvent(&quitEvent);
                     }
                     ImGui::EndMenu();
                 }
-                if (ImGui::BeginMenu("Visualizar")) {
+                if (ImGui::BeginMenu(TR("Visualizar"))) {
                     auto &videoSettings = settings.video;
                     ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
-                    ImGui::MenuItem("Forçar escala inteira", nullptr, &videoSettings.forceIntegerScaling);
-                    ImGui::MenuItem("Forçar proporção", nullptr, &videoSettings.forceAspectRatio);
+                    ImGui::MenuItem(TR("Forçar escala inteira"), nullptr, &videoSettings.forceIntegerScaling);
+                    ImGui::MenuItem(TR("Forçar proporção"), nullptr, &videoSettings.forceAspectRatio);
                     ImGui::PopItemFlag();
                     if (ImGui::SmallButton("4:3")) {
                         videoSettings.forcedAspect = {4, 3};
@@ -2646,7 +2647,7 @@ void App::RunEmulator() {
                     ui::widgets::settings::video::DisplayRotation(m_context, true);
 
                     bool fullScreen = settings.video.fullScreen.Get();
-                    if (ImGui::MenuItem("Tela cheia",
+                    if (ImGui::MenuItem(TR("Tela cheia"),
                                         input::ToShortcut(inputContext, actions::general::ToggleFullScreen).c_str(),
                                         &fullScreen)) {
                         videoSettings.fullScreen = fullScreen;
@@ -2655,40 +2656,40 @@ void App::RunEmulator() {
 
                     ImGui::Separator();
 
-                    if (ImGui::MenuItem("Ajustar janela à imagem automaticamente", nullptr, &videoSettings.autoResizeWindow)) {
+                    if (ImGui::MenuItem(TR("Ajustar janela à imagem automaticamente"), nullptr, &videoSettings.autoResizeWindow)) {
                         if (videoSettings.autoResizeWindow) {
                             fitWindowToScreenNow = true;
                         }
                     }
-                    if (ImGui::MenuItem("Ajustar janela à imagem", nullptr, nullptr,
+                    if (ImGui::MenuItem(TR("Ajustar janela à imagem"), nullptr, nullptr,
                                         !videoSettings.displayVideoOutputInWindow)) {
                         fitWindowToScreenNow = true;
                     }
-                    ImGui::MenuItem("Lembrar posição e tamanho da janela", nullptr, &settings.gui.rememberWindowGeometry);
+                    ImGui::MenuItem(TR("Lembrar posição e tamanho da janela"), nullptr, &settings.gui.rememberWindowGeometry);
                     if (fullScreen) {
                         ImGui::BeginDisabled();
                     }
-                    ImGui::TextUnformatted("Escala da imagem:");
+                    ImGui::TextUnformatted(TR("Escala da imagem:"));
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("1x")) {
+                    if (ImGui::SmallButton(TR("1x"))) {
                         forceScreenScale = true;
                         forcedScreenScale = 1;
                         fitWindowToScreenNow = true;
                     }
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("2x")) {
+                    if (ImGui::SmallButton(TR("2x"))) {
                         forceScreenScale = true;
                         forcedScreenScale = 2;
                         fitWindowToScreenNow = true;
                     }
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("3x")) {
+                    if (ImGui::SmallButton(TR("3x"))) {
                         forceScreenScale = true;
                         forcedScreenScale = 3;
                         fitWindowToScreenNow = true;
                     }
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("4x")) {
+                    if (ImGui::SmallButton(TR("4x"))) {
                         forceScreenScale = true;
                         forcedScreenScale = 4;
                         fitWindowToScreenNow = true;
@@ -2700,7 +2701,7 @@ void App::RunEmulator() {
                     ImGui::Separator();
 
                     if (ImGui::MenuItem(
-                            "Vídeo em janela separada",
+                            TR("Vídeo em janela separada"),
                             input::ToShortcut(inputContext, actions::general::ToggleWindowedVideoOutput).c_str(),
                             &videoSettings.displayVideoOutputInWindow)) {
                         fitWindowToScreenNow = true;
@@ -2709,38 +2710,38 @@ void App::RunEmulator() {
 
                     // Visionmir: quick access to the CRT scanline filter
                     ImGui::Separator();
-                    if (ImGui::MenuItem("Scanlines (CRT)", nullptr, &videoSettings.scanlines.enabled)) {
+                    if (ImGui::MenuItem(TR("Scanlines (CRT)"), nullptr, &videoSettings.scanlines.enabled)) {
                         settings.MakeDirty();
                     }
-                    if (ImGui::MenuItem("Ajustar scanlines...")) {
+                    if (ImGui::MenuItem(TR("Ajustar scanlines..."))) {
                         m_windowManagerService.SettingsWindow().OpenTab(ui::SettingsTab::Video);
                     }
                     ImGui::EndMenu();
                 }
-                if (ImGui::BeginMenu("Sistema")) {
-                    ImGui::MenuItem("Estado do sistema", nullptr, &m_windowManagerService.SystemStateWindow().Open);
-                    if (ImGui::MenuItem("Copiar hash do disco")) {
+                if (ImGui::BeginMenu(TR("Sistema"))) {
+                    ImGui::MenuItem(TR("Estado do sistema"), nullptr, &m_windowManagerService.SystemStateWindow().Open);
+                    if (ImGui::MenuItem(TR("Copiar hash do disco"))) {
                         std::unique_lock lock{m_context.locks.disc};
                         std::string hash = ToString(m_context.saturn.instance->GetDiscHash());
                         SDL_SetClipboardText(hash.c_str());
                     }
-                    ImGui::MenuItem("Gerenciador da memória de backup", nullptr,
+                    ImGui::MenuItem(TR("Gerenciador da memória de backup"), nullptr,
                                     &m_windowManagerService.BackupMemoryManagerWindow().Open);
 
                     ImGui::Separator();
 
                     // Resets
                     {
-                        if (ImGui::MenuItem("Reset suave",
+                        if (ImGui::MenuItem(TR("Reset suave"),
                                             input::ToShortcut(inputContext, actions::sys::SoftReset).c_str())) {
                             m_context.EnqueueEvent(events::emu::SoftReset());
                         }
-                        if (ImGui::MenuItem("Reset completo",
+                        if (ImGui::MenuItem(TR("Reset completo"),
                                             input::ToShortcut(inputContext, actions::sys::HardReset).c_str())) {
                             m_context.EnqueueEvent(events::emu::HardReset());
                         }
                         // TODO: Let's not make it that easy to accidentally wipe system settings
-                        /*if (ImGui::MenuItem("Factory reset", "Ctrl+Shift+R")) {
+                        /*if (ImGui::MenuItem(TR("Reset de fábrica"), "Ctrl+Shift+R")) {
                             m_context.EnqueueEvent(events::emu::FactoryReset());
                         }*/
                     }
@@ -2750,16 +2751,16 @@ void App::RunEmulator() {
                     // Video standard and region
                     {
                         ImGui::AlignTextToFramePadding();
-                        ImGui::TextUnformatted("Padrão de vídeo:");
+                        ImGui::TextUnformatted(TR("Padrão de vídeo:"));
                         ImGui::SameLine();
                         ui::widgets::VideoStandardSelector(m_context);
 
                         ImGui::AlignTextToFramePadding();
-                        ImGui::TextUnformatted("Região");
+                        ImGui::TextUnformatted(TR("Região"));
                         ImGui::SameLine();
                         ImGui::TextDisabled("(?)");
                         if (ImGui::BeginItemTooltip()) {
-                            ImGui::TextUnformatted("Mudar esta opção causa um reset completo");
+                            ImGui::TextUnformatted(TR("Mudar esta opção causa um reset completo"));
                             ImGui::EndTooltip();
                         }
                         ImGui::SameLine();
@@ -2771,28 +2772,28 @@ void App::RunEmulator() {
                     // Cartridge slot
                     {
                         ImGui::BeginDisabled();
-                        ImGui::TextUnformatted("Porta de cartucho: ");
+                        ImGui::TextUnformatted(TR("Porta de cartucho: "));
                         ImGui::SameLine(0, 0);
                         ui::widgets::CartridgeInfo(m_context);
                         ImGui::EndDisabled();
 
-                        if (ImGui::MenuItem("Inserir RAM de backup...")) {
+                        if (ImGui::MenuItem(TR("Inserir RAM de backup..."))) {
                             m_romService.OpenBackupMemoryCartFileDialog();
                         }
-                        if (ImGui::MenuItem("Inserir DRAM de 8 Mbit")) {
+                        if (ImGui::MenuItem(TR("Inserir DRAM de 8 Mbit"))) {
                             m_context.EnqueueEvent(events::emu::Insert8MbitDRAMCartridge());
                         }
-                        if (ImGui::MenuItem("Inserir DRAM de 32 Mbit")) {
+                        if (ImGui::MenuItem(TR("Inserir DRAM de 32 Mbit"))) {
                             m_context.EnqueueEvent(events::emu::Insert32MbitDRAMCartridge());
                         }
-                        if (ImGui::MenuItem("Inserir DRAM de 48 Mbit (dev)")) {
+                        if (ImGui::MenuItem(TR("Inserir DRAM de 48 Mbit (dev)"))) {
                             m_context.EnqueueEvent(events::emu::Insert48MbitDRAMCartridge());
                         }
-                        if (ImGui::MenuItem("Inserir ROM de 16 Mbit...")) {
+                        if (ImGui::MenuItem(TR("Inserir ROM de 16 Mbit..."))) {
                             m_romService.OpenROMCartFileDialog();
                         }
 
-                        if (ImGui::MenuItem("Remover cartucho")) {
+                        if (ImGui::MenuItem(TR("Remover cartucho"))) {
                             m_context.EnqueueEvent(events::emu::RemoveCartridge());
                         }
                     }
@@ -2806,34 +2807,34 @@ void App::RunEmulator() {
 
                     ImGui::EndMenu();
                 }
-                if (ImGui::BeginMenu("Emulação")) {
+                if (ImGui::BeginMenu(TR("Emulação"))) {
                     bool rewindEnabled = settings.general.enableRewindBuffer;
 
-                    if (ImGui::MenuItem("Pausar/continuar",
+                    if (ImGui::MenuItem(TR("Pausar/continuar"),
                                         input::ToShortcut(inputContext, actions::emu::PauseResume).c_str())) {
                         m_context.EnqueueEvent(events::emu::SetPaused(!m_context.paused));
                     }
-                    if (ImGui::MenuItem("Avançar um quadro",
+                    if (ImGui::MenuItem(TR("Avançar um quadro"),
                                         input::ToShortcut(inputContext, actions::emu::ForwardFrameStep).c_str())) {
                         m_context.EnqueueEvent(events::emu::ForwardFrameStep());
                     }
-                    if (ImGui::MenuItem("Voltar um quadro",
+                    if (ImGui::MenuItem(TR("Voltar um quadro"),
                                         input::ToShortcut(inputContext, actions::emu::ReverseFrameStep).c_str(),
                                         nullptr, rewindEnabled)) {
                         if (rewindEnabled) {
                             m_context.EnqueueEvent(events::emu::ReverseFrameStep());
                         }
                     }
-                    if (ImGui::MenuItem("Buffer de retrocesso",
+                    if (ImGui::MenuItem(TR("Buffer de retrocesso"),
                                         input::ToShortcut(inputContext, actions::emu::ToggleRewindBuffer).c_str(),
                                         &rewindEnabled)) {
                         ToggleRewindBuffer();
                     }
                     ImGui::EndMenu();
                 }
-                if (ImGui::BeginMenu("Configurações")) {
+                if (ImGui::BeginMenu(TR("Configurações"))) {
                     auto &settingsWindow = m_windowManagerService.SettingsWindow();
-                    if (ImGui::MenuItem("Abrir configurações",
+                    if (ImGui::MenuItem(TR("Abrir configurações"),
                                         input::ToShortcut(inputContext, actions::general::OpenSettings).c_str(),
                                         &settingsWindow.Open)) {
                         if (settingsWindow.Open) {
@@ -2841,61 +2842,61 @@ void App::RunEmulator() {
                         }
                     }
                     ImGui::Separator();
-                    if (ImGui::MenuItem("Geral")) {
+                    if (ImGui::MenuItem(TR("Geral"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::General);
                     }
-                    if (ImGui::MenuItem("Interface")) {
+                    if (ImGui::MenuItem(TR("Interface"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::GUI);
                     }
-                    if (ImGui::MenuItem("Atalhos")) {
+                    if (ImGui::MenuItem(TR("Atalhos"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::Hotkeys);
                     }
-                    if (ImGui::MenuItem("Sistema")) {
+                    if (ImGui::MenuItem(TR("Sistema"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::System);
                     }
-                    if (ImGui::MenuItem("IPL (BIOS)")) {
+                    if (ImGui::MenuItem(TR("IPL (BIOS)"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::IPL);
                     }
-                    if (ImGui::MenuItem("Controles")) {
+                    if (ImGui::MenuItem(TR("Controles"))) {
                         m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
                     }
-                    if (ImGui::MenuItem("Vídeo")) {
+                    if (ImGui::MenuItem(TR("Vídeo"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::Video);
                     }
-                    if (ImGui::MenuItem("Áudio")) {
+                    if (ImGui::MenuItem(TR("Áudio"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::Audio);
                     }
-                    if (ImGui::MenuItem("Cartucho")) {
+                    if (ImGui::MenuItem(TR("Cartucho"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::Cartridge);
                     }
-                    if (ImGui::MenuItem("Bloco de CD")) {
+                    if (ImGui::MenuItem(TR("Bloco de CD"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::CDBlock);
                     }
-                    if (ImGui::MenuItem("Ajustes")) {
+                    if (ImGui::MenuItem(TR("Ajustes"))) {
                         settingsWindow.OpenTab(ui::SettingsTab::Tweaks);
                     }
 
                     ImGui::EndMenu();
                 }
-                if (ImGui::BeginMenu("Depuração")) {
+                if (ImGui::BeginMenu(TR("Depuração"))) {
                     bool debugTrace = m_context.saturn.instance->IsDebugTracingEnabled();
-                    if (ImGui::MenuItem("Ativar rastreamento",
+                    if (ImGui::MenuItem(TR("Ativar rastreamento"),
                                         input::ToShortcut(inputContext, actions::dbg::ToggleDebugTrace).c_str(),
                                         &debugTrace)) {
                         m_context.EnqueueEvent(events::emu::SetDebugTrace(debugTrace));
                     }
                     ImGui::Separator();
-                    if (ImGui::MenuItem("Abrir visualizador de memória", nullptr)) {
+                    if (ImGui::MenuItem(TR("Abrir visualizador de memória"), nullptr)) {
                         m_windowManagerService.OpenMemoryViewer();
                     }
-                    if (ImGui::BeginMenu("Visualizadores de memória")) {
+                    if (ImGui::BeginMenu(TR("Visualizadores de memória"))) {
                         for (auto &memView : m_windowManagerService.MemoryViewerWindows()) {
                             ImGui::MenuItem(fmt::format("Visualizador de memória #{}", memView.Index() + 1).c_str(), nullptr,
                                             &memView.Open);
                         }
                         ImGui::EndMenu();
                     }
-                    if (ImGui::MenuItem("Exportar toda a memória",
+                    if (ImGui::MenuItem(TR("Exportar toda a memória"),
                                         input::ToShortcut(inputContext, actions::dbg::DumpMemory).c_str())) {
                         m_context.EnqueueEvent(events::emu::DumpMemory());
                     }
@@ -2903,48 +2904,48 @@ void App::RunEmulator() {
 
                     auto sh2Menu = [&](const char *name, ui::SH2WindowSet &set) {
                         if (ImGui::BeginMenu(name)) {
-                            ImGui::MenuItem("Debugger", nullptr, &set.debugger.Open);
+                            ImGui::MenuItem(TR("Depurador"), nullptr, &set.debugger.Open);
                             ImGui::Indent();
                             {
-                                ImGui::MenuItem("Breakpoints", nullptr, &set.breakpoints.Open);
-                                ImGui::MenuItem("Watchpoints", nullptr, &set.watchpoints.Open);
+                                ImGui::MenuItem(TR("Pontos de parada"), nullptr, &set.breakpoints.Open);
+                                ImGui::MenuItem(TR("Pontos de observação"), nullptr, &set.watchpoints.Open);
                             }
                             ImGui::Unindent();
-                            ImGui::MenuItem("Interrupts", nullptr, &set.interrupts.Open);
-                            ImGui::MenuItem("Interrupt trace", nullptr, &set.interruptTrace.Open);
-                            ImGui::MenuItem("Exception vectors", nullptr, &set.exceptionVectors.Open);
-                            ImGui::MenuItem("Cache", nullptr, &set.cache.Open);
-                            ImGui::MenuItem("Division unit (DIVU)", nullptr, &set.divisionUnit.Open);
-                            ImGui::MenuItem("Timers (FRT and WDT)", nullptr, &set.timers.Open);
-                            ImGui::MenuItem("Power module", nullptr, &set.power.Open);
-                            ImGui::MenuItem("DMA Controller (DMAC)", nullptr, &set.dmaController.Open);
-                            ImGui::MenuItem("DMA Controller trace", nullptr, &set.dmaControllerTrace.Open);
+                            ImGui::MenuItem(TR("Interrupções"), nullptr, &set.interrupts.Open);
+                            ImGui::MenuItem(TR("Rastro de interrupções"), nullptr, &set.interruptTrace.Open);
+                            ImGui::MenuItem(TR("Vetores de exceção"), nullptr, &set.exceptionVectors.Open);
+                            ImGui::MenuItem(TR("Cache"), nullptr, &set.cache.Open);
+                            ImGui::MenuItem(TR("Unidade de divisão (DIVU)"), nullptr, &set.divisionUnit.Open);
+                            ImGui::MenuItem(TR("Temporizadores (FRT e WDT)"), nullptr, &set.timers.Open);
+                            ImGui::MenuItem(TR("Módulo de energia"), nullptr, &set.power.Open);
+                            ImGui::MenuItem(TR("Controlador de DMA (DMAC)"), nullptr, &set.dmaController.Open);
+                            ImGui::MenuItem(TR("Rastro do controlador de DMA"), nullptr, &set.dmaControllerTrace.Open);
                             ImGui::EndMenu();
                         }
                     };
                     sh2Menu("Master SH2", m_windowManagerService.MasterSH2WindowSet());
                     sh2Menu("Slave SH2", m_windowManagerService.SlaveSH2WindowSet());
 
-                    if (ImGui::BeginMenu("SCU")) {
+                    if (ImGui::BeginMenu(TR("SCU"))) {
                         auto &windowSet = m_windowManagerService.SCUWindowSet();
-                        ImGui::MenuItem("Registers", nullptr, &windowSet.regs.Open);
-                        ImGui::MenuItem("DSP", nullptr, &windowSet.dsp.Open);
-                        ImGui::MenuItem("DMA", nullptr, &windowSet.dma.Open);
-                        ImGui::MenuItem("DMA trace", nullptr, &windowSet.dmaTrace.Open);
-                        ImGui::MenuItem("Interrupt trace", nullptr, &windowSet.intrTrace.Open);
+                        ImGui::MenuItem(TR("Registradores"), nullptr, &windowSet.regs.Open);
+                        ImGui::MenuItem(TR("DSP"), nullptr, &windowSet.dsp.Open);
+                        ImGui::MenuItem(TR("DMA"), nullptr, &windowSet.dma.Open);
+                        ImGui::MenuItem(TR("Rastro de DMA"), nullptr, &windowSet.dmaTrace.Open);
+                        ImGui::MenuItem(TR("Rastro de interrupções"), nullptr, &windowSet.intrTrace.Open);
                         ImGui::EndMenu();
                     }
 
-                    if (ImGui::BeginMenu("SCSP")) {
+                    if (ImGui::BeginMenu(TR("SCSP"))) {
                         auto &windowSet = m_windowManagerService.SCSPWindowSet();
-                        ImGui::MenuItem("Output", nullptr, &windowSet.output.Open);
-                        ImGui::MenuItem("Slots", nullptr, &windowSet.slots.Open);
-                        ImGui::MenuItem("KYONEX trace", nullptr, &windowSet.kyonexTrace.Open);
+                        ImGui::MenuItem(TR("Saída"), nullptr, &windowSet.output.Open);
+                        ImGui::MenuItem(TR("Slots"), nullptr, &windowSet.slots.Open);
+                        ImGui::MenuItem(TR("Rastro de KYONEX"), nullptr, &windowSet.kyonexTrace.Open);
 
                         ImGui::EndMenu();
                     }
 
-                    if (ImGui::BeginMenu("VDP")) {
+                    if (ImGui::BeginMenu(TR("VDP"))) {
                         auto &windowSet = m_windowManagerService.VDPWindowSet();
                         auto layerMenuItem = [&](const char *name, vdp::Layer layer) {
                             const bool enabled = vdp.IsLayerEnabled(layer);
@@ -2955,7 +2956,7 @@ void App::RunEmulator() {
                             ImGui::PopItemFlag();
                         };
 
-                        ImGui::MenuItem("Layer visibility", nullptr, &windowSet.vdp2LayerVisibility.Open);
+                        ImGui::MenuItem(TR("Visibilidade das camadas"), nullptr, &windowSet.vdp2LayerVisibility.Open);
                         ImGui::Indent();
                         layerMenuItem("Sprite", vdp::Layer::Sprite);
                         layerMenuItem("RBG0", vdp::Layer::RBG0);
@@ -2967,47 +2968,47 @@ void App::RunEmulator() {
 
                         ImGui::Separator();
                         ImGui::BeginDisabled();
-                        ImGui::TextUnformatted("VDP1");
+                        ImGui::TextUnformatted(TR("VDP1"));
                         ImGui::EndDisabled();
-                        ImGui::MenuItem("Registers##vdp1", nullptr, &windowSet.vdp1Regs.Open);
+                        ImGui::MenuItem(TR("Registers##vdp1"), nullptr, &windowSet.vdp1Regs.Open);
 
                         ImGui::Separator();
                         ImGui::BeginDisabled();
-                        ImGui::TextUnformatted("VDP2");
+                        ImGui::TextUnformatted(TR("VDP2"));
                         ImGui::EndDisabled();
-                        ImGui::MenuItem("Registers##vdp2", nullptr, &windowSet.vdp2Regs.Open);
-                        ImGui::MenuItem("Background layer parameters", nullptr, &windowSet.vdp2BGLayerParams.Open);
-                        ImGui::MenuItem("Sprite layer parameters", nullptr, &windowSet.vdp2SpriteLayerParams.Open);
-                        ImGui::MenuItem("Window parameters", nullptr, &windowSet.vdp2WindowParams.Open);
-                        ImGui::MenuItem("Color calculation parameters", nullptr, &windowSet.vdp2ColorCalcParams.Open);
-                        ImGui::MenuItem("Debug overlay", nullptr, &windowSet.vdp2DebugOverlay.Open);
-                        ImGui::MenuItem("VRAM access patterns", nullptr, &windowSet.vdp2VRAMAccessPatterns.Open);
-                        ImGui::MenuItem("Color RAM palette", nullptr, &windowSet.vdp2CRAM.Open);
+                        ImGui::MenuItem(TR("Registers##vdp2"), nullptr, &windowSet.vdp2Regs.Open);
+                        ImGui::MenuItem(TR("Parâmetros das camadas de fundo"), nullptr, &windowSet.vdp2BGLayerParams.Open);
+                        ImGui::MenuItem(TR("Parâmetros da camada de sprites"), nullptr, &windowSet.vdp2SpriteLayerParams.Open);
+                        ImGui::MenuItem(TR("Parâmetros das janelas"), nullptr, &windowSet.vdp2WindowParams.Open);
+                        ImGui::MenuItem(TR("Parâmetros de cálculo de cor"), nullptr, &windowSet.vdp2ColorCalcParams.Open);
+                        ImGui::MenuItem(TR("Sobreposição de depuração"), nullptr, &windowSet.vdp2DebugOverlay.Open);
+                        ImGui::MenuItem(TR("Padrões de acesso à VRAM"), nullptr, &windowSet.vdp2VRAMAccessPatterns.Open);
+                        ImGui::MenuItem(TR("Paleta da Color RAM"), nullptr, &windowSet.vdp2CRAM.Open);
 
                         ImGui::EndMenu();
                     }
 
-                    if (ImGui::BeginMenu("Bloco de CD")) {
+                    if (ImGui::BeginMenu(TR("Bloco de CD"))) {
                         auto &windowSet = m_windowManagerService.CDBlockWindowSet();
                         ImGui::BeginDisabled();
-                        ImGui::TextUnformatted("HLE");
+                        ImGui::TextUnformatted(TR("HLE"));
                         ImGui::EndDisabled();
-                        ImGui::MenuItem("Command trace", nullptr, &windowSet.cmdTrace.Open);
-                        ImGui::MenuItem("Filters", nullptr, &windowSet.filters.Open);
-                        ImGui::MenuItem("Partitions", nullptr, &windowSet.partitions.Open);
+                        ImGui::MenuItem(TR("Rastro de comandos"), nullptr, &windowSet.cmdTrace.Open);
+                        ImGui::MenuItem(TR("Filtros"), nullptr, &windowSet.filters.Open);
+                        ImGui::MenuItem(TR("Partições"), nullptr, &windowSet.partitions.Open);
                         ImGui::Separator();
                         ImGui::BeginDisabled();
-                        ImGui::TextUnformatted("LLE");
+                        ImGui::TextUnformatted(TR("LLE"));
                         ImGui::EndDisabled();
-                        ImGui::MenuItem("CD drive state trace", nullptr, &windowSet.driveStateTrace.Open);
-                        ImGui::MenuItem("YGR command trace", nullptr, &windowSet.ygrCmdTrace.Open);
+                        ImGui::MenuItem(TR("Rastro do estado do drive de CD"), nullptr, &windowSet.driveStateTrace.Open);
+                        ImGui::MenuItem(TR("Rastro de comandos do YGR"), nullptr, &windowSet.ygrCmdTrace.Open);
                         ImGui::EndMenu();
                     }
 
-                    ImGui::MenuItem("Saída de depuração", nullptr, &m_windowManagerService.DebugOutputWindow().Open);
+                    ImGui::MenuItem(TR("Saída de depuração"), nullptr, &m_windowManagerService.DebugOutputWindow().Open);
                     ImGui::Separator();
                     if (ImGui::MenuItem(
-                            "Vídeo em janela separada",
+                            TR("Vídeo em janela separada"),
                             input::ToShortcut(inputContext, actions::general::ToggleWindowedVideoOutput).c_str(),
                             &settings.video.displayVideoOutputInWindow)) {
                         fitWindowToScreenNow = true;
@@ -3015,24 +3016,24 @@ void App::RunEmulator() {
                     }
                     ImGui::EndMenu();
                 }
-                if (ImGui::BeginMenu("Ajuda")) {
-                    if (ImGui::MenuItem("Abrir janela de boas-vindas", nullptr)) {
+                if (ImGui::BeginMenu(TR("Ajuda"))) {
+                    if (ImGui::MenuItem(TR("Abrir janela de boas-vindas"), nullptr)) {
                         m_windowManagerService.OpenWelcomeModal(false);
                     }
-                    if (ImGui::MenuItem("Procurar atualizações do Ymir", nullptr)) {
+                    if (ImGui::MenuItem(TR("Procurar atualizações do Ymir"), nullptr)) {
                         m_updateCheckerService.CheckForUpdates(true);
                     }
 
                     ImGui::Separator();
-                    ImGui::MenuItem("Histórico de mensagens",
+                    ImGui::MenuItem(TR("Histórico de mensagens"),
                                     input::ToShortcut(inputContext, actions::general::ShowMessageHistory).c_str(),
                                     &m_windowManagerService.MessageHistoryWindow().Open);
                     ImGui::Separator();
 #if Ymir_ENABLE_IMGUI_DEMO
-                    ImGui::MenuItem("ImGui demo window", nullptr, &showImGuiDemoWindow);
+                    ImGui::MenuItem(TR("Janela de demonstração do ImGui"), nullptr, &showImGuiDemoWindow);
                     ImGui::Separator();
 #endif
-                    ImGui::MenuItem("Sobre", nullptr, &m_windowManagerService.AboutWindow().Open);
+                    ImGui::MenuItem(TR("Sobre"), nullptr, &m_windowManagerService.AboutWindow().Open);
                     ImGui::EndMenu();
                 }
                 ImGui::EndMainMenuBar();

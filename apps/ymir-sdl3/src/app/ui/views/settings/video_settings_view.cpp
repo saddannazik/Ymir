@@ -1,5 +1,6 @@
 #include "video_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/events/gui_event_factory.hpp>
 
 #include <app/ui/widgets/common_widgets.hpp>
@@ -21,7 +22,7 @@ void VideoSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Geral");
+    ImGui::SeparatorText(TR("Geral"));
     ImGui::PopFont();
 
     // TODO: don't apply these settings immediately:
@@ -35,13 +36,13 @@ void VideoSettingsView::Display() {
     widgets::settings::video::UseHardwareAcceleration(m_context);
     ImGui::TextColored(
         imguiData->colors.notice,
-        "A aceleração por hardware ainda está em desenvolvimento. Podem aparecer bugs, falhas gráficas e problemas de desempenho.\n"
-        "No momento, só o Direct3D 12 é suportado. Os outros sistemas de vídeo virão no futuro.");
+        TR("A aceleração por hardware ainda está em desenvolvimento. Podem aparecer bugs, falhas gráficas e problemas de desempenho.\n"
+        "No momento, só o Direct3D 12 é suportado. Os outros sistemas de vídeo virão no futuro."));
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Renderizador por software");
+    ImGui::SeparatorText(TR("Renderizador por software"));
     ImGui::PopFont();
 
     widgets::settings::video::swrenderer::ThreadedVDP(m_context);
@@ -49,7 +50,7 @@ void VideoSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Melhorias");
+    ImGui::SeparatorText(TR("Melhorias"));
     ImGui::PopFont();
 
     widgets::settings::video::enhancements::Deinterlace(m_context);
@@ -58,13 +59,13 @@ void VideoSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Scanlines (CRT)");
+    ImGui::SeparatorText(TR("Scanlines (CRT)"));
     ImGui::PopFont();
 
     {
         auto &scanlines = settings.scanlines;
 
-        MakeDirty(ImGui::Checkbox("Ativar scanlines", &scanlines.enabled));
+        MakeDirty(ImGui::Checkbox(TR("Ativar scanlines"), &scanlines.enabled));
         widgets::ExplanationTooltip("Desenha linhas escuras entre as linhas horizontais do Saturn, como numa TV de tubo (CRT).\n"
                                     "As mudanças aparecem na hora.");
 
@@ -72,28 +73,28 @@ void VideoSettingsView::Display() {
 
         // Sliders show percentages; settings store 0.0 to 1.0
         float intensity = scanlines.intensity * 100.0f;
-        if (MakeDirty(ImGui::SliderFloat("Intensidade", &intensity, 0.0f, 100.0f, "%.0f%%",
+        if (MakeDirty(ImGui::SliderFloat(TR("Intensidade"), &intensity, 0.0f, 100.0f, "%.0f%%",
                                          ImGuiSliderFlags_AlwaysClamp))) {
             scanlines.intensity = intensity / 100.0f;
         }
         widgets::ExplanationTooltip("O quanto as linhas escurecem a imagem.");
 
         float thickness = scanlines.thickness * 100.0f;
-        if (MakeDirty(ImGui::SliderFloat("Espessura", &thickness, 10.0f, 90.0f, "%.0f%%",
+        if (MakeDirty(ImGui::SliderFloat(TR("Espessura"), &thickness, 10.0f, 90.0f, "%.0f%%",
                                          ImGuiSliderFlags_AlwaysClamp))) {
             scanlines.thickness = thickness / 100.0f;
         }
         widgets::ExplanationTooltip("Quanto de cada linha do Saturn fica coberto pela faixa escura.");
 
         float softness = scanlines.softness * 100.0f;
-        if (MakeDirty(ImGui::SliderFloat("Suavidade", &softness, 0.0f, 100.0f, "%.0f%%",
+        if (MakeDirty(ImGui::SliderFloat(TR("Suavidade"), &softness, 0.0f, 100.0f, "%.0f%%",
                                          ImGuiSliderFlags_AlwaysClamp))) {
             scanlines.softness = softness / 100.0f;
         }
         widgets::ExplanationTooltip("0% deixa as linhas bem marcadas; 100% esfumaça as bordas de cada linha.\n"
                                     "Tem pouco efeito quando a janela é pequena.");
 
-        if (MakeDirty(ImGui::Button("Restaurar padrão##scanlines"))) {
+        if (MakeDirty(ImGui::Button(TR("Restaurar padrão##scanlines")))) {
             scanlines.intensity = 0.5f;
             scanlines.thickness = 0.5f;
             scanlines.softness = 0.5f;
@@ -105,11 +106,11 @@ void VideoSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Tela");
+    ImGui::SeparatorText(TR("Tela"));
     ImGui::PopFont();
 
-    MakeDirty(ImGui::Checkbox("Forçar escala inteira", &settings.forceIntegerScaling));
-    MakeDirty(ImGui::Checkbox("Forçar proporção", &settings.forceAspectRatio));
+    MakeDirty(ImGui::Checkbox(TR("Forçar escala inteira"), &settings.forceIntegerScaling));
+    MakeDirty(ImGui::Checkbox(TR("Forçar proporção"), &settings.forceAspectRatio));
     widgets::ExplanationTooltip("Desligado, usa pixels quadrados.");
     ImGui::SameLine();
     if (MakeDirty(ImGui::Button("4:3"))) {
@@ -133,21 +134,21 @@ void VideoSettingsView::Display() {
 
     ImGui::Separator();
 
-    MakeDirty(ImGui::Checkbox("Ajustar janela à imagem automaticamente", &settings.autoResizeWindow));
+    MakeDirty(ImGui::Checkbox(TR("Ajustar janela à imagem automaticamente"), &settings.autoResizeWindow));
     widgets::ExplanationTooltip("Com a proporção forçada desligada, ajusta e centraliza a janela sempre que a resolução da imagem muda."
                                 "");
     ImGui::SameLine();
     if (settings.displayVideoOutputInWindow) {
         ImGui::BeginDisabled();
     }
-    if (MakeDirty(ImGui::Button("Ajustar agora"))) {
+    if (MakeDirty(ImGui::Button(TR("Ajustar agora")))) {
         m_context.EnqueueEvent(events::gui::FitWindowToScreen());
     }
     if (settings.displayVideoOutputInWindow) {
         ImGui::EndDisabled();
     }
 
-    if (MakeDirty(ImGui::Checkbox("Vídeo em janela separada", &settings.displayVideoOutputInWindow))) {
+    if (MakeDirty(ImGui::Checkbox(TR("Vídeo em janela separada"), &settings.displayVideoOutputInWindow))) {
         m_context.EnqueueEvent(events::gui::FitWindowToScreen());
     }
     widgets::ExplanationTooltip("Mostra a imagem do jogo numa janela própria.\n"
@@ -156,11 +157,11 @@ void VideoSettingsView::Display() {
     ImGui::Separator();
 
     bool fullScreen = settings.fullScreen.Get();
-    if (MakeDirty(ImGui::Checkbox("Tela cheia", &fullScreen))) {
+    if (MakeDirty(ImGui::Checkbox(TR("Tela cheia"), &fullScreen))) {
         settings.fullScreen = fullScreen;
     }
 
-    MakeDirty(ImGui::Checkbox("Clique duplo para alternar a tela cheia", &settings.doubleClickToFullScreen));
+    MakeDirty(ImGui::Checkbox(TR("Clique duplo para alternar a tela cheia"), &settings.doubleClickToFullScreen));
     widgets::ExplanationTooltip("Esta opção não funciona com Virtua Gun ou Shuttle Mouse.");
 
     auto formatDisplay = [&](SDL_DisplayID id) -> std::string {
@@ -188,7 +189,7 @@ void VideoSettingsView::Display() {
                            pixelFormat->bits_per_pixel, desktopMode->refresh_rate);
     };
 
-    if (ImGui::BeginCombo("Monitor da tela cheia", formatDisplay(m_context.display.id).c_str())) {
+    if (ImGui::BeginCombo(TR("Monitor da tela cheia"), formatDisplay(m_context.display.id).c_str())) {
         auto entry = [&](SDL_DisplayID id) {
             if (MakeDirty(ImGui::Selectable(formatDisplay(id).c_str(), m_context.display.id == id))) {
                 if (m_context.display.id != id) {
@@ -227,7 +228,7 @@ void VideoSettingsView::Display() {
         "\n"
         "A opção \"Monitor atual\" usa o monitor onde a janela do Visionmir está.");
 
-    if (ImGui::BeginCombo("Resolução da tela cheia",
+    if (ImGui::BeginCombo(TR("Resolução da tela cheia"),
                           settings.borderlessFullScreen ? "Tela cheia sem bordas"
                                                         : formatMode(settings.fullScreenMode).c_str(),
                           ImGuiComboFlags_HeightLarge)) {
@@ -243,7 +244,7 @@ void VideoSettingsView::Display() {
             }
         };
 
-        if (MakeDirty(ImGui::Selectable("Tela cheia sem bordas", settings.borderlessFullScreen))) {
+        if (MakeDirty(ImGui::Selectable(TR("Tela cheia sem bordas"), settings.borderlessFullScreen))) {
             if (!settings.borderlessFullScreen) {
                 settings.borderlessFullScreen = true;
                 settings.fullScreenMode = {};
@@ -271,18 +272,18 @@ void VideoSettingsView::Display() {
 
     ImGui::Separator();
 
-    MakeDirty(ImGui::Checkbox("Sincronizar vídeo em modo janela", &settings.syncInWindowedMode));
+    MakeDirty(ImGui::Checkbox(TR("Sincronizar vídeo em modo janela"), &settings.syncInWindowedMode));
     widgets::ExplanationTooltip(
         "Ligado, sincroniza a interface com a imagem do emulador em modo janela.\n"
         "Deixa a imagem bem mais fluida, mas pode deixar a interface mais lenta.");
 
-    MakeDirty(ImGui::Checkbox("Sincronizar vídeo em tela cheia", &settings.syncInFullscreenMode));
+    MakeDirty(ImGui::Checkbox(TR("Sincronizar vídeo em tela cheia"), &settings.syncInFullscreenMode));
     widgets::ExplanationTooltip(
         "Ligado, sincroniza a interface com a imagem do emulador em tela cheia.\n"
         "Deixa a imagem bem mais fluida, mas pode deixar a interface mais lenta.");
 
     MakeDirty(
-        ImGui::Checkbox("Usar a taxa de atualização total ao sincronizar", &settings.useFullRefreshRateWithVideoSync));
+        ImGui::Checkbox(TR("Usar a taxa de atualização total ao sincronizar"), &settings.useFullRefreshRateWithVideoSync));
     widgets::ExplanationTooltip(
         "Ligado, durante a sincronização a interface roda no maior múltiplo inteiro da taxa do emulador que não passe da taxa do seu monitor.\n"
         ""
@@ -294,7 +295,7 @@ void VideoSettingsView::Display() {
         "ligar esta opção vai "
         "deixar a emulação bem mais lenta.");
 
-    MakeDirty(ImGui::Checkbox("Reduzir atraso em monitores de taxa baixa", &settings.reduceLatency));
+    MakeDirty(ImGui::Checkbox(TR("Reduzir atraso em monitores de taxa baixa"), &settings.reduceLatency));
     widgets::ExplanationTooltip(
         "Define qual quadro aparece quando o emulador gera mais quadros do que o monitor consegue mostrar:\n"
         ""

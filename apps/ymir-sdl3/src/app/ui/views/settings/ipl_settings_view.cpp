@@ -1,5 +1,6 @@
 #include "ipl_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/events/gui_event_factory.hpp>
 
 #include <app/imgui_data.hpp>
@@ -44,8 +45,8 @@ void IPLSettingsView::Display() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     auto &settings = GetSettings().system.ipl;
 
-    ImGui::TextUnformatted("OBS.: mudar qualquer uma destas opções causa um reset completo.");
-    ImGui::TextUnformatted("As ROMs IPL contêm a BIOS do Saturn.");
+    ImGui::TextUnformatted(TR("OBS.: mudar qualquer uma destas opções causa um reset completo."));
+    ImGui::TextUnformatted(TR("As ROMs IPL contêm a BIOS do Saturn."));
 
     ImGui::Separator();
 
@@ -58,14 +59,14 @@ void IPLSettingsView::Display() {
     std::filesystem::path iplRomsPath = m_context.profile.GetPath(ProfilePath::IPLROMImages);
 
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-    ImGui::Text("ROMs IPL em %s", fmt::format("{}", iplRomsPath).c_str());
+    ImGui::Text(TR("ROMs IPL em %s"), fmt::format("{}", iplRomsPath).c_str());
     ImGui::PopTextWrapPos();
 
-    if (ImGui::Button("Abrir pasta")) {
+    if (ImGui::Button(TR("Abrir pasta"))) {
         SDL_OpenURL(fmt::format("file:///{}", iplRomsPath).c_str());
     }
     ImGui::SameLine();
-    if (ImGui::Button("Procurar novamente")) {
+    if (ImGui::Button(TR("Procurar novamente"))) {
         {
             std::unique_lock lock{m_context.locks.romManager};
             m_context.romManager.ScanIPLROMs(iplRomsPath);
@@ -163,12 +164,12 @@ void IPLSettingsView::Display() {
             if (ImGui::TableNextColumn()) {
                 std::filesystem::path relativePath = std::filesystem::relative(iplRom.path, iplRomsPath);
                 ImGui::AlignTextToFramePadding();
-                ImGui::Text("%s", fmt::format("{}", relativePath).c_str());
+                ImGui::Text(TR("%s"), fmt::format("{}", relativePath).c_str());
             }
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
                 if (iplRom.info != nullptr) {
-                    ImGui::Text("%s", iplRom.info->version);
+                    ImGui::Text(TR("%s"), iplRom.info->version);
                 } else {
                     ImGui::TextUnformatted("-");
                 }
@@ -176,7 +177,7 @@ void IPLSettingsView::Display() {
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
                 if (iplRom.info != nullptr) {
-                    ImGui::Text("%04u/%02u/%02u", iplRom.info->year, iplRom.info->month, iplRom.info->day);
+                    ImGui::Text(TR("%04u/%02u/%02u"), iplRom.info->year, iplRom.info->month, iplRom.info->day);
                 } else {
                     ImGui::TextUnformatted("-");
                 }
@@ -184,21 +185,21 @@ void IPLSettingsView::Display() {
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
                 if (iplRom.info != nullptr) {
-                    ImGui::Text("%s", GetVariantName(iplRom.info->variant));
+                    ImGui::Text(TR("%s"), GetVariantName(iplRom.info->variant));
                 } else {
-                    ImGui::TextUnformatted("Desconhecida");
+                    ImGui::TextUnformatted(TR("Desconhecida"));
                 }
             }
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
                 if (iplRom.info != nullptr) {
                     if (iplRom.info->regionFree) {
-                        ImGui::Text("%s (RF)", GetRegionName(iplRom.info->region));
+                        ImGui::Text(TR("%s (RF)"), GetRegionName(iplRom.info->region));
                     } else {
-                        ImGui::Text("%s", GetRegionName(iplRom.info->region));
+                        ImGui::Text(TR("%s"), GetRegionName(iplRom.info->region));
                     }
                 } else {
-                    ImGui::TextUnformatted("Desconhecida");
+                    ImGui::TextUnformatted(TR("Desconhecida"));
                 }
             }
             if (ImGui::TableNextColumn()) {
@@ -220,7 +221,7 @@ void IPLSettingsView::Display() {
     ImGui::Separator();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Modelo preferido do console:");
+    ImGui::TextUnformatted(TR("Modelo preferido do console:"));
     ImGui::SameLine();
     if (ImGui::BeginCombo("##variant", GetVariantName(settings.variant), ImGuiComboFlags_WidthFitPreview)) {
         for (int i = 0; i <= 4; ++i) {
@@ -235,7 +236,7 @@ void IPLSettingsView::Display() {
 
     ImGui::Separator();
 
-    if (MakeDirty(ImGui::Checkbox("Escolher uma BIOS específica", &settings.overrideImage))) {
+    if (MakeDirty(ImGui::Checkbox(TR("Escolher uma BIOS específica"), &settings.overrideImage))) {
         if (settings.overrideImage && !settings.path.empty()) {
             m_context.EnqueueEvent(events::gui::ReloadIPLROM());
             MakeDirty();
@@ -246,7 +247,7 @@ void IPLSettingsView::Display() {
         ImGui::BeginDisabled();
     }
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Arquivo da BIOS");
+    ImGui::TextUnformatted(TR("Arquivo da BIOS"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + reloadButtonWidth + itemSpacingWidth * 2));
     std::string iplPath = fmt::format("{}", settings.path);
@@ -265,7 +266,7 @@ void IPLSettingsView::Display() {
         }));
     }
     ImGui::SameLine();
-    if (ImGui::Button("Recarregar")) {
+    if (ImGui::Button(TR("Recarregar"))) {
         if (!settings.path.empty()) {
             m_context.EnqueueEvent(events::gui::ReloadIPLROM());
             MakeDirty();
@@ -278,20 +279,20 @@ void IPLSettingsView::Display() {
     ImGui::Separator();
 
     if (m_context.iplRomPath.empty()) {
-        ImGui::TextUnformatted("Nenhuma BIOS carregada");
+        ImGui::TextUnformatted(TR("Nenhuma BIOS carregada"));
     } else {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-        ImGui::Text("Usando a BIOS em %s", fmt::format("{}", m_context.iplRomPath).c_str());
+        ImGui::Text(TR("Usando a BIOS em %s"), fmt::format("{}", m_context.iplRomPath).c_str());
         ImGui::PopTextWrapPos();
     }
     const db::IPLROMInfo *info = db::GetIPLROMInfo(m_context.saturn.GetIPLHash());
     if (info != nullptr) {
-        ImGui::Text("Versão: %s", info->version);
-        ImGui::Text("Data de lançamento: %04u/%02u/%02u", info->year, info->month, info->day);
-        ImGui::Text("Modelo: %s", GetVariantName(info->variant));
-        ImGui::Text("Região: %s", GetRegionName(info->region));
+        ImGui::Text(TR("Versão: %s"), info->version);
+        ImGui::Text(TR("Data de lançamento: %04u/%02u/%02u"), info->year, info->month, info->day);
+        ImGui::Text(TR("Modelo: %s"), GetVariantName(info->variant));
+        ImGui::Text(TR("Região: %s"), GetRegionName(info->region));
     } else {
-        ImGui::TextUnformatted("BIOS desconhecida");
+        ImGui::TextUnformatted(TR("BIOS desconhecida"));
     }
 }
 

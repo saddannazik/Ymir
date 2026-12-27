@@ -1,5 +1,6 @@
 #include "hotkeys_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/imgui_data.hpp>
 
 namespace app::ui {
@@ -13,12 +14,12 @@ void HotkeysSettingsView::Display() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     auto &settings = GetSettings();
 
-    if (ImGui::Button("Restaurar padrão")) {
+    if (ImGui::Button(TR("Restaurar padrão"))) {
         m_unboundActionsWidget.Capture(settings.ResetHotkeys());
         MakeDirty();
     }
 
-    ImGui::TextUnformatted("Clique com o botão esquerdo para definir um atalho. Botão direito para apagar.");
+    ImGui::TextUnformatted(TR("Clique com o botão esquerdo para definir um atalho. Botão direito para apagar."));
     m_unboundActionsWidget.Display();
     if (ImGui::BeginTable("hotkeys", 2 + input::kNumBindsPerInput,
                           ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY)) {

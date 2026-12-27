@@ -1,5 +1,6 @@
 #include "cartridge_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <ymir/hw/cart/cart.hpp>
 #include <ymir/hw/cdblock/cdblock.hpp>
 #include <ymir/sys/backup_ram.hpp>
@@ -55,7 +56,7 @@ void CartridgeSettingsView::Display() {
 
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
 
-    ImGui::TextUnformatted("Cartucho atual: ");
+    ImGui::TextUnformatted(TR("Cartucho atual: "));
     ImGui::SameLine(0, 0);
     widgets::CartridgeInfo(m_context);
     {
@@ -63,11 +64,11 @@ void CartridgeSettingsView::Display() {
         auto &cart = m_context.saturn.GetCartridge();
         if (cart.GetType() == cart::CartType::BackupMemory) {
             auto &bupCart = *cart.As<cart::CartType::BackupMemory>();
-            ImGui::Text("Arquivo: %s", fmt::format("{}", bupCart.GetBackupMemory().GetPath()).c_str());
+            ImGui::Text(TR("Arquivo: %s"), fmt::format("{}", bupCart.GetBackupMemory().GetPath()).c_str());
         }
     }
 
-    MakeDirty(ImGui::Checkbox("Trocar sozinho para o cartucho recomendado", &settings.autoLoadGameCarts));
+    MakeDirty(ImGui::Checkbox(TR("Trocar sozinho para o cartucho recomendado"), &settings.autoLoadGameCarts));
     widgets::ExplanationTooltip(
         fmt::format("Alguns jogos precisam de cartuchos específicos para funcionar:\n"
                     "- The King of Fighters '95 e Ultraman precisam dos seus cartuchos de ROM\n"
@@ -80,14 +81,14 @@ void CartridgeSettingsView::Display() {
                     m_context.profile.GetPath(ProfilePath::ROMCartImages))
             .c_str());
 
-    if (ImGui::Button("Abrir a pasta das ROMs de cartucho")) {
+    if (ImGui::Button(TR("Abrir a pasta das ROMs de cartucho"))) {
         SDL_OpenURL(fmt::format("file:///{}", m_context.profile.GetPath(ProfilePath::ROMCartImages)).c_str());
     }
 
     ImGui::Separator();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Tipo de cartucho:");
+    ImGui::TextUnformatted(TR("Tipo de cartucho:"));
     ImGui::SameLine();
     if (ImGui::BeginCombo("##cart_type", GetCartTypeName(settings.type), ImGuiComboFlags_WidthFitPreview)) {
         for (auto type : kCartTypes) {
@@ -99,7 +100,7 @@ void CartridgeSettingsView::Display() {
         ImGui::EndCombo();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Inserir")) {
+    if (ImGui::Button(TR("Inserir"))) {
         m_context.EnqueueEvent(events::emu::InsertCartridgeFromSettings());
     }
 
@@ -136,33 +137,33 @@ void CartridgeSettingsView::Display() {
 
             switch (gameInfo->GetCartridge()) {
             case db::Cartridge::DRAM8Mbit:
-                ImGui::TextColored(color, "O jogo carregado precisa de um cartucho de DRAM de 8 Mbit.");
+                ImGui::TextColored(color, TR("O jogo carregado precisa de um cartucho de DRAM de 8 Mbit."));
                 break;
             case db::Cartridge::DRAM32Mbit:
-                ImGui::TextColored(color, "O jogo carregado precisa de um cartucho de DRAM de 32 Mbit.");
+                ImGui::TextColored(color, TR("O jogo carregado precisa de um cartucho de DRAM de 32 Mbit."));
                 break;
             case db::Cartridge::DRAM48Mbit:
-                ImGui::TextColored(color, "O jogo carregado precisa de um cartucho de desenvolvimento de DRAM de 48 Mbit.");
+                ImGui::TextColored(color, TR("O jogo carregado precisa de um cartucho de desenvolvimento de DRAM de 48 Mbit."));
                 break;
             case db::Cartridge::ROM_KOF95:
-                ImGui::TextColored(color, "O jogo carregado precisa do cartucho de ROM do King of Fighters '95.");
+                ImGui::TextColored(color, TR("O jogo carregado precisa do cartucho de ROM do King of Fighters '95."));
                 break;
             case db::Cartridge::ROM_Ultraman:
-                ImGui::TextColored(color, "O jogo carregado precisa do cartucho de ROM do Ultraman.");
+                ImGui::TextColored(color, TR("O jogo carregado precisa do cartucho de ROM do Ultraman."));
                 break;
             case db::Cartridge::BackupRAM:
-                ImGui::TextColored(color, "Um cartucho de RAM de backup é recomendado para este jogo.");
+                ImGui::TextColored(color, TR("Um cartucho de RAM de backup é recomendado para este jogo."));
                 break;
             default: break;
             }
             ImGui::SameLine();
 
-            if (MakeDirty(ImGui::Button("Inserir##recommended_cart"))) {
+            if (MakeDirty(ImGui::Button(TR("Inserir##recommended_cart")))) {
                 m_context.EnqueueEvent(events::gui::LoadRecommendedGameCartridge());
             }
 
             if (gameInfo->cartReason) {
-                ImGui::TextColored(color, "Motivo: %s", gameInfo->cartReason);
+                ImGui::TextColored(color, TR("Motivo: %s"), gameInfo->cartReason);
             }
         }
     }
@@ -199,7 +200,7 @@ void CartridgeSettingsView::DrawBackupRAMSettings() {
     }
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Capacidade:");
+    ImGui::TextUnformatted(TR("Capacidade:"));
     widgets::ExplanationTooltip(
         "Ajusta sozinho se você carregar uma imagem existente pelo seletor abaixo.");
     ImGui::SameLine();
@@ -213,7 +214,7 @@ void CartridgeSettingsView::DrawBackupRAMSettings() {
     }
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Arquivo:");
+    ImGui::TextUnformatted(TR("Arquivo:"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + itemSpacingWidth * 2));
     std::string imagePath = fmt::format("{}", settings.imagePath);
@@ -239,13 +240,13 @@ void CartridgeSettingsView::DrawBackupRAMSettings() {
         }));
     }
 
-    if (ImGui::Button("Abrir o gerenciador da memória de backup")) {
+    if (ImGui::Button(TR("Abrir o gerenciador da memória de backup"))) {
         m_context.EnqueueEvent(events::gui::OpenBackupMemoryManager());
     }
 
     if (currSize != 0 && CapacityToSize(settings.capacity) != currSize && !currPath.empty() &&
         !settings.imagePath.empty() && currPath == settings.imagePath) {
-        ImGui::TextUnformatted("ATENÇÃO: mudar o tamanho da memória de backup apaga todo o conteúdo dela!");
+        ImGui::TextUnformatted(TR("ATENÇÃO: mudar o tamanho da memória de backup apaga todo o conteúdo dela!"));
     }
 }
 
@@ -255,17 +256,17 @@ void CartridgeSettingsView::DrawDRAMSettings() {
     using DRAMCap = Settings::Cartridge::DRAM::Capacity;
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Capacidade:");
+    ImGui::TextUnformatted(TR("Capacidade:"));
     ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton("48 Mbit (6 MiB) (dev)", settings.capacity == DRAMCap::_48Mbit))) {
+    if (MakeDirty(ImGui::RadioButton(TR("48 Mbit (6 MiB) (dev)"), settings.capacity == DRAMCap::_48Mbit))) {
         settings.capacity = DRAMCap::_48Mbit;
     }
     ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton("32 Mbit (4 MiB)", settings.capacity == DRAMCap::_32Mbit))) {
+    if (MakeDirty(ImGui::RadioButton(TR("32 Mbit (4 MiB)"), settings.capacity == DRAMCap::_32Mbit))) {
         settings.capacity = DRAMCap::_32Mbit;
     }
     ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton("8 Mbit (1 MiB)", settings.capacity == DRAMCap::_8Mbit))) {
+    if (MakeDirty(ImGui::RadioButton(TR("8 Mbit (1 MiB)"), settings.capacity == DRAMCap::_8Mbit))) {
         settings.capacity = DRAMCap::_8Mbit;
     }
 }
@@ -278,7 +279,7 @@ void CartridgeSettingsView::DrawROMSettings() {
     const float fileSelectorButtonWidth = ImGui::CalcTextSize("...").x + paddingWidth * 2;
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Arquivo:");
+    ImGui::TextUnformatted(TR("Arquivo:"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + itemSpacingWidth * 2));
     std::string imagePath = fmt::format("{}", settings.imagePath);

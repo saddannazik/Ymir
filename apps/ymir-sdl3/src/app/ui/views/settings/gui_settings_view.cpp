@@ -1,5 +1,6 @@
 #include "gui_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/ui/widgets/common_widgets.hpp>
 
 #include <app/imgui_data.hpp>
@@ -19,18 +20,18 @@ void GUISettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Geral");
+    ImGui::SeparatorText(TR("Geral"));
     ImGui::PopFont();
 
-    MakeDirty(ImGui::Checkbox("Mostrar o nome do jogo na barra de título", &guiSettings.showGameNameOnTitleBar));
+    MakeDirty(ImGui::Checkbox(TR("Mostrar o nome do jogo na barra de título"), &guiSettings.showGameNameOnTitleBar));
     MakeDirty(
-        ImGui::Checkbox("Mostrar desempenho na barra de título", &guiSettings.showPerformanceOnTitleBar));
+        ImGui::Checkbox(TR("Mostrar desempenho na barra de título"), &guiSettings.showPerformanceOnTitleBar));
     widgets::ExplanationTooltip("Mostra a velocidade da emulação e as taxas de quadros do VDP2, VDP1 e da interface na barra de título");
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Tamanho da interface");
+    ImGui::SeparatorText(TR("Tamanho da interface"));
     ImGui::PopFont();
 
     // Round scale to steps of 25% and clamp to 100%-200% range
@@ -79,26 +80,26 @@ void GUISettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Comportamento");
+    ImGui::SeparatorText(TR("Comportamento"));
     ImGui::PopFont();
 
-    MakeDirty(ImGui::Checkbox("Lembrar posição e tamanho da janela", &guiSettings.rememberWindowGeometry));
+    MakeDirty(ImGui::Checkbox(TR("Lembrar posição e tamanho da janela"), &guiSettings.rememberWindowGeometry));
     widgets::ExplanationTooltip("Ligado, a posição e o tamanho da janela são restaurados na próxima vez que o programa abrir."
                                 "");
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Informações na tela");
+    ImGui::SeparatorText(TR("Informações na tela"));
     ImGui::PopFont();
 
-    MakeDirty(ImGui::Checkbox("Mostrar mensagens", &guiSettings.showMessages));
+    MakeDirty(ImGui::Checkbox(TR("Mostrar mensagens"), &guiSettings.showMessages));
     widgets::ExplanationTooltip(
         "Ligado, as mensagens de aviso aparecem no canto superior esquerdo da janela.");
 
     const bool isPAL = settings.system.videoStandard.Get() == ymir::core::config::sys::VideoStandard::PAL;
 
-    MakeDirty(ImGui::Checkbox("Mostrar taxa de quadros", &guiSettings.showFrameRateOSD));
+    MakeDirty(ImGui::Checkbox(TR("Mostrar taxa de quadros"), &guiSettings.showFrameRateOSD));
     widgets::ExplanationTooltip(
         fmt::format(
             "Mostra um pequeno quadro com as taxas de quadros do VDP2, VDP1 e da interface, e a velocidade da emulação.\n"
@@ -130,7 +131,7 @@ void GUISettingsView::Display() {
     ImGui::Unindent();
 
     MakeDirty(
-        ImGui::Checkbox("Mostrar indicador de velocidade alterada", &guiSettings.showSpeedIndicatorForAllSpeeds));
+        ImGui::Checkbox(TR("Mostrar indicador de velocidade alterada"), &guiSettings.showSpeedIndicatorForAllSpeeds));
     widgets::ExplanationTooltip(
         "Ligado, o indicador aparece sempre que a velocidade for diferente de 100%.\n"
         "Desligado, só aparece no modo turbo.\n"

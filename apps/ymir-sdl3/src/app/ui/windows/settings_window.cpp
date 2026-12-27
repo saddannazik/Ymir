@@ -1,5 +1,6 @@
 #include "settings_window.hpp"
 
+#include <app/i18n.hpp>
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/ui/fonts/IconsMaterialSymbols.h>
@@ -35,6 +36,7 @@ void SettingsWindow::OpenTab(SettingsTab tab) {
 }
 
 void SettingsWindow::PrepareWindow() {
+    m_windowConfig.name = std::string{TR("Configurações")} + "###Settings";
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
@@ -83,7 +85,7 @@ void SettingsWindow::DrawContents() {
     if (ImGui::BeginChild("##settings_categories", ImVec2(sidebarWidth, 0), ImGuiChildFlags_Borders)) {
         ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
         for (const Category &category : kCategories) {
-            const std::string label = std::string{category.icon} + "  " + category.label;
+            const std::string label = std::string{category.icon} + "  " + TR(category.label);
             if (ImGui::Selectable(label.c_str(), m_currentTab == category.tab, ImGuiSelectableFlags_None,
                                   ImVec2(0, fontSize * 2.0f))) {
                 m_currentTab = category.tab;

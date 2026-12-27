@@ -1,5 +1,6 @@
 #include "tweaks_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/ui/widgets/settings_widgets.hpp>
 
 #include <app/events/emu_event_factory.hpp>
@@ -20,11 +21,11 @@ void TweaksSettingsView::Display() {
     const float availWidth = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
 
     ImGui::PushTextWrapPos(availWidth);
-    ImGui::TextUnformatted("As opções desta seção afetam a precisão da emulação.\n"
+    ImGui::TextUnformatted(TR("As opções desta seção afetam a precisão da emulação.\n"
                            "Se algum jogo apresentar problemas, experimente as predefinições recomendadas ou de máxima qualidade, precisão ou compatibilidade abaixo.\n"
                            ""
                            "As predefinições de desempenho podem causar problemas em alguns jogos.\n"
-                           "Ao relatar um problema ao Ymir, inclua esta lista (ela fica em inglês de propósito):");
+                           "Ao relatar um problema ao Ymir, inclua esta lista (ela fica em inglês de propósito):"));
     ImGui::PopTextWrapPos();
 
     std::string tweaksList{};
@@ -126,7 +127,7 @@ void TweaksSettingsView::Display() {
     ImGui::InputTextMultiline("##tweaks_list", &tweaksList, ImVec2(availWidth, 0),
                               ImGuiInputTextFlags_ReadOnly | ImGuiInputTextFlags_AutoSelectAll);
     ImGui::PopFont();
-    if (ImGui::Button("Copiar")) {
+    if (ImGui::Button(TR("Copiar"))) {
         SDL_SetClipboardText(tweaksList.c_str());
     }
 
@@ -140,46 +141,46 @@ void TweaksSettingsView::DisplayEnhancements() {
     auto &settings = GetSettings();
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
-    ImGui::SeparatorText("Melhorias");
+    ImGui::SeparatorText(TR("Melhorias"));
     ImGui::PopFont();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Predefinições:");
+    ImGui::TextUnformatted(TR("Predefinições:"));
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Recomendada##enhancements"))) {
+    if (MakeDirty(ImGui::Button(TR("Recomendada##enhancements")))) {
         settings.video.enhancements.deinterlace = false;
         settings.video.enhancements.transparentMeshes = true;
     }
     if (ImGui::BeginItemTooltip()) {
         ImGui::TextUnformatted(
-            "Bom equilíbrio entre qualidade e desempenho, sem prejudicar a compatibilidade.");
+            TR("Bom equilíbrio entre qualidade e desempenho, sem prejudicar a compatibilidade."));
         ImGui::EndTooltip();
     }
 
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Máxima qualidade##enhancements"))) {
+    if (MakeDirty(ImGui::Button(TR("Máxima qualidade##enhancements")))) {
         settings.video.enhancements.deinterlace = true;
         settings.video.enhancements.transparentMeshes = true;
     }
     if (ImGui::BeginItemTooltip()) {
-        ImGui::TextUnformatted("Prioriza a qualidade, sem se preocupar com o desempenho.");
+        ImGui::TextUnformatted(TR("Prioriza a qualidade, sem se preocupar com o desempenho."));
         ImGui::EndTooltip();
     }
 
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Máximo desempenho##enhancements"))) {
+    if (MakeDirty(ImGui::Button(TR("Máximo desempenho##enhancements")))) {
         settings.video.enhancements.deinterlace = false;
         settings.video.enhancements.transparentMeshes = false;
     }
     if (ImGui::BeginItemTooltip()) {
-        ImGui::TextUnformatted("Prioriza o desempenho, sem se preocupar com a qualidade.");
+        ImGui::TextUnformatted(TR("Prioriza o desempenho, sem se preocupar com a qualidade."));
         ImGui::EndTooltip();
     }
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Vídeo");
+    ImGui::SeparatorText(TR("Vídeo"));
     ImGui::PopFont();
 
     widgets::settings::video::enhancements::Deinterlace(m_context);
@@ -191,13 +192,13 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
     auto &settings = GetSettings();
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
-    ImGui::SeparatorText("Precisão");
+    ImGui::SeparatorText(TR("Precisão"));
     ImGui::PopFont();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Predefinições:");
+    ImGui::TextUnformatted(TR("Predefinições:"));
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Recomendada##accuracy"))) {
+    if (MakeDirty(ImGui::Button(TR("Recomendada##accuracy")))) {
         m_context.EnqueueEvent(events::emu::SetEmulateSH2Cache(false));
 
         settings.system.emulateSH2Cache = false;
@@ -212,12 +213,12 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
     }
     if (ImGui::BeginItemTooltip()) {
         ImGui::TextUnformatted(
-            "Bom equilíbrio entre precisão e desempenho, sem prejudicar a compatibilidade.");
+            TR("Bom equilíbrio entre precisão e desempenho, sem prejudicar a compatibilidade."));
         ImGui::EndTooltip();
     }
 
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Máxima precisão##accuracy"))) {
+    if (MakeDirty(ImGui::Button(TR("Máxima precisão##accuracy")))) {
         m_context.EnqueueEvent(events::emu::SetEmulateSH2Cache(true));
 
         settings.system.emulateSH2Cache = true;
@@ -235,12 +236,12 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
         m_context.EnqueueEvent(events::emu::SetCDBlockLLE(hasCDBlockROMs));
     }
     if (ImGui::BeginItemTooltip()) {
-        ImGui::TextUnformatted("Prioriza a precisão, sem se preocupar com o desempenho.");
+        ImGui::TextUnformatted(TR("Prioriza a precisão, sem se preocupar com o desempenho."));
         ImGui::EndTooltip();
     }
 
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Máximo desempenho##accuracy"))) {
+    if (MakeDirty(ImGui::Button(TR("Máximo desempenho##accuracy")))) {
         m_context.EnqueueEvent(events::emu::SetEmulateSH2Cache(false));
 
         settings.system.emulateSH2Cache = false;
@@ -254,15 +255,15 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
         m_context.EnqueueEvent(events::emu::SetCDBlockLLE(false));
     }
     if (ImGui::BeginItemTooltip()) {
-        ImGui::TextUnformatted("Prioriza o desempenho, sem se preocupar com a precisão.\n"
-                               "Reduz a compatibilidade com alguns jogos.");
+        ImGui::TextUnformatted(TR("Prioriza o desempenho, sem se preocupar com a precisão.\n"
+                               "Reduz a compatibilidade com alguns jogos."));
         ImGui::EndTooltip();
     }
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("SH-2");
+    ImGui::SeparatorText(TR("SH-2"));
     ImGui::PopFont();
 
     widgets::settings::system::EmulateSH2Cache(m_context);
@@ -271,7 +272,7 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Áudio");
+    ImGui::SeparatorText(TR("Áudio"));
     ImGui::PopFont();
 
     widgets::settings::audio::InterpolationMode(m_context);
@@ -280,7 +281,7 @@ void TweaksSettingsView::DisplayAccuracyOptions() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Bloco de CD");
+    ImGui::SeparatorText(TR("Bloco de CD"));
     ImGui::PopFont();
 
     widgets::settings::cdblock::CDBlockLLE(m_context);
@@ -292,62 +293,62 @@ void TweaksSettingsView::DisplayPerformanceOptions() {
     auto &settings = GetSettings();
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
-    ImGui::SeparatorText("Desempenho");
+    ImGui::SeparatorText(TR("Desempenho"));
     ImGui::PopFont();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Predefinições:");
+    ImGui::TextUnformatted(TR("Predefinições:"));
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Recomendada##performance"))) {
+    if (MakeDirty(ImGui::Button(TR("Recomendada##performance")))) {
         m_context.EnqueueEvent(events::emu::EnableThreadedVDP1(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedVDP2(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedDeinterlacer(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedSCSP(true));
     }
     if (ImGui::BeginItemTooltip()) {
-        ImGui::TextUnformatted("Bom equilíbrio entre compatibilidade e desempenho.");
+        ImGui::TextUnformatted(TR("Bom equilíbrio entre compatibilidade e desempenho."));
         ImGui::EndTooltip();
     }
 
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Máxima compatibilidade##performance"))) {
+    if (MakeDirty(ImGui::Button(TR("Máxima compatibilidade##performance")))) {
         m_context.EnqueueEvent(events::emu::EnableThreadedVDP1(false));
         m_context.EnqueueEvent(events::emu::EnableThreadedVDP2(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedDeinterlacer(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedSCSP(false));
     }
     if (ImGui::BeginItemTooltip()) {
-        ImGui::TextUnformatted("Prioriza a compatibilidade, sem se preocupar com o desempenho.");
+        ImGui::TextUnformatted(TR("Prioriza a compatibilidade, sem se preocupar com o desempenho."));
         ImGui::EndTooltip();
     }
 
     ImGui::SameLine();
-    if (MakeDirty(ImGui::Button("Máximo desempenho##performance"))) {
+    if (MakeDirty(ImGui::Button(TR("Máximo desempenho##performance")))) {
         m_context.EnqueueEvent(events::emu::EnableThreadedVDP1(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedVDP2(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedDeinterlacer(true));
         m_context.EnqueueEvent(events::emu::EnableThreadedSCSP(true));
     }
     if (ImGui::BeginItemTooltip()) {
-        ImGui::TextUnformatted("Prioriza o desempenho, sem se preocupar com a precisão.\n"
-                               "Reduz a compatibilidade com alguns jogos.");
+        ImGui::TextUnformatted(TR("Prioriza o desempenho, sem se preocupar com a precisão.\n"
+                               "Reduz a compatibilidade com alguns jogos."));
         ImGui::EndTooltip();
     }
 
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Vídeo");
+    ImGui::SeparatorText(TR("Vídeo"));
     ImGui::PopFont();
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.medium);
-    ImGui::SeparatorText("Renderizador por software");
+    ImGui::SeparatorText(TR("Renderizador por software"));
     ImGui::PopFont();
 
     widgets::settings::video::swrenderer::ThreadedVDP(m_context);
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.medium);
-    ImGui::SeparatorText("Renderizador por hardware");
+    ImGui::SeparatorText(TR("Renderizador por hardware"));
     ImGui::PopFont();
 
     widgets::settings::video::UseHardwareAcceleration(m_context);
@@ -355,7 +356,7 @@ void TweaksSettingsView::DisplayPerformanceOptions() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Áudio");
+    ImGui::SeparatorText(TR("Áudio"));
     ImGui::PopFont();
 
     widgets::settings::audio::ThreadedSCSP(m_context);

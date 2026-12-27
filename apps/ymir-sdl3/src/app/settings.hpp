@@ -141,6 +141,9 @@ struct Settings {
     std::filesystem::path path;
 
     struct General {
+        // Visionmir: interface language (i18n::Language): 0 = Português (Brasil), 1 = English, 2 = Español
+        int language = 0;
+
         bool preloadDiscImagesToRAM;
         bool rememberLastLoadedDisc;
 

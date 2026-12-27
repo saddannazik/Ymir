@@ -1,5 +1,6 @@
 #include "system_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <ymir/hw/smpc/smpc.hpp>
 
 #include <app/events/emu_event_factory.hpp>
@@ -44,7 +45,7 @@ void SystemSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Região");
+    ImGui::SeparatorText(TR("Região"));
     ImGui::PopFont();
 
     if (ImGui::BeginTable("sys_region", 2, ImGuiTableFlags_SizingFixedFit)) {
@@ -54,7 +55,7 @@ void SystemSettingsView::Display() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted("Padrão de vídeo");
+            ImGui::TextUnformatted(TR("Padrão de vídeo"));
         }
         if (ImGui::TableNextColumn()) {
             MakeDirty(ui::widgets::VideoStandardSelector(m_context));
@@ -63,7 +64,7 @@ void SystemSettingsView::Display() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted("Região");
+            ImGui::TextUnformatted(TR("Região"));
             widgets::ExplanationTooltip("Mudar esta opção causa um reset completo");
         }
         if (ImGui::TableNextColumn()) {
@@ -74,7 +75,7 @@ void SystemSettingsView::Display() {
     }
 
     bool autodetectRegion = settings.autodetectRegion.Get();
-    if (MakeDirty(ImGui::Checkbox("Detectar a região pelo disco carregado", &autodetectRegion))) {
+    if (MakeDirty(ImGui::Checkbox(TR("Detectar a região pelo disco carregado"), &autodetectRegion))) {
         settings.autodetectRegion = autodetectRegion;
     }
     widgets::ExplanationTooltip(
@@ -83,7 +84,7 @@ void SystemSettingsView::Display() {
         "o emulador usa a primeira região indicada no disco.");
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Ordem de preferência das regiões:");
+    ImGui::TextUnformatted(TR("Ordem de preferência das regiões:"));
     widgets::ExplanationTooltip("Arraste os itens para reordenar");
 
     std::vector<core::config::sys::Region> prefRgnOrder{};
@@ -134,7 +135,7 @@ void SystemSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("SH-2");
+    ImGui::SeparatorText(TR("SH-2"));
     ImGui::PopFont();
 
     widgets::settings::system::EmulateSH2Cache(m_context);
@@ -146,25 +147,25 @@ void SystemSettingsView::Display() {
     auto &rtc = smpc.GetRTC();
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Relógio (RTC)");
+    ImGui::SeparatorText(TR("Relógio (RTC)"));
     ImGui::PopFont();
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Modo:");
+    ImGui::TextUnformatted(TR("Modo:"));
     widgets::ExplanationTooltip("- PC: usa o relógio do seu computador.\n"
                                 "- Virtual: um relógio próprio que acompanha a velocidade da emulação.\n\n"
                                 "Para um comportamento sempre igual, use o relógio virtual com um horário fixo no reset.");
     ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton("PC##rtc", settings.rtc.mode == core::config::rtc::Mode::Host))) {
+    if (MakeDirty(ImGui::RadioButton(TR("PC##rtc"), settings.rtc.mode == core::config::rtc::Mode::Host))) {
         settings.rtc.mode = core::config::rtc::Mode::Host;
     }
     ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton("Virtual##rtc", settings.rtc.mode == core::config::rtc::Mode::Virtual))) {
+    if (MakeDirty(ImGui::RadioButton(TR("Virtual##rtc"), settings.rtc.mode == core::config::rtc::Mode::Virtual))) {
         settings.rtc.mode = core::config::rtc::Mode::Virtual;
     }
 
     ImGui::AlignTextToFramePadding();
-    ImGui::Text("Data e hora atuais:");
+    ImGui::Text(TR("Data e hora atuais:"));
     ImGui::SameLine();
     auto dateTime = rtc.GetDateTime();
     if (widgets::DateTimeSelector("rtc_curr", dateTime)) {
@@ -174,16 +175,16 @@ void SystemSettingsView::Display() {
 
     if (settings.rtc.mode == core::config::rtc::Mode::Host) {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Diferença em relação ao PC:");
+        ImGui::TextUnformatted(TR("Diferença em relação ao PC:"));
         ImGui::SameLine();
         ImGui::SetNextItemWidth(150.0f * imguiData->displayScale);
         if (ImGui::DragScalar("##rtc_host_offset", ImGuiDataType_S64, &rtc.HostTimeOffset())) {
             smpc.PersistData();
         }
         ImGui::SameLine();
-        ImGui::TextUnformatted("segundos");
+        ImGui::TextUnformatted(TR("segundos"));
         ImGui::SameLine();
-        if (ImGui::Button("Zerar")) {
+        if (ImGui::Button(TR("Zerar"))) {
             rtc.HostTimeOffset() = 0;
             smpc.PersistData();
         }
@@ -192,12 +193,12 @@ void SystemSettingsView::Display() {
         widgets::ExplanationTooltip(
             "Às vezes isto para de atualizar, porque o relógio virtual só anda quando o jogo o consulta.");
 
-        if (ImGui::Button("Usar a hora do PC##curr_time")) {
+        if (ImGui::Button(TR("Usar a hora do PC##curr_time"))) {
             rtc.SetDateTime(util::datetime::host());
             smpc.PersistData();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Usar o ponto inicial##curr_time")) {
+        if (ImGui::Button(TR("Usar o ponto inicial##curr_time"))) {
             rtc.SetDateTime(util::datetime::from_timestamp(settings.rtc.virtHardResetTimestamp));
             smpc.PersistData();
         }
@@ -213,7 +214,7 @@ void SystemSettingsView::Display() {
         };
 
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("No reset completo:");
+        ImGui::TextUnformatted(TR("No reset completo:"));
         widgets::ExplanationTooltip("Define o que o relógio virtual faz num reset completo.");
 
         hardResetOption("Manter a hora atual", HardResetStrategy::Preserve,
@@ -232,7 +233,7 @@ void SystemSettingsView::Display() {
             if (MakeDirty(widgets::DateTimeSelector("virt_base_time", dateTime))) {
                 settings.rtc.virtHardResetTimestamp = util::datetime::to_timestamp(dateTime);
             }
-            if (MakeDirty(ImGui::Button("Usar a hora do PC##virt_base_time"))) {
+            if (MakeDirty(ImGui::Button(TR("Usar a hora do PC##virt_base_time")))) {
                 settings.rtc.virtHardResetTimestamp = util::datetime::to_timestamp(util::datetime::host());
             }
         }
@@ -242,11 +243,11 @@ void SystemSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Memória interna de backup");
+    ImGui::SeparatorText(TR("Memória interna de backup"));
     ImGui::PopFont();
 
     if (MakeDirty(
-            ImGui::Checkbox("Criar uma memória de backup para cada jogo", &settings.internalBackupRAMPerGame))) {
+            ImGui::Checkbox(TR("Criar uma memória de backup para cada jogo"), &settings.internalBackupRAMPerGame))) {
         m_context.EnqueueEvent(events::emu::LoadInternalBackupMemory());
     }
     widgets::ExplanationTooltip(
@@ -258,7 +259,7 @@ void SystemSettingsView::Display() {
         ImGui::BeginDisabled();
     }
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Arquivo");
+    ImGui::TextUnformatted(TR("Arquivo"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-(fileSelectorButtonWidth + itemSpacingWidth));
     std::string imagePath = fmt::format("{}", settings.internalBackupRAMImagePath);
@@ -288,7 +289,7 @@ void SystemSettingsView::Display() {
     if (!dirty) {
         ImGui::BeginDisabled();
     }
-    if (ImGui::Button("Carregar")) {
+    if (ImGui::Button(TR("Carregar"))) {
         m_context.EnqueueEvent(events::emu::LoadInternalBackupMemory());
         m_bupSettingsDirty = false;
     }
@@ -296,16 +297,16 @@ void SystemSettingsView::Display() {
         ImGui::EndDisabled();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Abrir o gerenciador da memória de backup")) {
+    if (ImGui::Button(TR("Abrir o gerenciador da memória de backup"))) {
         m_context.EnqueueEvent(events::gui::OpenBackupMemoryManager());
     }
 
     if (settings.internalBackupRAMPerGame) {
         const std::filesystem::path intBupPath = m_context.GetInternalBackupRAMPath();
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-        ImGui::Text("Usando a memória interna de backup de %s", fmt::format("{}", intBupPath).c_str());
+        ImGui::Text(TR("Usando a memória interna de backup de %s"), fmt::format("{}", intBupPath).c_str());
         ImGui::PopTextWrapPos();
-        if (ImGui::Button("Abrir a pasta##int_bup")) {
+        if (ImGui::Button(TR("Abrir a pasta##int_bup"))) {
             SDL_OpenURL(fmt::format("file:///{}", intBupPath.parent_path()).c_str());
         }
     }

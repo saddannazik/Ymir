@@ -1,5 +1,7 @@
 #include "settings.hpp"
 
+#include <app/i18n.hpp>
+
 #include <app/shared_context.hpp>
 
 #include <app/events/emu_event_factory.hpp>
@@ -1040,6 +1042,8 @@ void Settings::ResetToDefaults() {
     general.useAltSpeed = false;
 
     general.pauseWhenUnfocused = false;
+    general.language = 0;
+    i18n::SetLanguage(i18n::Language::Portuguese);
     general.unpauseOnDiscLoad = true;
     general.startPaused = false;
 
@@ -1259,6 +1263,8 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblGeneral, "AltSpeedFactor", general.altSpeedFactor);
         Parse(tblGeneral, "UseAltSpeed", general.useAltSpeed);
         Parse(tblGeneral, "PauseWhenUnfocused", general.pauseWhenUnfocused);
+        Parse(tblGeneral, "Language", general.language, 0, 0, i18n::kNumLanguages - 1);
+        i18n::SetLanguage(static_cast<i18n::Language>(general.language));
         Parse(tblGeneral, "UnpauseOnDiscLoad", general.unpauseOnDiscLoad);
         Parse(tblGeneral, "StartPaused", general.startPaused);
         Parse(tblGeneral, "CheckForUpdates", general.checkForUpdates);
@@ -1950,6 +1956,7 @@ SettingsSaveResult Settings::Save() {
             {"AltSpeedFactor", general.altSpeedFactor.Get()},
             {"UseAltSpeed", general.useAltSpeed.Get()},
             {"PauseWhenUnfocused", general.pauseWhenUnfocused},
+            {"Language", general.language},
             {"UnpauseOnDiscLoad", general.unpauseOnDiscLoad},
             {"StartPaused", general.startPaused},
             {"CheckForUpdates", general.checkForUpdates},

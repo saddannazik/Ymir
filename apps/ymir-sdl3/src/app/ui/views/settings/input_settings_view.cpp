@@ -1,5 +1,6 @@
 #include "input_settings_view.hpp"
 
+#include <app/i18n.hpp>
 #include <app/events/gui_event_factory.hpp>
 
 #include <app/ui/widgets/common_widgets.hpp>
@@ -28,7 +29,7 @@ void InputSettingsView::Display() {
     }
     ImGui::SameLine();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("Os botões de cada jogador ficam na janela Controles.");
+    ImGui::TextDisabled(TR("Os botões de cada jogador ficam na janela Controles."));
     ImGui::Spacing();
     DisplayOptions();
 }
@@ -42,7 +43,7 @@ void InputSettingsView::DisplayOptions() {
     // -------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Mouse");
+    ImGui::SeparatorText(TR("Mouse"));
     ImGui::PopFont();
 
     auto mouseCaptureModeRadio = [&](const char *name, Settings::Input::Mouse::CaptureMode value,
@@ -54,7 +55,7 @@ void InputSettingsView::DisplayOptions() {
     };
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Modo de captura:");
+    ImGui::TextUnformatted(TR("Modo de captura:"));
     ImGui::SameLine();
     mouseCaptureModeRadio("Cursor do sistema", Settings::Input::Mouse::CaptureMode::SystemCursor,
                           "Liga o cursor do mouse a uma única Virtua Gun.\n"
@@ -84,7 +85,7 @@ void InputSettingsView::DisplayOptions() {
         "atalho "
         "ou uma parada do depurador.");
 
-    MakeDirty(ImGui::Checkbox("Prender o cursor dentro da janela", &settings.mouse.lockToDisplay));
+    MakeDirty(ImGui::Checkbox(TR("Prender o cursor dentro da janela"), &settings.mouse.lockToDisplay));
     widgets::ExplanationTooltip("Ligado, no modo Cursor do sistema, o cursor não sai da área da janela."
                                 "",
                                 imguiData->displayScale);
@@ -94,30 +95,30 @@ void InputSettingsView::DisplayOptions() {
     // -------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText("Controles (gamepads)");
+    ImGui::SeparatorText(TR("Controles (gamepads)"));
     ImGui::PopFont();
 
     if (m_context.gameControllerDBCount == 0) {
-        ImGui::TextUnformatted("Base de dados de controles não encontrada ou vazia");
+        ImGui::TextUnformatted(TR("Base de dados de controles não encontrada ou vazia"));
     } else {
-        ImGui::Text("Base de dados de controles: %d controles", m_context.gameControllerDBCount);
+        ImGui::Text(TR("Base de dados de controles: %d controles"), m_context.gameControllerDBCount);
     }
-    ImGui::TextUnformatted("Arquivos da base:");
+    ImGui::TextUnformatted(TR("Arquivos da base:"));
     ImGui::Indent();
-    ImGui::Text("Incluída no emulador: %s",
+    ImGui::Text(TR("Incluída no emulador: %s"),
                 fmt::format("{}", Profile::GetPortableProfilePath() / kGameControllerDBFile).c_str());
-    ImGui::Text("No seu perfil: %s",
+    ImGui::Text(TR("No seu perfil: %s"),
                 fmt::format("{}", m_context.profile.GetPath(ProfilePath::Root) / kGameControllerDBFile).c_str());
     ImGui::Unindent();
-    if (ImGui::Button("Abrir pasta do emulador##gamecontrollerdb")) {
+    if (ImGui::Button(TR("Abrir pasta do emulador##gamecontrollerdb"))) {
         SDL_OpenURL(fmt::format("file:///{}", Profile::GetPortableProfilePath()).c_str());
     }
     ImGui::SameLine();
-    if (ImGui::Button("Abrir pasta do perfil##gamecontrollerdb")) {
+    if (ImGui::Button(TR("Abrir pasta do perfil##gamecontrollerdb"))) {
         SDL_OpenURL(fmt::format("file:///{}", m_context.profile.GetPath(ProfilePath::Root)).c_str());
     }
     ImGui::SameLine();
-    if (ImGui::Button("Recarregar a base")) {
+    if (ImGui::Button(TR("Recarregar a base"))) {
         m_context.EnqueueEvent(events::gui::ReloadGameControllerDatabase());
     }
 
@@ -127,7 +128,7 @@ void InputSettingsView::DisplayOptions() {
 
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            ImGui::TextUnformatted("Zona morta do analógico esquerdo");
+            ImGui::TextUnformatted(TR("Zona morta do analógico esquerdo"));
             widgets::ExplanationTooltip("Ajusta a zona morta do analógico esquerdo.\n"
                                         "Fora dela, o movimento vai de 0 a 1 de forma linear.",
                                         imguiData->displayScale);
@@ -143,7 +144,7 @@ void InputSettingsView::DisplayOptions() {
 
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            ImGui::TextUnformatted("Zona morta do analógico direito");
+            ImGui::TextUnformatted(TR("Zona morta do analógico direito"));
             widgets::ExplanationTooltip("Ajusta a zona morta do analógico direito.\n"
                                         "Fora dela, o movimento vai de 0 a 1 de forma linear.",
                                         imguiData->displayScale);
@@ -159,7 +160,7 @@ void InputSettingsView::DisplayOptions() {
 
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
-            ImGui::TextUnformatted("Sensibilidade do analógico como botão");
+            ImGui::TextUnformatted(TR("Sensibilidade do analógico como botão"));
             widgets::ExplanationTooltip("Define o quanto é preciso empurrar o analógico para valer como um botão.",
                                         imguiData->displayScale);
         }
@@ -365,7 +366,7 @@ void InputSettingsView::DisplayOptions() {
         };
 
         ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.medium);
-        ImGui::Text("Controle %u", id + 1);
+        ImGui::Text(TR("Controle %u"), id + 1);
         ImGui::PopFont();
         ImGui::PushID(id);
         drawStick("Analógico esquerdo", lsx, lsy, settings.gamepad.lsDeadzone,
