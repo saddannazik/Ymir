@@ -1540,20 +1540,12 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     auto openFolder = [](const fs::path &folder) {
         std::error_code ec;
         fs::create_directories(folder, ec);
-        // Spaces, brackets and accents are written as %XX, otherwise Windows may open another folder instead
-        std::string url = "file:///";
-        for (const char c : ToUTF8(folder.lexically_normal())) {
-            const unsigned char uc = static_cast<unsigned char>(c);
-            const bool ascii = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
-            if (ascii || c == '-' || c == '_' || c == '.' || c == '~' || c == '/' || c == ':') {
-                url += c;
-            } else if (c == '\\') {
-                url += '/';
-            } else {
-                url += fmt::format("%{:02X}", uc);
-            }
+#ifdef _WIN32
+        if (OpenFolderInExplorer(folder)) {
+            return;
         }
-        SDL_OpenURL(url.c_str());
+#endif
+        SDL_OpenURL(("file:///" + ToUTF8(folder)).c_str());
     };
     auto label = [](const char *icon, const char *text) { return fmt::format("{}  {}", icon, TR(text)); };
 
@@ -1587,6 +1579,10 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
         // The game's own folder; a game that was never opened has none yet, so the main folder opens instead
         const auto base = profile.GetPath(ProfilePath::SaveStates);
         const auto gameFolder = services::FindSaveStatesFolderByName(base, game.path);
+        if (gameFolder.empty()) {
+            m_context.DisplayMessage(fmt::format("{} \"{}\"", TR("Ainda não há pasta de estados salvos para"),
+                                                 services::SaveStatesFolderName(game.path)));
+        }
         openFolder(gameFolder.empty() ? base : gameFolder);
     }
     if (ImGui::MenuItem(label(ICON_MS_UPLOAD_FILE, "Saves exportados").c_str())) {

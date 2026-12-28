@@ -11,6 +11,7 @@
     #include <windows.h>
 
     #include <objbase.h>
+    #include <shellapi.h>
     #include <shlobj.h>
     #include <shobjidl.h>
 
@@ -74,6 +75,16 @@ bool CreateGameShortcut(const fs::path &gamePath, const std::string &title, std:
         CoUninitialize();
     }
     return ok;
+}
+
+bool OpenFolderInExplorer(const fs::path &folder) {
+    const std::wstring path = folder.lexically_normal().make_preferred().wstring();
+    const HINSTANCE result = ShellExecuteW(nullptr, L"explore", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR>(result) > 32) {
+        return true;
+    }
+    const HINSTANCE result2 = ShellExecuteW(nullptr, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    return reinterpret_cast<INT_PTR>(result2) > 32;
 }
 
 } // namespace app

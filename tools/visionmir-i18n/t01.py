@@ -438,7 +438,9 @@ T += [
 ("Centro inferior","Bottom center","Centro inferior"),
 ("Tempo da barra de carregamento","Loading bar time","Tiempo de la barra de carga"),
 ("Voltar para biblioteca","Back to library","Volver a la biblioteca"),
+("Ainda não há pasta de estados salvos para","There is no save states folder yet for","Todavía no hay carpeta de estados guardados para"),
 ]
+
 
 
 

@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 416> kTable{{
+inline constexpr std::array<Entry, 417> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -429,6 +429,7 @@ inline constexpr std::array<Entry, 416> kTable{{
     {"Centro inferior", "Bottom center", "Centro inferior"},
     {"Tempo da barra de carregamento", "Loading bar time", "Tiempo de la barra de carga"},
     {"Voltar para biblioteca", "Back to library", "Volver a la biblioteca"},
+    {"Ainda não há pasta de estados salvos para", "There is no save states folder yet for", "Todavía no hay carpeta de estados guardados para"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish
