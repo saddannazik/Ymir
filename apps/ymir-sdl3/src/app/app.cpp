@@ -3138,7 +3138,10 @@ void App::RunEmulator() {
                 if (m_context.homeRequested) {
                     m_context.homeRequested = false;
                     if (!m_showGameLibrary) {
+                        // Close the game for real: take the disc out and reset the Saturn, so that opening a game again
+                        // starts it from the beginning (the saves in the backup memory are kept)
                         m_context.EnqueueEvent(events::emu::EjectDisc());
+                        m_context.EnqueueEvent(events::emu::HardReset());
                         m_showGameLibrary = true;
                     }
                 }
