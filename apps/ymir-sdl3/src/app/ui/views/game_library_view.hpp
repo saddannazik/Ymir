@@ -47,6 +47,9 @@ public:
     /// @brief Visionmir: draws that box, if it's showing. Call once per frame, after the windows.
     void DrawLaunchSplash();
 
+    /// @brief Visionmir: true while the big box (in the center) is showing; the Saturn waits for it before booting.
+    bool LaunchSplashHoldsEmulator() const;
+
 private:
     SharedContext &m_context;
     widgets::AvatarCache m_avatars{m_context};

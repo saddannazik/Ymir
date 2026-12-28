@@ -3141,6 +3141,24 @@ void App::RunEmulator() {
 
                 // Pause while the library is open; resume when it closes, if the library was what paused it.
                 // (Loading a game also unpauses on its own when "Despausar ao carregar um disco" is enabled.)
+                // Visionmir: with the big box (in the center), the Saturn waits for the loading bar before booting.
+                // It's paused again if loading the disc unpaused it, and resumed when the box goes away.
+                if (m_gameLibraryView.LaunchSplashHoldsEmulator()) {
+                    if (m_libraryPausedEmu) {
+                        m_libraryPausedEmu = false;
+                        m_splashPausedEmu = true;
+                    }
+                    if (!m_context.paused) {
+                        m_splashPausedEmu = true;
+                        m_context.EnqueueEvent(events::emu::SetPaused(true));
+                    }
+                } else if (m_splashPausedEmu) {
+                    m_splashPausedEmu = false;
+                    if (m_context.paused && !m_showGameLibrary) {
+                        m_context.EnqueueEvent(events::emu::SetPaused(false));
+                    }
+                }
+
                 if (m_showGameLibrary) {
                     if (!m_context.paused && !m_libraryPausedEmu) {
                         m_libraryPausedEmu = true;

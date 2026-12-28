@@ -749,6 +749,10 @@ void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
     m_splash.active = true;
 }
 
+bool GameLibraryView::LaunchSplashHoldsEmulator() const {
+    return m_splash.active && m_splash.mode == 1;
+}
+
 void GameLibraryView::DrawLaunchSplash() {
     if (!m_splash.active) {
         return;
@@ -827,6 +831,7 @@ void GameLibraryView::DrawLaunchSplash() {
     const float fontRatio = ImGui::GetFontSize() / 100.0f;
     ImGui::PopFont();
     const float smallSize = imguiData->fontSizes.small * fontRatio;
+    const float mediumSize = imguiData->fontSizes.medium * fontRatio;
     const float largeSize = imguiData->fontSizes.large * fontRatio;
 
     if (!center) {
@@ -891,14 +896,16 @@ void GameLibraryView::DrawLaunchSplash() {
         const ImVec2 areaMax(viewport->WorkPos.x + viewport->WorkSize.x, viewport->WorkPos.y + viewport->WorkSize.y);
         drawList->AddRectFilled(areaMin, areaMax, withAlpha(IM_COL32(0x06, 0x08, 0x0F, 255)));
 
-        const float pad = 20.0f * scale;
-        const float gap = 10.0f * scale;
-        const float coverW = 128.0f * scale;
-        const float coverH = 160.0f * scale;
-        const float boxW = 300.0f * scale;
+        // Bigger than the mockup's first version, as asked
+        const float pad = 28.0f * scale;
+        const float gap = 14.0f * scale;
+        const float coverW = 184.0f * scale;
+        const float coverH = 230.0f * scale;
+        const float boxW = 420.0f * scale;
         const float innerW = boxW - pad * 2;
-        const float boxH = pad + coverH + gap + largeSize * 1.2f + gap + smallSize + gap + 4 * scale + gap + smallSize +
-                           pad;
+        const float titleSize = largeSize * 1.5f;
+        const float infoSize = mediumSize;
+        const float boxH = pad + coverH + gap + titleSize + gap + infoSize + gap + 5 * scale + gap + infoSize + pad;
         const ImVec2 boxMin(std::floor((areaMin.x + areaMax.x - boxW) * 0.5f),
                             std::floor((areaMin.y + areaMax.y - boxH) * 0.5f));
         const ImVec2 boxMax(boxMin.x + boxW, boxMin.y + boxH);
@@ -918,14 +925,13 @@ void GameLibraryView::DrawLaunchSplash() {
             ImGui::PopFont();
             drawList->AddText(font, size, ImVec2(std::floor(cx - w * 0.5f), y), withAlpha(color), fitted.c_str());
         };
-        const float titleSize = largeSize * 1.2f;
         centeredText(bold, titleSize, kColText, game.title);
         y += titleSize + gap;
-        centeredText(regular, smallSize, kColTextMuted, info);
-        y += smallSize + gap;
+        centeredText(regular, infoSize, kColTextMuted, info);
+        y += infoSize + gap;
 
         // Bar that fills up while the box is shown
-        const float barH = 4.0f * scale;
+        const float barH = 5.0f * scale;
         const float progress = std::min(1.0f, elapsed / (duration - fadeOut));
         const float barX = boxMin.x + pad;
         drawList->AddRectFilled(ImVec2(barX, y), ImVec2(barX + innerW, y + barH),
@@ -933,7 +939,7 @@ void GameLibraryView::DrawLaunchSplash() {
         drawList->AddRectFilled(ImVec2(barX, y), ImVec2(barX + innerW * progress, y + barH),
                                 withAlpha(kColAccentBright), barH * 0.5f);
         y += barH + gap;
-        centeredText(regular, smallSize, IM_COL32(0x7C, 0x86, 0xA3, 255), TR("Carregando…"));
+        centeredText(regular, infoSize, IM_COL32(0x7C, 0x86, 0xA3, 255), TR("Carregando…"));
     }
 }
 

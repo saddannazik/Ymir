@@ -61,6 +61,7 @@ private:
     ui::GameLibraryView m_gameLibraryView{m_context};
     bool m_showGameLibrary = false;
     bool m_libraryPausedEmu = false; // emulation was paused by the library, so closing it resumes
+    bool m_splashPausedEmu = false; // Visionmir: paused while the big launch box is showing
 
     // Visionmir: left stick directions held, per player, for the Pro Controller shortcuts
     std::array<std::array<bool, 4>, kMaxPlayers> m_proStickDirs{};
