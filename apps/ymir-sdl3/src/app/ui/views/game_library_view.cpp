@@ -697,6 +697,232 @@ const GameLibraryView::Cover *GameLibraryView::GetCover(const Game &game) {
 }
 
 // =====================================================================================================================
+// Visionmir: box shown when a game is opened
+
+void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
+    m_splash.active = false;
+    if (discPath.empty()) {
+        return;
+    }
+    auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+    if (settings.gui.launchSplash != 0 && settings.gui.launchSplash != 1) {
+        return;
+    }
+
+    // The game as the library knows it (name, cover); a game from outside the library folders is looked up the same way
+    const fs::path wanted = discPath.lexically_normal();
+    const Game *found = nullptr;
+    for (const auto &game : m_games) {
+        if (game.path.lexically_normal() == wanted) {
+            found = &game;
+            break;
+        }
+    }
+    if (found == nullptr) {
+        std::error_code ec{};
+        for (const auto &game : m_games) {
+            if (fs::equivalent(game.path, discPath, ec) && !ec) {
+                found = &game;
+                break;
+            }
+            ec.clear();
+        }
+    }
+    if (found != nullptr) {
+        m_splash.game = *found;
+    } else {
+        m_splash.game = MakeGame(discPath);
+        if (auto it = m_headerRegions.find(HeaderKey(discPath)); it != m_headerRegions.end()) {
+            m_splash.game.region = RegionFromHeader(it->second, m_splash.game.nameRegion);
+        }
+        m_splash.game.coverPath = FindCover(discPath, false, CoverSearchDirs(m_splash.game.region));
+        if (auto it = m_customNames.find(ToUTF8(discPath)); it != m_customNames.end()) {
+            m_splash.game.title = it->second;
+        }
+    }
+
+    m_splash.profile = m_context.profile.GetUserProfile();
+    m_splash.mode = settings.gui.launchSplash;
+    m_splash.start = -1.0;
+    m_splash.active = true;
+}
+
+void GameLibraryView::DrawLaunchSplash() {
+    if (!m_splash.active) {
+        return;
+    }
+
+    const double now = ImGui::GetTime();
+    if (m_splash.start < 0.0) {
+        m_splash.start = now; // counts from the first frame, after the slow work of opening the disc
+    }
+    const float elapsed = (float)(now - m_splash.start);
+    const bool center = m_splash.mode == 1;
+    const float duration = center ? 2.0f : 4.0f;
+    const float fadeIn = center ? 0.0f : 0.25f;
+    const float fadeOut = center ? 0.4f : 0.5f;
+    if (elapsed >= duration) {
+        m_splash.active = false;
+        return;
+    }
+    float alpha = 1.0f;
+    if (fadeIn > 0.0f && elapsed < fadeIn) {
+        alpha = elapsed / fadeIn;
+    } else if (elapsed > duration - fadeOut) {
+        alpha = (duration - elapsed) / fadeOut;
+    }
+    alpha = std::clamp(alpha, 0.0f, 1.0f);
+    auto withAlpha = [alpha](ImU32 color) {
+        const ImU32 a = (ImU32)((float)((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha);
+        return (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
+    };
+
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float scale = imguiData->displayScale;
+    ImGuiViewport *viewport = ImGui::GetMainViewport();
+    ImDrawList *drawList = ImGui::GetForegroundDrawList(viewport);
+    auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
+
+    const Game &game = m_splash.game;
+    m_coversLoadedThisFrame = 0;
+    const Cover *cover = GetCover(game);
+
+    const char *profileName = m_splash.profile.empty() ? TR("Padrão") : m_splash.profile.c_str();
+    std::string info;
+    if (game.region != Region::Unknown) {
+        info = fmt::format("{} · ", TR(RegionName(game.region)));
+    }
+    if (center && !game.format.empty()) {
+        info += fmt::format("{} · ", game.format);
+    }
+    info += fmt::format("{} {}", TR("Perfil"), profileName);
+
+    // Draws the cover (or a colored card with the title) inside the given box, keeping the image's shape
+    auto drawCover = [&](ImVec2 min, ImVec2 max, float rounding) {
+        if (cover != nullptr && graphics != nullptr) {
+            const ImTextureID texture = graphics->GetImGuiTextureID(cover->texture);
+            const float boxW = max.x - min.x;
+            const float boxH = max.y - min.y;
+            const float imageAspect = cover->size.x / cover->size.y;
+            float w = boxW;
+            float h = boxW / imageAspect;
+            if (h > boxH) {
+                h = boxH;
+                w = boxH * imageAspect;
+            }
+            const ImVec2 imgMin(min.x + (boxW - w) * 0.5f, min.y + (boxH - h) * 0.5f);
+            drawList->AddImageRounded(texture, imgMin, ImVec2(imgMin.x + w, imgMin.y + h), ImVec2(0, 0), ImVec2(1, 1),
+                                      withAlpha(kColWhite), rounding);
+        } else {
+            drawList->AddRectFilled(min, max, withAlpha(game.tint != 0 ? game.tint : kColAccent), rounding);
+        }
+    };
+
+    ImFont *bold = imguiData->fonts.sansSerif.bold;
+    ImFont *regular = imguiData->fonts.sansSerif.regular;
+    // Sizes in pixels, as drawn (ImGui scales the sizes given to PushFont)
+    ImGui::PushFont(regular, 100.0f);
+    const float fontRatio = ImGui::GetFontSize() / 100.0f;
+    ImGui::PopFont();
+    const float smallSize = imguiData->fontSizes.small * fontRatio;
+    const float largeSize = imguiData->fontSizes.large * fontRatio;
+
+    if (!center) {
+        // ---- Corner box: small cover, "INICIANDO", name, region and profile, bar with the time left ----
+        const float pad = 10.0f * scale;
+        const float coverW = 56.0f * scale;
+        const float coverH = 70.0f * scale;
+        const float boxW = 330.0f * scale;
+        const float boxH = coverH + pad * 2;
+        const ImVec2 boxMin(viewport->WorkPos.x + 16.0f * scale,
+                            viewport->WorkPos.y + viewport->WorkSize.y - 16.0f * scale - boxH);
+        const ImVec2 boxMax(boxMin.x + boxW, boxMin.y + boxH);
+        const float rounding = 8.0f * scale;
+        drawList->AddRectFilled(ImVec2(boxMin.x + 2 * scale, boxMin.y + 6 * scale),
+                                ImVec2(boxMax.x + 2 * scale, boxMax.y + 6 * scale), withAlpha(IM_COL32(0, 0, 0, 110)),
+                                rounding);
+        drawList->AddRectFilled(boxMin, boxMax, withAlpha(IM_COL32(0x0E, 0x13, 0x24, 235)), rounding);
+        drawList->AddRect(boxMin, boxMax, withAlpha(IM_COL32(0x34, 0x3E, 0x62, 255)), rounding);
+
+        const ImVec2 coverMin(boxMin.x + pad, boxMin.y + pad);
+        drawCover(coverMin, ImVec2(coverMin.x + coverW, coverMin.y + coverH), 4.0f * scale);
+
+        const float textX = coverMin.x + coverW + 12.0f * scale;
+        const float textW = boxMax.x - pad - textX;
+        const float totalTextH = smallSize + 4 * scale + largeSize + 4 * scale + smallSize + 6 * scale + 3 * scale;
+        float y = boxMin.y + (boxH - totalTextH) * 0.5f;
+        drawList->AddText(regular, smallSize, ImVec2(textX, y), withAlpha(IM_COL32(0x7C, 0x86, 0xA3, 255)),
+                          TR("INICIANDO"));
+        y += smallSize + 4 * scale;
+        ImGui::PushFont(bold, largeSize / fontRatio);
+        const std::string title = Ellipsize(game.title, textW);
+        ImGui::PopFont();
+        drawList->AddText(bold, largeSize, ImVec2(textX, y), withAlpha(kColText), title.c_str());
+        y += largeSize + 4 * scale;
+        ImGui::PushFont(regular, smallSize / fontRatio);
+        const std::string infoLine = Ellipsize(info, textW);
+        ImGui::PopFont();
+        drawList->AddText(regular, smallSize, ImVec2(textX, y), withAlpha(kColTextMuted), infoLine.c_str());
+        y += smallSize + 6 * scale;
+        const float barH = 3.0f * scale;
+        const float left = 1.0f - elapsed / duration;
+        drawList->AddRectFilled(ImVec2(textX, y), ImVec2(textX + textW, y + barH),
+                                withAlpha(IM_COL32(0x2A, 0x33, 0x52, 255)), barH * 0.5f);
+        drawList->AddRectFilled(ImVec2(textX, y), ImVec2(textX + textW * left, y + barH), withAlpha(kColAccentBright),
+                                barH * 0.5f);
+    } else {
+        // ---- Center box: dark screen, big cover, name, region, format and profile, "Carregando..." ----
+        const ImVec2 areaMin = viewport->WorkPos;
+        const ImVec2 areaMax(viewport->WorkPos.x + viewport->WorkSize.x, viewport->WorkPos.y + viewport->WorkSize.y);
+        drawList->AddRectFilled(areaMin, areaMax, withAlpha(IM_COL32(0x06, 0x08, 0x0F, 255)));
+
+        const float pad = 20.0f * scale;
+        const float gap = 10.0f * scale;
+        const float coverW = 128.0f * scale;
+        const float coverH = 160.0f * scale;
+        const float boxW = 300.0f * scale;
+        const float innerW = boxW - pad * 2;
+        const float boxH = pad + coverH + gap + largeSize * 1.2f + gap + smallSize + gap + 4 * scale + gap + smallSize +
+                           pad;
+        const ImVec2 boxMin(std::floor((areaMin.x + areaMax.x - boxW) * 0.5f),
+                            std::floor((areaMin.y + areaMax.y - boxH) * 0.5f));
+        const ImVec2 boxMax(boxMin.x + boxW, boxMin.y + boxH);
+        const float rounding = 10.0f * scale;
+        drawList->AddRectFilled(boxMin, boxMax, withAlpha(IM_COL32(0x12, 0x18, 0x29, 255)), rounding);
+        drawList->AddRect(boxMin, boxMax, withAlpha(IM_COL32(0x34, 0x3E, 0x62, 255)), rounding);
+
+        const float cx = (boxMin.x + boxMax.x) * 0.5f;
+        float y = boxMin.y + pad;
+        drawCover(ImVec2(cx - coverW * 0.5f, y), ImVec2(cx + coverW * 0.5f, y + coverH), 6.0f * scale);
+        y += coverH + gap;
+
+        auto centeredText = [&](ImFont *font, float size, ImU32 color, const std::string &text) {
+            ImGui::PushFont(font, size / fontRatio);
+            const std::string fitted = Ellipsize(text, innerW);
+            const float w = ImGui::CalcTextSize(fitted.c_str()).x;
+            ImGui::PopFont();
+            drawList->AddText(font, size, ImVec2(std::floor(cx - w * 0.5f), y), withAlpha(color), fitted.c_str());
+        };
+        const float titleSize = largeSize * 1.2f;
+        centeredText(bold, titleSize, kColText, game.title);
+        y += titleSize + gap;
+        centeredText(regular, smallSize, kColTextMuted, info);
+        y += smallSize + gap;
+
+        // Bar that fills up while the box is shown
+        const float barH = 4.0f * scale;
+        const float progress = std::min(1.0f, elapsed / (duration - fadeOut));
+        const float barX = boxMin.x + pad;
+        drawList->AddRectFilled(ImVec2(barX, y), ImVec2(barX + innerW, y + barH),
+                                withAlpha(IM_COL32(0x2A, 0x33, 0x52, 255)), barH * 0.5f);
+        drawList->AddRectFilled(ImVec2(barX, y), ImVec2(barX + innerW * progress, y + barH),
+                                withAlpha(kColAccentBright), barH * 0.5f);
+        y += barH + gap;
+        centeredText(regular, smallSize, IM_COL32(0x7C, 0x86, 0xA3, 255), TR("Carregando…"));
+    }
+}
+
+// =====================================================================================================================
 // Folder picker
 
 void GameLibraryView::OpenAddFolderDialog() {

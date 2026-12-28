@@ -416,4 +416,13 @@ T += [
 ("Exibir em grade","Grid view","Vista en cuadrícula"),
 ("Exibir em lista","List view","Vista en lista"),
 ("Procurar jogos novamente nas pastas","Scan the folders for games again","Volver a buscar juegos en las carpetas"),
+("Ao abrir um jogo:","When a game opens:","Al abrir un juego:"),
+("Caixa no canto","Box in the corner","Recuadro en la esquina"),
+("Caixa no centro","Box in the center","Recuadro en el centro"),
+("Não mostrar","Don't show","No mostrar"),
+("Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto","Shows the game's cover and name for a few seconds when it opens","Muestra la portada y el nombre del juego durante unos segundos al abrirlo"),
+("INICIANDO","STARTING","INICIANDO"),
+("Perfil","Profile","Perfil"),
+("Carregando…","Loading…","Cargando…"),
 ]
+

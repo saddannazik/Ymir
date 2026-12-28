@@ -598,6 +598,7 @@ int App::Run(const CommandLineOptions &options) {
         m_libraryLastDiscPath = m_context.state.loadedDiscImagePath;
         m_showGameLibrary = m_gameLibraryView.ShowOnStartup() && m_libraryLastDiscPath.empty();
     }
+    m_gameLibraryView.NotifyGameLoaded(m_libraryLastDiscPath); // e.g. a game opened by a desktop shortcut
 
     // Register SMPC data persistence callback
     m_context.saturn.instance->SMPC.SetPersistDataCallback(
@@ -3120,6 +3121,8 @@ void App::RunEmulator() {
                         if (!m_libraryLastDiscPath.empty()) {
                             m_showGameLibrary = false;
                         }
+                        // Visionmir: box with the cover and the name of the game
+                        m_gameLibraryView.NotifyGameLoaded(m_libraryLastDiscPath);
                     }
                 }
                 if (m_gameLibraryView.ConsumeLaunchRequest()) {
@@ -3176,6 +3179,7 @@ void App::RunEmulator() {
             // Draw windows and modals
             m_windowManagerService.DrawWindows();
             m_windowManagerService.DrawGenericModal();
+            m_gameLibraryView.DrawLaunchSplash();
 
             auto *viewport = ImGui::GetMainViewport();
 

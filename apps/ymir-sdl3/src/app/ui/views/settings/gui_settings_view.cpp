@@ -28,6 +28,23 @@ void GUISettingsView::Display() {
         ImGui::Checkbox(TR("Mostrar desempenho na barra de título"), &guiSettings.showPerformanceOnTitleBar));
     widgets::ExplanationTooltip("Mostra a velocidade da emulação e as taxas de quadros do VDP2, VDP1 e da interface na barra de título");
 
+    // Visionmir: box with the cover and the name of the game when it's opened
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(TR("Ao abrir um jogo:"));
+    ImGui::SameLine();
+    if (MakeDirty(ImGui::RadioButton(TR("Caixa no canto##launch_splash"), guiSettings.launchSplash == 0))) {
+        guiSettings.launchSplash = 0;
+    }
+    ImGui::SameLine();
+    if (MakeDirty(ImGui::RadioButton(TR("Caixa no centro##launch_splash"), guiSettings.launchSplash == 1))) {
+        guiSettings.launchSplash = 1;
+    }
+    ImGui::SameLine();
+    if (MakeDirty(ImGui::RadioButton(TR("Não mostrar##launch_splash"), guiSettings.launchSplash == 2))) {
+        guiSettings.launchSplash = 2;
+    }
+    widgets::ExplanationTooltip(TR("Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto"));
+
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);

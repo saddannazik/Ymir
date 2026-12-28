@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 394> kTable{{
+inline constexpr std::array<Entry, 402> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -407,6 +407,14 @@ inline constexpr std::array<Entry, 394> kTable{{
     {"Exibir em grade", "Grid view", "Vista en cuadrícula"},
     {"Exibir em lista", "List view", "Vista en lista"},
     {"Procurar jogos novamente nas pastas", "Scan the folders for games again", "Volver a buscar juegos en las carpetas"},
+    {"Ao abrir um jogo:", "When a game opens:", "Al abrir un juego:"},
+    {"Caixa no canto", "Box in the corner", "Recuadro en la esquina"},
+    {"Caixa no centro", "Box in the center", "Recuadro en el centro"},
+    {"Não mostrar", "Don't show", "No mostrar"},
+    {"Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto", "Shows the game's cover and name for a few seconds when it opens", "Muestra la portada y el nombre del juego durante unos segundos al abrirlo"},
+    {"INICIANDO", "STARTING", "INICIANDO"},
+    {"Perfil", "Profile", "Perfil"},
+    {"Carregando…", "Loading…", "Cargando…"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

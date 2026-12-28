@@ -1059,6 +1059,7 @@ void Settings::ResetToDefaults() {
     gui.rememberWindowGeometry = true;
     gui.showMessages = true;
     gui.showGameNameOnTitleBar = true;
+    gui.launchSplash = 0;
     gui.showPerformanceOnTitleBar = true;
     gui.showFrameRateOSD = false;
     gui.frameRateOSDPosition = GUI::FrameRateOSDPosition::TopRight;
@@ -1317,6 +1318,8 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblGUI, "RememberWindowGeometry", gui.rememberWindowGeometry);
         Parse(tblGUI, "ShowMessages", gui.showMessages);
         Parse(tblGUI, "ShowGameNameOnTitleBar", gui.showGameNameOnTitleBar);
+        Parse(tblGUI, "LaunchSplash", gui.launchSplash);
+        gui.launchSplash = std::clamp(gui.launchSplash, 0, 2);
         Parse(tblGUI, "ShowPerformanceOnTitleBar", gui.showPerformanceOnTitleBar);
         Parse(tblGUI, "ShowFrameRateOSD", gui.showFrameRateOSD);
         Parse(tblGUI, "FrameRateOSDPosition", gui.frameRateOSDPosition);
@@ -1997,6 +2000,7 @@ SettingsSaveResult Settings::Save() {
             {"RememberWindowGeometry", gui.rememberWindowGeometry},
             {"ShowMessages", gui.showMessages},
             {"ShowGameNameOnTitleBar", gui.showGameNameOnTitleBar},
+            {"LaunchSplash", gui.launchSplash},
             {"ShowPerformanceOnTitleBar", gui.showPerformanceOnTitleBar},
             {"ShowFrameRateOSD", gui.showFrameRateOSD},
             {"FrameRateOSDPosition", ToTOML(gui.frameRateOSDPosition)},

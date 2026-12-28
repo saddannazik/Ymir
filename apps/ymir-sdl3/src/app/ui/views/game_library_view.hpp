@@ -41,6 +41,12 @@ public:
     /// @brief Returns true once after a game was launched from the library, so that the caller can hide it.
     bool ConsumeLaunchRequest();
 
+    /// @brief Visionmir: shows the box with the cover and the name of a game that was just opened (from anywhere).
+    void NotifyGameLoaded(const std::filesystem::path &discPath);
+
+    /// @brief Visionmir: draws that box, if it's showing. Call once per frame, after the windows.
+    void DrawLaunchSplash();
+
 private:
     SharedContext &m_context;
     widgets::AvatarCache m_avatars{m_context};
@@ -63,6 +69,15 @@ private:
     };
 
     std::vector<Game> m_games;
+
+    // Visionmir: box shown when a game is opened
+    struct LaunchSplash {
+        bool active = false;
+        int mode = 0; // 0 = corner, 1 = center
+        double start = -1.0; // ImGui time of the first frame drawn
+        Game game;
+        std::string profile;
+    } m_splash;
 
     void Scan();
 
