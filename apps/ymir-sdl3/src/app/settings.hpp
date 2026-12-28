@@ -189,7 +189,12 @@ struct Settings {
         bool rememberWindowGeometry;
         bool showMessages;
         bool showGameNameOnTitleBar;
-        int launchSplash; // Visionmir: box shown when a game is opened (0 = corner, 1 = center, 2 = none)
+        // Visionmir: box with the cover and the name of the game, shown when a game is opened
+        bool launchBox;
+        int launchBoxMode;     // 0 = small, 1 = big (in the center)
+        int launchBoxPosition; // small box: 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right,
+                               // 4 = top center, 5 = bottom center
+        int launchBoxSeconds;  // 4 to 8
         bool showPerformanceOnTitleBar;
         bool showFrameRateOSD;
         FrameRateOSDPosition frameRateOSDPosition;

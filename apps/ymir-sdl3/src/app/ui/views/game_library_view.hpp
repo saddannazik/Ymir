@@ -73,7 +73,9 @@ private:
     // Visionmir: box shown when a game is opened
     struct LaunchSplash {
         bool active = false;
-        int mode = 0; // 0 = corner, 1 = center
+        int mode = 0;      // 0 = small, 1 = big (in the center)
+        int position = 0;  // small box: see Settings::GUI::launchBoxPosition
+        float seconds = 4; // how long it's shown
         double start = -1.0; // ImGui time of the first frame drawn
         Game game;
         std::string profile;

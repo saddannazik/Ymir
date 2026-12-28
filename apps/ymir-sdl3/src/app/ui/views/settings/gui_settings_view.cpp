@@ -28,22 +28,6 @@ void GUISettingsView::Display() {
         ImGui::Checkbox(TR("Mostrar desempenho na barra de título"), &guiSettings.showPerformanceOnTitleBar));
     widgets::ExplanationTooltip("Mostra a velocidade da emulação e as taxas de quadros do VDP2, VDP1 e da interface na barra de título");
 
-    // Visionmir: box with the cover and the name of the game when it's opened
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(TR("Ao abrir um jogo:"));
-    ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton(TR("Caixa no canto##launch_splash"), guiSettings.launchSplash == 0))) {
-        guiSettings.launchSplash = 0;
-    }
-    ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton(TR("Caixa no centro##launch_splash"), guiSettings.launchSplash == 1))) {
-        guiSettings.launchSplash = 1;
-    }
-    ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton(TR("Não mostrar##launch_splash"), guiSettings.launchSplash == 2))) {
-        guiSettings.launchSplash = 2;
-    }
-    widgets::ExplanationTooltip(TR("Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto"));
 
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -153,6 +137,57 @@ void GUISettingsView::Display() {
         "Ligado, o indicador aparece sempre que a velocidade for diferente de 100%.\n"
         "Desligado, só aparece no modo turbo.\n"
         "O indicador sempre aparece com o jogo pausado ou voltando no tempo.");
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Visionmir: box with the cover and the name of the game when it's opened
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::SeparatorText(TR("Ao abrir um jogo"));
+    ImGui::PopFont();
+
+    MakeDirty(ImGui::Checkbox(TR("Mostrar caixa"), &guiSettings.launchBox));
+    widgets::ExplanationTooltip(TR("Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto"));
+
+    ImGui::Indent();
+    ImGui::BeginDisabled(!guiSettings.launchBox);
+
+    ImGui::TextUnformatted(TR("Modo da caixa"));
+    if (MakeDirty(ImGui::RadioButton(TR("Pequena##launch_box_mode"), guiSettings.launchBoxMode == 0))) {
+        guiSettings.launchBoxMode = 0;
+    }
+    ImGui::SameLine();
+    if (MakeDirty(ImGui::RadioButton(TR("Grande (no centro)##launch_box_mode"), guiSettings.launchBoxMode == 1))) {
+        guiSettings.launchBoxMode = 1;
+    }
+
+    ImGui::BeginDisabled(guiSettings.launchBoxMode != 0);
+    ImGui::TextUnformatted(TR("Posição da caixa pequena"));
+    {
+        static constexpr const char *kPositions[] = {
+            "Canto inferior esquerdo##launch_box_pos", "Canto inferior direito##launch_box_pos",
+            "Canto superior esquerdo##launch_box_pos", "Canto superior direito##launch_box_pos",
+            "Centro superior##launch_box_pos",         "Centro inferior##launch_box_pos",
+        };
+        // Two rows of three, lined up in columns
+        if (ImGui::BeginTable("##launch_box_positions", 3, ImGuiTableFlags_SizingFixedFit)) {
+            for (int i = 0; i < 6; ++i) {
+                ImGui::TableNextColumn();
+                if (MakeDirty(ImGui::RadioButton(TR(kPositions[i]), guiSettings.launchBoxPosition == i))) {
+                    guiSettings.launchBoxPosition = i;
+                }
+            }
+            ImGui::EndTable();
+        }
+    }
+    ImGui::EndDisabled();
+
+    ImGui::TextUnformatted(TR("Tempo da barra de carregamento"));
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 18.0f);
+    MakeDirty(ImGui::SliderInt("##launch_box_seconds", &guiSettings.launchBoxSeconds, 4, 8, "%d s",
+                               ImGuiSliderFlags_AlwaysClamp));
+
+    ImGui::EndDisabled();
+    ImGui::Unindent();
 }
 
 } // namespace app::ui

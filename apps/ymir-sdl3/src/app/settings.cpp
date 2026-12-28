@@ -1059,7 +1059,10 @@ void Settings::ResetToDefaults() {
     gui.rememberWindowGeometry = true;
     gui.showMessages = true;
     gui.showGameNameOnTitleBar = true;
-    gui.launchSplash = 0;
+    gui.launchBox = true;
+    gui.launchBoxMode = 0;
+    gui.launchBoxPosition = 0;
+    gui.launchBoxSeconds = 4;
     gui.showPerformanceOnTitleBar = true;
     gui.showFrameRateOSD = false;
     gui.frameRateOSDPosition = GUI::FrameRateOSDPosition::TopRight;
@@ -1318,8 +1321,23 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblGUI, "RememberWindowGeometry", gui.rememberWindowGeometry);
         Parse(tblGUI, "ShowMessages", gui.showMessages);
         Parse(tblGUI, "ShowGameNameOnTitleBar", gui.showGameNameOnTitleBar);
-        Parse(tblGUI, "LaunchSplash", gui.launchSplash);
-        gui.launchSplash = std::clamp(gui.launchSplash, 0, 2);
+        {
+            // Older option of the test builds: 0 = corner, 1 = center, 2 = none
+            int launchSplash = -1;
+            Parse(tblGUI, "LaunchSplash", launchSplash);
+            if (launchSplash == 1) {
+                gui.launchBoxMode = 1;
+            } else if (launchSplash == 2) {
+                gui.launchBox = false;
+            }
+        }
+        Parse(tblGUI, "LaunchBox", gui.launchBox);
+        Parse(tblGUI, "LaunchBoxMode", gui.launchBoxMode);
+        Parse(tblGUI, "LaunchBoxPosition", gui.launchBoxPosition);
+        Parse(tblGUI, "LaunchBoxSeconds", gui.launchBoxSeconds);
+        gui.launchBoxMode = std::clamp(gui.launchBoxMode, 0, 1);
+        gui.launchBoxPosition = std::clamp(gui.launchBoxPosition, 0, 5);
+        gui.launchBoxSeconds = std::clamp(gui.launchBoxSeconds, 4, 8);
         Parse(tblGUI, "ShowPerformanceOnTitleBar", gui.showPerformanceOnTitleBar);
         Parse(tblGUI, "ShowFrameRateOSD", gui.showFrameRateOSD);
         Parse(tblGUI, "FrameRateOSDPosition", gui.frameRateOSDPosition);
@@ -2000,7 +2018,10 @@ SettingsSaveResult Settings::Save() {
             {"RememberWindowGeometry", gui.rememberWindowGeometry},
             {"ShowMessages", gui.showMessages},
             {"ShowGameNameOnTitleBar", gui.showGameNameOnTitleBar},
-            {"LaunchSplash", gui.launchSplash},
+            {"LaunchBox", gui.launchBox},
+            {"LaunchBoxMode", gui.launchBoxMode},
+            {"LaunchBoxPosition", gui.launchBoxPosition},
+            {"LaunchBoxSeconds", gui.launchBoxSeconds},
             {"ShowPerformanceOnTitleBar", gui.showPerformanceOnTitleBar},
             {"ShowFrameRateOSD", gui.showFrameRateOSD},
             {"FrameRateOSDPosition", ToTOML(gui.frameRateOSDPosition)},

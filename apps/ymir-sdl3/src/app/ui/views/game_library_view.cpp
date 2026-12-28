@@ -705,7 +705,7 @@ void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
         return;
     }
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();
-    if (settings.gui.launchSplash != 0 && settings.gui.launchSplash != 1) {
+    if (!settings.gui.launchBox) {
         return;
     }
 
@@ -742,7 +742,9 @@ void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
     }
 
     m_splash.profile = m_context.profile.GetUserProfile();
-    m_splash.mode = settings.gui.launchSplash;
+    m_splash.mode = settings.gui.launchBoxMode;
+    m_splash.position = settings.gui.launchBoxPosition;
+    m_splash.seconds = (float)std::clamp(settings.gui.launchBoxSeconds, 4, 8);
     m_splash.start = -1.0;
     m_splash.active = true;
 }
@@ -758,7 +760,7 @@ void GameLibraryView::DrawLaunchSplash() {
     }
     const float elapsed = (float)(now - m_splash.start);
     const bool center = m_splash.mode == 1;
-    const float duration = center ? 2.0f : 4.0f;
+    const float duration = m_splash.seconds;
     const float fadeIn = center ? 0.0f : 0.25f;
     const float fadeOut = center ? 0.4f : 0.5f;
     if (elapsed >= duration) {
@@ -834,8 +836,21 @@ void GameLibraryView::DrawLaunchSplash() {
         const float coverH = 70.0f * scale;
         const float boxW = 330.0f * scale;
         const float boxH = coverH + pad * 2;
-        const ImVec2 boxMin(viewport->WorkPos.x + 16.0f * scale,
-                            viewport->WorkPos.y + viewport->WorkSize.y - 16.0f * scale - boxH);
+        const float margin = 16.0f * scale;
+        const float leftX = viewport->WorkPos.x + margin;
+        const float rightX = viewport->WorkPos.x + viewport->WorkSize.x - margin - boxW;
+        const float centerX = std::floor(viewport->WorkPos.x + (viewport->WorkSize.x - boxW) * 0.5f);
+        const float topY = viewport->WorkPos.y + margin;
+        const float bottomY = viewport->WorkPos.y + viewport->WorkSize.y - margin - boxH;
+        ImVec2 boxMin(leftX, bottomY);
+        switch (m_splash.position) {
+        case 1: boxMin = ImVec2(rightX, bottomY); break;
+        case 2: boxMin = ImVec2(leftX, topY); break;
+        case 3: boxMin = ImVec2(rightX, topY); break;
+        case 4: boxMin = ImVec2(centerX, topY); break;
+        case 5: boxMin = ImVec2(centerX, bottomY); break;
+        default: break;
+        }
         const ImVec2 boxMax(boxMin.x + boxW, boxMin.y + boxH);
         const float rounding = 8.0f * scale;
         drawList->AddRectFilled(ImVec2(boxMin.x + 2 * scale, boxMin.y + 6 * scale),

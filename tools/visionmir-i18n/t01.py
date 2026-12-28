@@ -424,5 +424,19 @@ T += [
 ("INICIANDO","STARTING","INICIANDO"),
 ("Perfil","Profile","Perfil"),
 ("Carregando…","Loading…","Cargando…"),
+("Ao abrir um jogo","When a game opens","Al abrir un juego"),
+("Mostrar caixa","Show box","Mostrar recuadro"),
+("Modo da caixa","Box mode","Modo del recuadro"),
+("Pequena","Small","Pequeño"),
+("Grande (no centro)","Large (in the center)","Grande (en el centro)"),
+("Posição da caixa pequena","Position of the small box","Posición del recuadro pequeño"),
+("Canto inferior esquerdo","Bottom left corner","Esquina inferior izquierda"),
+("Canto inferior direito","Bottom right corner","Esquina inferior derecha"),
+("Canto superior esquerdo","Top left corner","Esquina superior izquierda"),
+("Canto superior direito","Top right corner","Esquina superior derecha"),
+("Centro superior","Top center","Centro superior"),
+("Centro inferior","Bottom center","Centro inferior"),
+("Tempo da barra de carregamento","Loading bar time","Tiempo de la barra de carga"),
 ]
+
 
