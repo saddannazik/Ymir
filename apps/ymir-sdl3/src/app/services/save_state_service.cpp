@@ -135,10 +135,10 @@ std::unique_ptr<ymir::savestate::SaveState> SaveStateService::PopUndoLoadState()
 }
 
 void SaveStateService::LoadSaveStates() {
+    UpdateGameStatesFolder();
     WriteSaveStateMeta();
 
-    auto basePath = m_context.profile.GetPath(app::ProfilePath::SaveStates);
-    auto gameStatesPath = basePath / ymir::ToString(m_context.saturn.instance->GetDiscHash());
+    auto gameStatesPath = GameStatesPath(m_context.saturn.instance->GetDiscHash());
 
     auto &saves = *this;
     for (const auto &slotMeta : saves.List()) {
@@ -186,8 +186,7 @@ void SaveStateService::LoadSaveStates() {
 }
 
 void SaveStateService::ClearSaveStates() {
-    auto basePath = m_context.profile.GetPath(app::ProfilePath::SaveStates);
-    auto gameStatesPath = basePath / ymir::ToString(m_context.saturn.instance->GetDiscHash());
+    auto gameStatesPath = GameStatesPath(m_context.saturn.instance->GetDiscHash());
 
     auto &saves = *this;
 
@@ -234,8 +233,7 @@ void SaveStateService::PersistSaveState(std::size_t slotIndex) {
         auto save = [&](const std::unique_ptr<ymir::savestate::SaveState> &state, std::string name) {
             if (state) {
                 // Create directory for this game's save states
-                auto basePath = m_context.profile.GetPath(app::ProfilePath::SaveStates);
-                auto gameStatesPath = basePath / ymir::ToString(state->discHash);
+                auto gameStatesPath = GameStatesPath(state->discHash);
                 std::filesystem::create_directories(gameStatesPath);
 
                 // Write save state
@@ -257,8 +255,7 @@ void SaveStateService::PersistSaveState(std::size_t slotIndex) {
 }
 
 void SaveStateService::WriteSaveStateMeta() {
-    auto basePath = m_context.profile.GetPath(app::ProfilePath::SaveStates);
-    auto gameStatesPath = basePath / ymir::ToString(m_context.saturn.instance->GetDiscHash());
+    auto gameStatesPath = GameStatesPath(m_context.saturn.instance->GetDiscHash());
     auto gameMetaPath = gameStatesPath / "meta.txt";
 
     // No need to write the meta file if it exists and is recent enough
@@ -311,6 +308,118 @@ void SaveStateService::WriteSaveStateMeta() {
         }
         fmt::format_to(iter, "\n");
     }
+}
+
+// Visionmir: save state folders named after the game
+
+namespace {
+
+// Game file name without the characters that Windows doesn't accept in folder names
+std::string StatesFolderName(const std::filesystem::path &discPath) {
+    std::u8string stem = discPath.stem().u8string();
+    std::string name(stem.begin(), stem.end());
+    std::string out;
+    out.reserve(name.size());
+    for (char c : name) {
+        const unsigned char uc = static_cast<unsigned char>(c);
+        if (uc < 0x20 || c == '<' || c == '>' || c == ':' || c == '"' || c == '/' || c == '\\' || c == '|' ||
+            c == '?' || c == '*') {
+            out += '_';
+        } else {
+            out += c;
+        }
+    }
+    while (!out.empty() && (out.back() == ' ' || out.back() == '.')) {
+        out.pop_back();
+    }
+    if (out.size() > 80) {
+        out.resize(80);
+        // don't leave half of a multi-byte character at the end
+        while (!out.empty() && (static_cast<unsigned char>(out.back()) & 0xC0) == 0x80) {
+            out.pop_back();
+        }
+        if (!out.empty() && (static_cast<unsigned char>(out.back()) & 0x80) != 0) {
+            out.pop_back();
+        }
+        while (!out.empty() && (out.back() == ' ' || out.back() == '.')) {
+            out.pop_back();
+        }
+    }
+    return out;
+}
+
+std::filesystem::path PathFromUTF8(const std::string &text) {
+    return std::filesystem::path(std::u8string(text.begin(), text.end()));
+}
+
+// Existing folder of a game: the old one named with the whole hash, or one ending with " [<start of the hash>]"
+std::filesystem::path FindStatesFolder(const std::filesystem::path &base, const std::string &hash) {
+    std::error_code ec{};
+    if (std::filesystem::is_directory(base / hash, ec)) {
+        return base / hash;
+    }
+    const std::string tag = fmt::format(" [{}]", hash.substr(0, 8));
+    for (const auto &entry : std::filesystem::directory_iterator(base, ec)) {
+        if (!entry.is_directory(ec)) {
+            continue;
+        }
+        const std::u8string u8name = entry.path().filename().u8string();
+        const std::string name(u8name.begin(), u8name.end());
+        if (name.size() > tag.size() && name.compare(name.size() - tag.size(), tag.size(), tag) == 0) {
+            return entry.path();
+        }
+    }
+    return {};
+}
+
+} // namespace
+
+std::filesystem::path SaveStateService::GameStatesPath(const ymir::XXH128Hash &hash) {
+    const auto base = m_context.profile.GetPath(app::ProfilePath::SaveStates);
+    const std::string hashStr = ymir::ToString(hash);
+    if (!m_gameStatesPath.empty() && hashStr == m_gameStatesHash && base == m_gameStatesBase) {
+        return m_gameStatesPath;
+    }
+    if (auto existing = FindStatesFolder(base, hashStr); !existing.empty()) {
+        return existing;
+    }
+    return base / hashStr;
+}
+
+std::filesystem::path SaveStateService::CurrentGameStatesPath() {
+    return GameStatesPath(m_context.saturn.instance->GetDiscHash());
+}
+
+void SaveStateService::UpdateGameStatesFolder() {
+    const auto base = m_context.profile.GetPath(app::ProfilePath::SaveStates);
+    const std::string hashStr = ymir::ToString(m_context.saturn.instance->GetDiscHash());
+    m_gameStatesBase = base;
+    m_gameStatesHash = hashStr;
+    m_gameStatesPath.clear();
+
+    const std::string name = StatesFolderName(m_context.state.loadedDiscImagePath);
+    if (name.empty()) {
+        // No file name (e.g. a real CD drive): keep the folder named with the hash
+        m_gameStatesPath = FindStatesFolder(base, hashStr);
+        if (m_gameStatesPath.empty()) {
+            m_gameStatesPath = base / hashStr;
+        }
+        return;
+    }
+
+    const auto wanted = base / PathFromUTF8(fmt::format("{} [{}]", name, hashStr.substr(0, 8)));
+    const auto existing = FindStatesFolder(base, hashStr);
+    std::error_code ec{};
+    if (!existing.empty() && existing != wanted && !std::filesystem::exists(wanted, ec)) {
+        // Old folder (only numbers) or the game file was renamed: give the folder the current name
+        std::filesystem::rename(existing, wanted, ec);
+        if (ec) {
+            devlog::warn<grp::base>("Could not rename save states folder {} to {}: {}", existing, wanted, ec.message());
+            m_gameStatesPath = existing;
+            return;
+        }
+    }
+    m_gameStatesPath = wanted;
 }
 
 void SaveStateService::LoadDebuggerState() {

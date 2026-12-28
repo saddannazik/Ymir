@@ -138,7 +138,20 @@ public:
     /// @brief Checks if debugger breakpoints have changed and saves them if needed.
     void CheckDebuggerStateDirty();
 
+    /// @brief Visionmir: folder with the save states of the current game: "<game file name> [<start of the disc
+    /// hash>]" inside the save states folder (older folders named only with the hash are renamed once).
+    std::filesystem::path CurrentGameStatesPath();
+
 private:
+    /// @brief Visionmir: folder with the save states of the game with the given disc hash.
+    std::filesystem::path GameStatesPath(const ymir::XXH128Hash &hash);
+
+    /// @brief Visionmir: works out (and renames, if needed) the folder of the game that was just loaded.
+    void UpdateGameStatesFolder();
+
+    std::filesystem::path m_gameStatesBase{}; // save states folder the cache below is for
+    std::string m_gameStatesHash{};           // disc hash the cache below is for
+    std::filesystem::path m_gameStatesPath{}; // folder of that game
     SharedContext &m_context;
     Settings &m_settings;
 

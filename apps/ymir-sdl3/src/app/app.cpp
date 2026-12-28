@@ -2550,8 +2550,9 @@ void App::RunEmulator() {
                         }
                     }
                     if (ImGui::MenuItem(TR("Abrir pasta dos estados salvos"))) {
-                        auto path = m_context.profile.GetPath(ProfilePath::SaveStates) /
-                                    ToString(m_context.saturn.instance->GetDiscHash());
+                        auto path = m_saveStateService.CurrentGameStatesPath();
+                        std::error_code ec{};
+                        std::filesystem::create_directories(path, ec);
 
                         SDL_OpenURL(fmt::format("file:///{}", path).c_str());
                     }
