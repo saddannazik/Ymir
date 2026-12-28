@@ -190,6 +190,7 @@ struct Settings {
         bool showMessages;
         bool showGameNameOnTitleBar;
         // Visionmir: box with the cover and the name of the game, shown when a game is opened
+        bool showAdvancedMenu; // Visionmir: "Avançado" menu in the menu bar (hidden by default)
         bool launchBox;
         int launchBoxMode;     // 0 = small, 1 = big (in the center)
         int launchBoxPosition; // small box: 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right,

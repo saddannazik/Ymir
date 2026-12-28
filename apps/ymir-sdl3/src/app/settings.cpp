@@ -1059,6 +1059,7 @@ void Settings::ResetToDefaults() {
     gui.rememberWindowGeometry = true;
     gui.showMessages = true;
     gui.showGameNameOnTitleBar = true;
+    gui.showAdvancedMenu = false;
     gui.launchBox = true;
     gui.launchBoxMode = 0;
     gui.launchBoxPosition = 0;
@@ -1331,6 +1332,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                 gui.launchBox = false;
             }
         }
+        Parse(tblGUI, "ShowAdvancedMenu", gui.showAdvancedMenu);
         Parse(tblGUI, "LaunchBox", gui.launchBox);
         Parse(tblGUI, "LaunchBoxMode", gui.launchBoxMode);
         Parse(tblGUI, "LaunchBoxPosition", gui.launchBoxPosition);
@@ -2018,6 +2020,7 @@ SettingsSaveResult Settings::Save() {
             {"RememberWindowGeometry", gui.rememberWindowGeometry},
             {"ShowMessages", gui.showMessages},
             {"ShowGameNameOnTitleBar", gui.showGameNameOnTitleBar},
+            {"ShowAdvancedMenu", gui.showAdvancedMenu},
             {"LaunchBox", gui.launchBox},
             {"LaunchBoxMode", gui.launchBoxMode},
             {"LaunchBoxPosition", gui.launchBoxPosition},
