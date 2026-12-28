@@ -1540,7 +1540,20 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     auto openFolder = [](const fs::path &folder) {
         std::error_code ec;
         fs::create_directories(folder, ec);
-        SDL_OpenURL(("file:///" + ToUTF8(folder)).c_str());
+        // Spaces, brackets and accents are written as %XX, otherwise Windows may open another folder instead
+        std::string url = "file:///";
+        for (const char c : ToUTF8(folder.lexically_normal())) {
+            const unsigned char uc = static_cast<unsigned char>(c);
+            const bool ascii = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+            if (ascii || c == '-' || c == '_' || c == '.' || c == '~' || c == '/' || c == ':') {
+                url += c;
+            } else if (c == '\\') {
+                url += '/';
+            } else {
+                url += fmt::format("%{:02X}", uc);
+            }
+        }
+        SDL_OpenURL(url.c_str());
     };
     auto label = [](const char *icon, const char *text) { return fmt::format("{}  {}", icon, TR(text)); };
 
