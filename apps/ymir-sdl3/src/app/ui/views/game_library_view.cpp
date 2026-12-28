@@ -865,7 +865,7 @@ void GameLibraryView::DrawLaunchSplash() {
         drawList->AddText(regular, smallSize, ImVec2(textX, y), withAlpha(kColTextMuted), infoLine.c_str());
         y += smallSize + 6 * scale;
         const float barH = 3.0f * scale;
-        const float left = 1.0f - elapsed / duration;
+        const float left = std::min(1.0f, elapsed / (duration - fadeOut)); // fills up, like a loading bar
         drawList->AddRectFilled(ImVec2(textX, y), ImVec2(textX + textW, y + barH),
                                 withAlpha(IM_COL32(0x2A, 0x33, 0x52, 255)), barH * 0.5f);
         drawList->AddRectFilled(ImVec2(textX, y), ImVec2(textX + textW * left, y + barH), withAlpha(kColAccentBright),
