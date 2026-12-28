@@ -188,6 +188,9 @@ void GUISettingsView::Display() {
 
     ImGui::EndDisabled();
     ImGui::Unindent();
+
+    // Empty space at the end, so the last option isn't stuck to the bottom of the window
+    ImGui::Dummy(ImVec2(0.0f, ImGui::GetFontSize() * 1.5f));
 }
 
 } // namespace app::ui
