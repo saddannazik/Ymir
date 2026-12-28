@@ -2384,9 +2384,8 @@ void App::RunEmulator() {
             if (ImGui::BeginMainMenuBar()) {
                 ImGui::PopStyleVar();
                 if (ImGui::BeginMenu(TR("Arquivo"))) {
-                    // Visionmir game library
-                    ImGui::MenuItem(TR("Biblioteca de jogos"), nullptr, &m_showGameLibrary);
-                    ImGui::Separator();
+                    // Visionmir: the old "Biblioteca de jogos" toggle was removed (unchecking it hid the library and left
+                    // an empty screen); the Home button goes back to the library
 
                     // CD drive
                     if (ImGui::MenuItem(TR("Carregar imagem de disco"),
