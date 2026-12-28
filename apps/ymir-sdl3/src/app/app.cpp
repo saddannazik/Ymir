@@ -2796,6 +2796,11 @@ void App::RunEmulator() {
                                         &rewindEnabled)) {
                         ToggleRewindBuffer();
                     }
+                    // Visionmir: closes only the game and goes back to the library (same as the Home button)
+                    ImGui::Separator();
+                    if (ImGui::MenuItem(TR("Voltar para biblioteca"), nullptr, false, !m_showGameLibrary)) {
+                        m_context.homeRequested = true;
+                    }
                     ImGui::EndMenu();
                 }
                 if (ImGui::BeginMenu(TR("Configurações"))) {

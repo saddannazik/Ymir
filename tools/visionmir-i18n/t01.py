@@ -437,6 +437,8 @@ T += [
 ("Centro superior","Top center","Centro superior"),
 ("Centro inferior","Bottom center","Centro inferior"),
 ("Tempo da barra de carregamento","Loading bar time","Tiempo de la barra de carga"),
+("Voltar para biblioteca","Back to library","Volver a la biblioteca"),
 ]
+
 
 
