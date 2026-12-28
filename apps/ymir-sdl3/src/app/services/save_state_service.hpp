@@ -9,10 +9,19 @@
 #include <app/shared_context.hpp>
 
 #include <array>
+#include <filesystem>
+#include <string>
 #include <mutex>
 #include <vector>
 
 namespace app::services {
+
+/// @brief Visionmir: name used for a game's save states folder, from the game's file name.
+std::string SaveStatesFolderName(const std::filesystem::path &discPath);
+
+/// @brief Visionmir: existing save states folder of the game with the given file ("<name> [<hash>]"), or an empty
+/// path if there is none yet (the game was never opened since folders got names).
+std::filesystem::path FindSaveStatesFolderByName(const std::filesystem::path &base, const std::filesystem::path &discPath);
 
 class SaveStateService {
 public:

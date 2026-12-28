@@ -9,6 +9,7 @@
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/services/graphics_service.hpp>
+#include <app/services/save_state_service.hpp>
 #include <app/i18n.hpp>
 #include <app/user_profiles.hpp>
 #include <app/ui/fonts/IconsMaterialSymbols.h>
@@ -1570,7 +1571,10 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
         openFolder(profile.GetPath(ProfilePath::CartridgeBackups));
     }
     if (ImGui::MenuItem(label(ICON_MS_HISTORY, "Save States").c_str())) {
-        openFolder(profile.GetPath(ProfilePath::SaveStates));
+        // The game's own folder; a game that was never opened has none yet, so the main folder opens instead
+        const auto base = profile.GetPath(ProfilePath::SaveStates);
+        const auto gameFolder = services::FindSaveStatesFolderByName(base, game.path);
+        openFolder(gameFolder.empty() ? base : gameFolder);
     }
     if (ImGui::MenuItem(label(ICON_MS_UPLOAD_FILE, "Saves exportados").c_str())) {
         openFolder(profile.GetPath(ProfilePath::ExportedBackups));

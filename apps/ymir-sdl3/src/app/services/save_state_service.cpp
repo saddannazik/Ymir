@@ -315,7 +315,7 @@ void SaveStateService::WriteSaveStateMeta() {
 namespace {
 
 // Game file name without the characters that Windows doesn't accept in folder names
-std::string StatesFolderName(const std::filesystem::path &discPath) {
+std::string StatesFolderNameImpl(const std::filesystem::path &discPath) {
     std::u8string stem = discPath.stem().u8string();
     std::string name(stem.begin(), stem.end());
     std::string out;
@@ -374,6 +374,40 @@ std::filesystem::path FindStatesFolder(const std::filesystem::path &base, const 
 
 } // namespace
 
+std::string SaveStatesFolderName(const std::filesystem::path &discPath) {
+    return StatesFolderNameImpl(discPath);
+}
+
+std::filesystem::path FindSaveStatesFolderByName(const std::filesystem::path &base,
+                                                 const std::filesystem::path &discPath) {
+    const std::string name = StatesFolderNameImpl(discPath);
+    if (name.empty()) {
+        return {};
+    }
+    // "<name> [xxxxxxxx]"
+    const std::string prefix = name + " [";
+    std::filesystem::path found{};
+    std::filesystem::file_time_type foundTime{};
+    std::error_code ec{};
+    for (const auto &entry : std::filesystem::directory_iterator(base, ec)) {
+        if (!entry.is_directory(ec)) {
+            continue;
+        }
+        const std::u8string u8name = entry.path().filename().u8string();
+        const std::string folder(u8name.begin(), u8name.end());
+        if (folder.size() == prefix.size() + 9 && folder.compare(0, prefix.size(), prefix) == 0 &&
+            folder.back() == ']') {
+            // Two discs with the same file name: the one used last
+            const auto time = std::filesystem::last_write_time(entry.path(), ec);
+            if (found.empty() || time > foundTime) {
+                found = entry.path();
+                foundTime = time;
+            }
+        }
+    }
+    return found;
+}
+
 std::filesystem::path SaveStateService::GameStatesPath(const ymir::XXH128Hash &hash) {
     const auto base = m_context.profile.GetPath(app::ProfilePath::SaveStates);
     const std::string hashStr = ymir::ToString(hash);
@@ -397,7 +431,7 @@ void SaveStateService::UpdateGameStatesFolder() {
     m_gameStatesHash = hashStr;
     m_gameStatesPath.clear();
 
-    const std::string name = StatesFolderName(m_context.state.loadedDiscImagePath);
+    const std::string name = StatesFolderNameImpl(m_context.state.loadedDiscImagePath);
     if (name.empty()) {
         // No file name (e.g. a real CD drive): keep the folder named with the hash
         m_gameStatesPath = FindStatesFolder(base, hashStr);
