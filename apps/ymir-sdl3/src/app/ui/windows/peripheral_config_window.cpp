@@ -119,6 +119,7 @@ void PeripheralConfigWindow::TakeSnapshot() {
         m_snapshot.stickShortcuts[port] = settings.input.ports[port].pro.stickShortcuts;
     }
     m_snapshot.home = settings.input.ports[0].home.elements;
+    m_snapshot.select = settings.input.ports[0].select.elements;
     m_snapshot.deadzone = settings.input.gamepad.lsDeadzone;
     m_snapshot.valid = true;
 }
@@ -149,6 +150,7 @@ void PeripheralConfigWindow::RestoreSnapshot() {
         }
     }
     settings.input.ports[0].home.elements = m_snapshot.home;
+    settings.input.ports[0].select.elements = m_snapshot.select;
     settings.input.gamepad.lsDeadzone = m_snapshot.deadzone;
     if (settings.input.multitap.Get() != m_snapshot.multitap) {
         settings.input.multitap = m_snapshot.multitap;
@@ -713,6 +715,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         });
         // With Pro Controller mode on, the page shows the modern controller and the trigger mirror lists
         ControlPadConfigView::ProUi proUi{portSettings.pro, device >= 0};
+        proUi.select = portIndex == 0 ? &portSettings.select : nullptr;
         m_controlPadView.Display(ControlPadConfigView::PadBinds::From(portSettings.controlPad.binds),
                                  proPage ? ControlPadConfigView::PadKind::ProPad
                                          : ControlPadConfigView::PadKind::ControlPad,

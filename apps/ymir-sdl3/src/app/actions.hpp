@@ -309,6 +309,7 @@ namespace shuttle_mouse {
 namespace visionmir {
 
     DEF_ACTION(Home)::Trigger(ACTION_ID, "Visionmir", "Home (close the game and return to the library)");
+    DEF_ACTION(Select)::Trigger(ACTION_ID, "Visionmir", "Select (modern controller; no function on the Saturn)");
 
 } // namespace visionmir
 

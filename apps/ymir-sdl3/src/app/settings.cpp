@@ -1021,6 +1021,7 @@ Settings::Settings(SharedContext &sharedCtx) noexcept
         mapShuttleMouse(m_shuttleMouseInputs[i], input.ports[i].shuttleMouse.binds);
     }
     mapInput(m_homeInputs, input.ports[0].home);
+    mapInput(m_homeInputs, input.ports[0].select);
 
     ResetToDefaults();
 }
@@ -1469,6 +1470,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                 Parse(tblPort, "Device", portSettings.device, -1, -1, 15);
                 Parse(tblPort, "Color", portSettings.color, -1, -1, 2);
                 Parse(tblPort, "Home", portSettings.home);
+                Parse(tblPort, "Select", portSettings.select);
                 Parse(tblPort, "ProEnabled", portSettings.pro.enabled);
                 Parse(tblPort, "ProMirrorPrev", portSettings.pro.mirror[0], 0, 0, 9);
                 Parse(tblPort, "ProMirrorNext", portSettings.pro.mirror[1], 0, 0, 9);
@@ -1826,6 +1828,7 @@ SettingsSaveResult Settings::Save() {
             {"Device", port.device},
             {"Color", port.color},
             {"Home", ToTOML(port.home)},
+            {"Select", ToTOML(port.select)},
             {"ProEnabled", port.pro.enabled},
             {"ProMirrorPrev", port.pro.mirror[0]},
             {"ProMirrorNext", port.pro.mirror[1]},

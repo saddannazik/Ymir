@@ -422,6 +422,26 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     m_hoveredBind = m_nextHoveredBind;
     m_nextHoveredBind = nullptr;
     UpdatePressedBinds(pb, kind, color, device, home);
+    if (kind == PadKind::ProPad && pro != nullptr && pro->select != nullptr) {
+        // ○ Select lights up too (same test as the other buttons)
+        const input::InputBind *sel = pro->select;
+        auto &ictx = m_context.inputContext;
+        for (const auto &element : sel->elements) {
+            using Type = input::InputElement::Type;
+            bool held = false;
+            if (element.type == Type::GamepadButton) {
+                held = ictx.IsPressed(element.gamepadButton.id, element.gamepadButton.button);
+            } else if (element.type == Type::KeyCombo) {
+                held = ictx.IsPressed(element.keyCombo.key);
+            } else if (element.type == Type::GamepadAxis1D) {
+                held = ictx.GetAxis1D(element.gamepadAxis1D.id, element.gamepadAxis1D.axis) > 0.5f;
+            }
+            if (held) {
+                m_pressedBinds.insert(sel);
+                break;
+            }
+        }
+    }
 
     // Pro page: the physical ⏮, ⏭ and ◀ buttons that are mirrored, and the fields that also hold them
     static constexpr const char *kKeyNames[] = {"Cima", "Baixo", "Esquerda", "Direita", "Start", "A", "B", "C",
@@ -671,6 +691,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             cell("R", B(PadKey::R));
         }
         m_pictureHome = kind == PadKind::ProPad ? home : nullptr; // ◀ on the picture is the Home button
+        m_pictureSelect = kind == PadKind::ProPad && pro != nullptr ? pro->select : nullptr; // ○ is Select
         DrawPicture(pb, kind, color, inputCtx, device, centerWidth);
         const bool proRow = kind == PadKind::ProPad && pro != nullptr;
         if (proRow) {
@@ -681,15 +702,29 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
             centerIn(x, centerWidth, middleWidth);
             box("Botões do meio", middleWidth, [&] {
+                // ◀ Home   ○ Select
+                //     Start
                 const float bx = ImGui::GetCursorPosX();
+                input::InputBind *select = pro->select;
+                if (home != nullptr || select != nullptr) {
+                    const int count = (home != nullptr ? 1 : 0) + (select != nullptr ? 1 : 0);
+                    centerIn(bx, innerWidth, cellWidth * count + gap * (count - 1));
+                    if (home != nullptr) {
+                        cell(ICON_MS_ARROW_LEFT " Home", *home, false, &m_homeCaptureTag);
+                        ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
+                                              "Deixe vazio para usar este botão como atalho.");
+                        if (select != nullptr) {
+                            ImGui::SameLine(0.0f, gap);
+                        }
+                    }
+                    if (select != nullptr) {
+                        cell(ICON_MS_RADIO_BUTTON_UNCHECKED " Select", *select, false, &m_selectCaptureTag);
+                        ImGui::SetItemTooltip("O Saturn não tem Select: este botão não faz nada no jogo.\n"
+                                              "Deixe vazio para usar este botão como atalho.");
+                    }
+                }
                 centerIn(bx, innerWidth, cellWidth);
                 cell("Start", B(PadKey::Start));
-                if (home != nullptr) {
-                    centerIn(bx, innerWidth, cellWidth);
-                    cell(ICON_MS_ARROW_LEFT " Home", *home, false, &m_homeCaptureTag);
-                    ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
-                                          "Deixe vazio para usar este botão como atalho.");
-                }
             });
         } else {
             // Start, then the 3D pad's mode switch and the Home button (player 1), side by side under the picture
@@ -904,11 +939,14 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
         }
     }
 
-    // Pro controller: the ◀ button on the picture is the Home button (player 1)
-    if (kind == PadKind::ProPad && m_pictureHome != nullptr) {
-        input::InputBind &bind = *m_pictureHome;
+    // Pro controller: ◀ on the picture is the Home button and ○ is Select (player 1)
+    auto smallSpot = [&](input::InputBind *bindPtr, float fx, float fyBlack, float fyWhite, const char *name) {
+        if (kind != PadKind::ProPad || bindPtr == nullptr) {
+            return;
+        }
+        input::InputBind &bind = *bindPtr;
         const bool white = color == 1;
-        const ImVec2 center(pos.x + 0.4422f * drawWidth, pos.y + (white ? 0.3890f : 0.3861f) * height);
+        const ImVec2 center(pos.x + fx * drawWidth, pos.y + (white ? fyWhite : fyBlack) * height);
         const float radius = 0.026f * drawWidth;
         const float dx = mouse.x - center.x;
         const float dy = mouse.y - center.y;
@@ -920,7 +958,7 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
             if (current.empty()) {
                 current = "não definido";
             }
-            ImGui::SetTooltip("Home: %s\nClique para mapear, botão direito para apagar", current.c_str());
+            ImGui::SetTooltip("%s: %s\nClique para mapear, botão direito para apagar", name, current.c_str());
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 m_inputCaptureWidget.BeginCapture(bind, slot, inputCtx);
             } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
@@ -939,7 +977,9 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
         } else if (pictureHovered) {
             drawList->AddCircle(center, radius, kColHint, 0, 1.0f);
         }
-    }
+    };
+    smallSpot(m_pictureHome, 0.4422f, 0.3861f, 0.3890f, "Home");
+    smallSpot(m_pictureSelect, 0.5522f, 0.3861f, 0.3890f, "Select");
 }
 
 } // namespace app::ui

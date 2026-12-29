@@ -47,6 +47,7 @@ public:
     struct ProUi {
         Settings::Input::Port::ProController &cfg;
         bool usable;
+        input::InputBind *select = nullptr; // ○ Select (player 1); nullptr hides it
     };
 
     // color: 0 = black, 1 = white, 2 = gray (gray exists only for the Saturn Control Pad)
@@ -95,7 +96,9 @@ private:
     void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int color, int device, const input::InputBind *home);
 
     int m_homeCaptureTag = 0;
-    input::InputBind *m_pictureHome = nullptr; // Home bind shown on the Pro picture (◀), if any
+    input::InputBind *m_pictureHome = nullptr;   // Home bind shown on the Pro picture (◀), if any
+    input::InputBind *m_pictureSelect = nullptr; // Select bind shown on the Pro picture (○), if any
+    int m_selectCaptureTag = 0;
 
     // Pro page: fields holding a physical button that a mirror list also uses (shown in yellow)
     std::unordered_set<const input::InputBind *> m_conflictBinds;

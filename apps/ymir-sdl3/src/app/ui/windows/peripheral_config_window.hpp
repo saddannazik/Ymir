@@ -53,6 +53,7 @@ private:
         std::array<int, kMaxPlayers> device{};
         std::array<int, kMaxPlayers> color{};
         BindElements home{};
+        BindElements select{};
         std::array<bool, kMaxPlayers> proEnabled{};
         std::array<std::array<int, 4>, kMaxPlayers> proMirror{};
         std::array<std::array<int, 4>, kMaxPlayers> stickShortcuts{};
