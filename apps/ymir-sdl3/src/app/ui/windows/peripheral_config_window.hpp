@@ -54,6 +54,8 @@ private:
         std::array<int, kMaxPlayers> color{};
         BindElements home{};
         BindElements select{};
+        int homeFunction = 1;
+        int selectFunction = 0;
         std::array<bool, kMaxPlayers> proEnabled{};
         std::array<std::array<int, 4>, kMaxPlayers> proMirror{};
         std::array<std::array<int, 4>, kMaxPlayers> stickShortcuts{};

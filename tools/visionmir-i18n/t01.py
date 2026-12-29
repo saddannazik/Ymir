@@ -447,7 +447,17 @@ T += [
 ("Avançado","Advanced","Avanzado"),
 ("Disco","Disc","Disco"),
 ("Vídeo e janela","Video and window","Vídeo y ventana"),
+("Função","Function","Función"),
+("Home (volta para biblioteca)","Home (back to library)","Home (volver a la biblioteca)"),
+("Save State","Save State","Guardar estado"),
+("Load State","Load State","Cargar estado"),
+("Screenshot","Screenshot","Captura de pantalla"),
+("Reset","Reset","Reiniciar"),
+("Aumentar vol.","Volume up","Subir volumen"),
+("Diminuir vol.","Volume down","Bajar volumen"),
+("Deslig.","Off","Apagado"),
 ]
+
 
 
 

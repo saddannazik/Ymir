@@ -124,11 +124,44 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
         });
     }
 
-    // Visionmir: Home button
+    // Visionmir: Home and Select buttons of the modern controller; each runs the function chosen in the Controles
+    // window (0 = off, 1 = Home, 2 = save state, 3 = load state, 4 = screenshot, 5 = reset, 6/7 = volume up/down)
     {
-        inputContext.SetTriggerHandler(actions::visionmir::Home, [&](void *, const input::InputElement &) {
-            m_context.homeRequested = true;
+        auto runFunction = [this](int function) {
+            switch (function) {
+            case 1: m_context.homeRequested = true; break;
+            case 2:
+                if (auto saveStateService = m_context.serviceLocator.Get<SaveStateService>()) {
+                    m_context.EnqueueEvent(events::emu::SaveState(saveStateService->CurrentSlot()));
+                }
+                break;
+            case 3:
+                if (auto saveStateService = m_context.serviceLocator.Get<SaveStateService>()) {
+                    m_context.EnqueueEvent(events::emu::LoadState(saveStateService->CurrentSlot()));
+                }
+                break;
+            case 4: m_context.EnqueueEvent(events::gui::TakeScreenshot()); break;
+            case 5: m_context.EnqueueEvent(events::emu::HardReset()); break;
+            case 6:
+                m_context.lastVolumeChangeTime = clk::now();
+                m_settings.audio.volume = std::min(m_settings.audio.volume + 0.1f, 1.0f);
+                m_settings.MakeDirty();
+                break;
+            case 7:
+                m_context.lastVolumeChangeTime = clk::now();
+                m_settings.audio.volume = std::max(m_settings.audio.volume - 0.1f, 0.0f);
+                m_settings.MakeDirty();
+                break;
+            default: break;
+            }
+        };
+        inputContext.SetTriggerHandler(actions::visionmir::Home, [this, runFunction](void *, const input::InputElement &) {
+            runFunction(m_settings.input.ports[0].homeFunction);
         });
+        inputContext.SetTriggerHandler(actions::visionmir::Select,
+                                       [this, runFunction](void *, const input::InputElement &) {
+                                           runFunction(m_settings.input.ports[0].selectFunction);
+                                       });
     }
 
     // Save states

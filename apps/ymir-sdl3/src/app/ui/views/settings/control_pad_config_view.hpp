@@ -48,6 +48,8 @@ public:
         Settings::Input::Port::ProController &cfg;
         bool usable;
         input::InputBind *select = nullptr; // ○ Select (player 1); nullptr hides it
+        int *homeFunction = nullptr;        // what Home does (see Settings::Input::Port::homeFunction)
+        int *selectFunction = nullptr;      // what Select does
     };
 
     // color: 0 = black, 1 = white, 2 = gray (gray exists only for the Saturn Control Pad)

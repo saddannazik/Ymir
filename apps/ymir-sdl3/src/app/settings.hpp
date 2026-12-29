@@ -328,6 +328,10 @@ struct Settings {
             // Visionmir: the Home button (player 1 only) closes the game and returns to the game library
             input::InputBind home{actions::visionmir::Home};
             input::InputBind select{actions::visionmir::Select}; // Visionmir: ○ of the modern controller
+            // Visionmir: what Home and Select do (0 = off, 1 = Home, 2 = save state, 3 = load state, 4 = screenshot,
+            // 5 = reset, 6 = volume up, 7 = volume down)
+            int homeFunction = 1;
+            int selectFunction = 0;
 
             // Visionmir: Pro Controller mode. With a modern controller, the shoulder buttons (⏮, ⏭) and the ◀ button
             // can each mirror a Saturn button. It is on whenever the box is checked.

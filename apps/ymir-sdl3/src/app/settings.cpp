@@ -1471,6 +1471,8 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
                 Parse(tblPort, "Color", portSettings.color, -1, -1, 2);
                 Parse(tblPort, "Home", portSettings.home);
                 Parse(tblPort, "Select", portSettings.select);
+                Parse(tblPort, "HomeFunction", portSettings.homeFunction, 1, 0, 7);
+                Parse(tblPort, "SelectFunction", portSettings.selectFunction, 0, 0, 7);
                 Parse(tblPort, "ProEnabled", portSettings.pro.enabled);
                 Parse(tblPort, "ProMirrorPrev", portSettings.pro.mirror[0], 0, 0, 9);
                 Parse(tblPort, "ProMirrorNext", portSettings.pro.mirror[1], 0, 0, 9);
@@ -1829,6 +1831,8 @@ SettingsSaveResult Settings::Save() {
             {"Color", port.color},
             {"Home", ToTOML(port.home)},
             {"Select", ToTOML(port.select)},
+            {"HomeFunction", port.homeFunction},
+            {"SelectFunction", port.selectFunction},
             {"ProEnabled", port.pro.enabled},
             {"ProMirrorPrev", port.pro.mirror[0]},
             {"ProMirrorNext", port.pro.mirror[1]},

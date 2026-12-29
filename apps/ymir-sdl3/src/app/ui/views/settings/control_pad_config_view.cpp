@@ -1,6 +1,7 @@
 #include "control_pad_config_view.hpp"
 
 #include <app/events/gui_event_factory.hpp>
+#include <app/i18n.hpp>
 #include <app/imgui_data.hpp>
 #include <app/services/graphics_service.hpp>
 #include <app/ui/fonts/IconsMaterialSymbols.h>
@@ -702,21 +703,51 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                 //     Start
                 const float bx = ImGui::GetCursorPosX();
                 input::InputBind *select = pro->select;
+                // The button field, then the "Função" list under it
+                auto functionCombo = [&](const char *id, int *function) {
+                    static constexpr const char *kFunctions[] = {
+                        "Deslig.",    "Home (volta para biblioteca)", "Save State",    "Load State",
+                        "Screenshot", "Reset",                        "Aumentar vol.", "Diminuir vol.",
+                    };
+                    ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
+                    const char *label = TR("Função");
+                    const float labelW = ImGui::CalcTextSize(label).x;
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - labelW) * 0.5f);
+                    ImGui::TextUnformatted(label);
+                    ImGui::PopStyleColor();
+                    ImGui::SetNextItemWidth(cellWidth);
+                    const int current = std::clamp(*function, 0, 7);
+                    if (ImGui::BeginCombo(id, TR(kFunctions[current]))) {
+                        for (int n = 0; n < 8; ++n) {
+                            if (ImGui::Selectable(TR(kFunctions[n]), n == current)) {
+                                *function = n;
+                                MakeDirty();
+                            }
+                        }
+                        ImGui::EndCombo();
+                    }
+                };
                 if (home != nullptr || select != nullptr) {
                     const int count = (home != nullptr ? 1 : 0) + (select != nullptr ? 1 : 0);
                     centerIn(bx, innerWidth, cellWidth * count + gap * (count - 1));
                     if (home != nullptr) {
+                        ImGui::BeginGroup();
                         cell(ICON_MS_ARROW_LEFT " Home", *home, false, &m_homeCaptureTag);
-                        ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
-                                              "Deixe vazio para usar este botão como atalho.");
+                        if (pro->homeFunction != nullptr) {
+                            functionCombo("##home_function", pro->homeFunction);
+                        }
+                        ImGui::EndGroup();
                         if (select != nullptr) {
                             ImGui::SameLine(0.0f, gap);
                         }
                     }
                     if (select != nullptr) {
+                        ImGui::BeginGroup();
                         cell(ICON_MS_RADIO_BUTTON_UNCHECKED " Select", *select, false, &m_selectCaptureTag);
-                        ImGui::SetItemTooltip("O Saturn não tem Select: este botão não faz nada no jogo.\n"
-                                              "Deixe vazio para usar este botão como atalho.");
+                        if (pro->selectFunction != nullptr) {
+                            functionCombo("##select_function", pro->selectFunction);
+                        }
+                        ImGui::EndGroup();
                     }
                 }
                 centerIn(bx, innerWidth, cellWidth);
