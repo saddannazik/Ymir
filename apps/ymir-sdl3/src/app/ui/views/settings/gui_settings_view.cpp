@@ -1,6 +1,7 @@
 #include "gui_settings_view.hpp"
 
 #include <app/i18n.hpp>
+#include <app/ui/theme.hpp>
 #include <app/ui/widgets/common_widgets.hpp>
 
 #include <app/imgui_data.hpp>
@@ -18,6 +19,90 @@ void GUISettingsView::Display() {
     auto &guiSettings = settings.gui;
 
     // -----------------------------------------------------------------------------------------------------------------
+    // Visionmir: color mode, based on the Sega Saturn models; one card per mode with a small preview
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::SeparatorText(TR("Modo"));
+    ImGui::PopFont();
+    {
+        const float fontSize = ImGui::GetFontSize();
+        const float cardW = fontSize * 9.5f;
+        const float previewH = fontSize * 5.0f;
+        const float cardH = previewH + fontSize * 3.6f;
+        const float pad = fontSize * 0.45f;
+        ImDrawList *dl = ImGui::GetWindowDrawList();
+        for (int mode = 0; mode < ui::theme::Count; ++mode) {
+            if (mode > 0) {
+                ImGui::SameLine(0.0f, fontSize * 0.6f);
+            }
+            const auto &p = ui::theme::GetPalette(mode);
+            ImGui::PushID(mode);
+            const ImVec2 pos = ImGui::GetCursorScreenPos();
+            if (ImGui::InvisibleButton("##mode_card", ImVec2(cardW, cardH))) {
+                guiSettings.theme = mode;
+                MakeDirty();
+            }
+            const bool hovered = ImGui::IsItemHovered();
+            const bool selected = guiSettings.theme == mode;
+            ImGui::PopID();
+
+            // Card frame
+            const ImVec2 max(pos.x + cardW, pos.y + cardH);
+            dl->AddRectFilled(pos, max, ImGui::GetColorU32(ImGuiCol_ChildBg), fontSize * 0.4f);
+            dl->AddRect(pos, max,
+                        selected  ? IM_COL32(0xFF, 0xD2, 0x7A, 255)
+                        : hovered ? ImGui::GetColorU32(ImGuiCol_ButtonHovered)
+                                  : ImGui::GetColorU32(ImGuiCol_Border),
+                        fontSize * 0.4f, 0, selected ? 2.0f : 1.0f);
+
+            // Preview: title bar, side menu, a few fields, in the mode's colors
+            const ImVec2 pmin(pos.x + pad, pos.y + pad);
+            const ImVec2 pmax(max.x - pad, pmin.y + previewH);
+            const float u = fontSize * 0.3f;
+            dl->AddRectFilled(pmin, pmax, p.bg, u);
+            dl->AddRect(pmin, pmax, p.border, u);
+            dl->AddRectFilled(pmin, ImVec2(pmax.x, pmin.y + u * 2.0f), p.title, u, ImDrawFlags_RoundCornersTop);
+            const float sideW = (pmax.x - pmin.x) * 0.28f;
+            const float top = pmin.y + u * 2.0f;
+            dl->AddRectFilled(ImVec2(pmin.x, top), ImVec2(pmin.x + sideW, pmax.y), p.panel, u,
+                              ImDrawFlags_RoundCornersBottomLeft);
+            for (int i = 0; i < 3; ++i) {
+                const float y = top + u * (0.8f + i * 1.6f);
+                dl->AddRectFilled(ImVec2(pmin.x + u * 0.8f, y), ImVec2(pmin.x + sideW - u * 0.8f, y + u),
+                                  i == 0 ? p.accent : p.frame, u * 0.3f);
+            }
+            const float cx = pmin.x + sideW + u;
+            const float cw = pmax.x - cx - u;
+            dl->AddRectFilled(ImVec2(cx, top + u * 0.8f), ImVec2(cx + cw * 0.6f, top + u * 1.6f), p.text, u * 0.3f);
+            dl->AddRectFilled(ImVec2(cx, top + u * 2.4f), ImVec2(cx + cw, top + u * 3.6f), p.frame, u * 0.3f);
+            dl->AddRectFilled(ImVec2(cx, top + u * 4.4f), ImVec2(cx + cw * 0.7f, top + u * 5.6f), p.accent, u * 0.3f);
+            if (mode == ui::theme::SaturnWhite) {
+                // The colored buttons of the white controller
+                static constexpr ImU32 kDots[] = {IM_COL32(0x2D, 0x9B, 0x4E, 255), IM_COL32(0xF2, 0xC1, 0x2E, 255),
+                                                  IM_COL32(0x2E, 0x5B, 0xD9, 255), IM_COL32(0xD6, 0x33, 0x6C, 255)};
+                for (int i = 0; i < 4; ++i) {
+                    dl->AddCircleFilled(ImVec2(cx + u * (0.7f + i * 1.6f), top + u * 7.0f), u * 0.6f, kDots[i]);
+                }
+            }
+
+            // Radio + name + detail
+            const float ty = pmax.y + fontSize * 0.4f;
+            const float r = fontSize * 0.42f;
+            const ImVec2 rc(pos.x + pad + r, ty + fontSize * 0.5f);
+            dl->AddCircleFilled(rc, r, selected ? ImGui::GetColorU32(ImGuiCol_CheckMark)
+                                                : ImGui::GetColorU32(ImGuiCol_FrameBg));
+            if (selected) {
+                dl->AddCircleFilled(rc, r * 0.4f, IM_COL32_WHITE);
+            }
+            ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.medium);
+            dl->AddText(ImVec2(rc.x + r + fontSize * 0.35f, ty), ImGui::GetColorU32(ImGuiCol_Text),
+                        TR(ui::theme::ModeName(mode)));
+            ImGui::PopFont();
+            dl->AddText(ImVec2(rc.x + r + fontSize * 0.35f, ty + fontSize * 1.15f),
+                        ImGui::GetColorU32(ImGuiCol_TextDisabled), TR(ui::theme::ModeDetail(mode)));
+        }
+        ImGui::Spacing();
+    }
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
     ImGui::SeparatorText(TR("Geral"));

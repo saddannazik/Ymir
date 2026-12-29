@@ -1,5 +1,7 @@
 #include "display_service.hpp"
 
+#include <app/ui/theme.hpp>
+
 #include <app/imgui_data.hpp>
 #include <app/profile.hpp>
 #include <app/settings.hpp>
@@ -177,6 +179,9 @@ void DisplayService::ReloadStyle(float displayScale) {
     colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
     colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
     colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.07f, 0.07f, 0.07f, 0.35f);
+
+    // Visionmir: color mode chosen in Configurações > Interface > Modo
+    ui::theme::ApplyColors(style);
 
     ImGui::GetStyle() = style;
 }

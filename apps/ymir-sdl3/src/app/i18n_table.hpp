@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 466> kTable{{
+inline constexpr std::array<Entry, 475> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -479,6 +479,15 @@ inline constexpr std::array<Entry, 466> kTable{{
     {"Se marcado: o jogo sempre abrirá em tela cheia", "If checked: games always open in full screen", "Si está marcado: el juego siempre se abrirá en pantalla completa"},
     {"Sempre abrir jogos em tela cheia", "Always open games in full screen", "Abrir siempre los juegos en pantalla completa"},
     {"A tela cheia é só para os jogos", "Full screen is only for games", "La pantalla completa es solo para los juegos"},
+    {"Modo", "Mode", "Modo"},
+    {"Padrão (Visionmir)", "Default (Visionmir)", "Predeterminado (Visionmir)"},
+    {"Saturn Branco", "White Saturn", "Saturn Blanca"},
+    {"Saturn Preto", "Black Saturn", "Saturn Negra"},
+    {"Saturn Cinza", "Gray Saturn", "Saturn Gris"},
+    {"o original: azul-noite", "the original: night blue", "el original: azul noche"},
+    {"modelo japonês branco", "white Japanese model", "modelo japonés blanco"},
+    {"modelo americano/europeu", "American/European model", "modelo americano/europeo"},
+    {"primeiro modelo japonês", "first Japanese model", "primer modelo japonés"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

@@ -191,6 +191,7 @@ struct Settings {
         bool showGameNameOnTitleBar;
         // Visionmir: box with the cover and the name of the game, shown when a game is opened
         bool showAdvancedMenu; // Visionmir: "Avançado" menu in the menu bar (hidden by default)
+        int theme;             // Visionmir: color mode (0 = default, 1 = Saturn white, 2 = black, 3 = gray)
         std::vector<int> favoriteSettingsTabs; // Visionmir: up to 3 Configurações pages shown in the library footer
         bool launchBox;
         int launchBoxMode;     // 0 = small, 1 = big (in the center)

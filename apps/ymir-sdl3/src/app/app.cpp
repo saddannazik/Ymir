@@ -77,6 +77,7 @@
 
 #include "app.hpp"
 
+#include <app/ui/theme.hpp>
 #include <app/i18n.hpp>
 #include <app/user_profiles.hpp>
 #include "actions.hpp"
@@ -2267,6 +2268,12 @@ void App::RunEmulator() {
             screen.frameReadyEvent.Reset();
             screen.expectFrame = false;
         }
+        // Visionmir: color mode of the interface (Configurações > Interface > Modo)
+        if (settings.gui.theme != ui::theme::CurrentMode()) {
+            ui::theme::SetCurrentMode(settings.gui.theme);
+            m_displayService.ReloadStyle(m_imguiData.displayScale);
+        }
+
         // Visionmir: "Nítido" image filter shows the display texture without blur
         dispTexture = settings.video.imageFilter == 1 ? dispTextureNearest : dispTextureLinear;
 

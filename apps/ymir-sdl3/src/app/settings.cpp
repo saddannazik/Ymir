@@ -1061,6 +1061,7 @@ void Settings::ResetToDefaults() {
     gui.showMessages = true;
     gui.showGameNameOnTitleBar = true;
     gui.showAdvancedMenu = false;
+    gui.theme = 0;
     gui.favoriteSettingsTabs = {7, 6, 4}; // Controles, BIOS (IPL), Atalhos (values of ui::SettingsTab)
     gui.launchBox = true;
     gui.launchBoxMode = 0;
@@ -1343,6 +1344,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             }
         }
         Parse(tblGUI, "ShowAdvancedMenu", gui.showAdvancedMenu);
+        Parse(tblGUI, "Theme", gui.theme, 0, 0, 3);
         if (auto favorites = tblGUI["FavoriteSettingsPages"].value<std::string>()) {
             gui.favoriteSettingsTabs.clear();
             std::string list = *favorites;
@@ -2076,6 +2078,7 @@ SettingsSaveResult Settings::Save() {
             {"ShowMessages", gui.showMessages},
             {"ShowGameNameOnTitleBar", gui.showGameNameOnTitleBar},
             {"ShowAdvancedMenu", gui.showAdvancedMenu},
+            {"Theme", gui.theme},
             {"FavoriteSettingsPages", [&] {
                  std::string list;
                  for (int tab : gui.favoriteSettingsTabs) {

@@ -13,6 +13,7 @@
 #include <app/i18n.hpp>
 #include <app/user_profiles.hpp>
 #include <app/ui/fonts/IconsMaterialSymbols.h>
+#include <app/ui/theme.hpp>
 #include <app/ui/defs/settings_defs.hpp>
 
 #include <util/sdl_file_dialog.hpp>
@@ -66,16 +67,16 @@ namespace {
     };
 
     // Visionmir colors
-    constexpr ImU32 kColAccent = IM_COL32(0x2F, 0x5F, 0xD0, 255);
-    constexpr ImU32 kColAccentBright = IM_COL32(0x3D, 0x7B, 0xFF, 255);
-    constexpr ImU32 kColCardBorder = IM_COL32(255, 255, 255, 16);
+#define kColAccent ::app::ui::theme::LibAccent()
+#define kColAccentBright ::app::ui::theme::LibAccentBright()
+#define kColCardBorder ::app::ui::theme::LibCardBorder()
     constexpr ImU32 kColBadgeBar = IM_COL32(0, 0, 0, 90);
     constexpr ImU32 kColBadge = IM_COL32(255, 255, 255, 46);
-    constexpr ImU32 kColText = IM_COL32(0xE8, 0xEC, 0xF7, 255);
-    constexpr ImU32 kColTextMuted = IM_COL32(0x9A, 0xA3, 0xBD, 255);
+#define kColText ::app::ui::theme::LibText()
+#define kColTextMuted ::app::ui::theme::LibTextMuted()
     constexpr ImU32 kColWhite = IM_COL32(255, 255, 255, 255);
     constexpr ImU32 kColFavorite = IM_COL32(0xF5, 0xA5, 0x24, 255);
-    constexpr ImU32 kColHoverShade = IM_COL32(8, 11, 22, 140);
+#define kColHoverShade ::app::ui::theme::LibHoverShade()
     constexpr ImVec4 kColSidebarBg{0.067f, 0.086f, 0.153f, 1.0f};
 
     std::string ToUTF8(const fs::path &path) {

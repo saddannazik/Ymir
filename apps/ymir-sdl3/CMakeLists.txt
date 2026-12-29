@@ -301,6 +301,8 @@ add_executable(ymir-sdl3
     src/app/ui/widgets/scanline_overlay.hpp
     src/app/ui/widgets/settings_widgets.cpp
     src/app/ui/widgets/avatar_widgets.cpp
+    src/app/ui/theme.cpp
+    src/app/ui/theme.hpp
     src/app/ui/widgets/avatar_widgets.hpp
     src/app/ui/widgets/settings_widgets.hpp
     src/app/ui/widgets/system_widgets.cpp
