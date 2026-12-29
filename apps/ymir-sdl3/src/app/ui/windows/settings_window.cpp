@@ -30,6 +30,7 @@ SettingsWindow::SettingsWindow(SharedContext &context)
 
     // The part after ### keeps the window ID, so the saved position and size still apply
     m_windowConfig.name = "Configurações###Settings";
+    m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 
 void SettingsWindow::OpenTab(SettingsTab tab) {

@@ -228,6 +228,7 @@ AboutWindow::AboutWindow(SharedContext &context)
     : WindowBase(context) {
 
     m_windowConfig.name = "About";
+    m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 
 void AboutWindow::PrepareWindow() {

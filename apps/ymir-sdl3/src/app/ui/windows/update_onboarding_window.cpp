@@ -21,6 +21,7 @@ UpdateOnboardingWindow::UpdateOnboardingWindow(SharedContext &context)
 
     m_windowConfig.name = "Automatic update checks";
     m_windowConfig.flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse;
+    m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 
 void UpdateOnboardingWindow::PrepareWindow() {

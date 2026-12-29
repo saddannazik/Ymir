@@ -21,7 +21,15 @@ void WindowBase::Display() {
         ImGui::SetNextWindowFocus();
     }
 
-    if (ImGui::Begin(m_windowConfig.name.c_str(), &Open, m_windowConfig.flags)) {
+    ImGuiWindowFlags flags = m_windowConfig.flags;
+    if (m_windowConfig.fixedCentered) {
+        const ImGuiViewport *vp = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f),
+                                ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
+    }
+
+    if (ImGui::Begin(m_windowConfig.name.c_str(), &Open, flags)) {
         DrawContents();
 
         // Close the window if nothing is focused and B/Circle is pressed

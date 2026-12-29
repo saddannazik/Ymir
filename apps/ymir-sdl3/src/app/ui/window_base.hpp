@@ -26,6 +26,9 @@ protected:
         std::string name;
         ImGuiWindowFlags flags = ImGuiWindowFlags_None;
         bool allowClosingWithGamepad = true;
+        // Visionmir: the window stays centered below the menu bar and can't be dragged around (it can still be
+        // resized; it grows from the center)
+        bool fixedCentered = false;
     };
 
     WindowConfig m_windowConfig;

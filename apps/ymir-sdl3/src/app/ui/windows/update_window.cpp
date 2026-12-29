@@ -9,6 +9,7 @@ UpdateWindow::UpdateWindow(SharedContext &context)
 
     m_windowConfig.name = "Update available";
     m_windowConfig.flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse;
+    m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 
 void UpdateWindow::PrepareWindow() {

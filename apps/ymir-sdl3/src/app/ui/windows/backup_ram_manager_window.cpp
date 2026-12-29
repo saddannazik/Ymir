@@ -19,6 +19,7 @@ BackupMemoryManagerWindow::BackupMemoryManagerWindow(SharedContext &context)
     m_sysBupView.SetBackupMemory(&m_context.saturn.GetSystemMemory().GetInternalBackupRAM());
 
     m_windowConfig.name = "Backup memory manager";
+    m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 
 void BackupMemoryManagerWindow::PrepareWindow() {

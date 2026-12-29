@@ -87,6 +87,7 @@ PeripheralConfigWindow::PeripheralConfigWindow(SharedContext &context)
 
     m_windowConfig.name = "Controles###periph_config_window";
     m_windowConfig.flags = ImGuiWindowFlags_NoCollapse;
+    m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 
 void PeripheralConfigWindow::Open(uint32 portIndex, uint32 slotIndex) {

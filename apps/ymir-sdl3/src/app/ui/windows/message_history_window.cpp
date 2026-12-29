@@ -13,6 +13,7 @@ MessageHistoryWindow::MessageHistoryWindow(SharedContext &context)
     : WindowBase(context) {
 
     m_windowConfig.name = "Message history";
+    m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 
 void MessageHistoryWindow::PrepareWindow() {
