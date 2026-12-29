@@ -2158,13 +2158,25 @@ void GameLibraryView::DrawFooter(int count) {
 
     // Size of the covers: small grid icon, slider, big grid icon (on the right)
     const float sliderW = fontSize * 10.0f;
-    const float iconW = ImGui::CalcTextSize(ICON_MS_APPS).x;
+    const float iconW = ImGui::GetFrameHeight(); // the icons are square buttons: - and +
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
     const float totalW = iconW * 2.0f + sliderW + spacing * 2.0f;
     ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetContentRegionMax().x - totalW));
     ImGui::BeginDisabled(!m_gridView);
-    ImGui::TextUnformatted(ICON_MS_APPS);
-    ImGui::SetItemTooltip("%s", TR("Capas menores"));
+    // Flat icon buttons that change the size a little at a time
+    auto stepButton = [&](const char *icon, const char *id, float step, const char *tooltip) {
+        ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+        ImGui::PushID(id);
+        const bool clicked = ImGui::Button(icon, ImVec2(iconW, iconW));
+        ImGui::PopID();
+        ImGui::PopStyleColor();
+        ImGui::SetItemTooltip("%s", TR(tooltip));
+        if (clicked) {
+            m_gridSize = std::clamp(m_gridSize + step, 0.0f, 1.0f);
+            SaveConfig();
+        }
+    };
+    stepButton(ICON_MS_APPS, "grid_smaller", -0.1f, "Capas menores");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(sliderW);
     if (ImGui::SliderFloat("##grid_size", &m_gridSize, 0.0f, 1.0f, "", ImGuiSliderFlags_AlwaysClamp)) {
@@ -2176,8 +2188,7 @@ void GameLibraryView::DrawFooter(int count) {
     }
     ImGui::SetItemTooltip("%s", TR("Tamanho das capas (Ctrl + rodinha do mouse na grade)"));
     ImGui::SameLine();
-    ImGui::TextUnformatted(ICON_MS_GRID_VIEW);
-    ImGui::SetItemTooltip("%s", TR("Capas maiores"));
+    stepButton(ICON_MS_GRID_VIEW, "grid_bigger", 0.1f, "Capas maiores");
     ImGui::EndDisabled();
 }
 
