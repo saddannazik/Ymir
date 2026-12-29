@@ -3052,6 +3052,10 @@ std::unordered_set<input::MappedAction> Settings::ResetBinds(Input::Port::Shuttl
 }
 
 Settings::InputMap &Settings::GetInputMapForContext(void *context) {
+    // Visionmir: Home and Select buttons
+    if (context == &m_homeContextTag) {
+        return m_homeInputs;
+    }
     for (uint32 i = 0; i < kMaxPlayers; ++i) {
         if (context == &m_context.controlPadInputs[i]) {
             return m_controlPadInputs[i];
