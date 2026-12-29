@@ -2181,6 +2181,7 @@ void GameLibraryView::DrawFooter(int count) {
                                              groupW) * 0.5f);
             float x = startX;
             const char *hoveredLabel = nullptr;
+            int iconIndex = 0; // position of the icon (for the colors of the Saturn Branco mode)
             ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 2.0f); // icons at twice the size
             for (int value : favorites) {
                 const auto tab = static_cast<ui::SettingsTab>(value);
@@ -2197,17 +2198,30 @@ void GameLibraryView::DrawFooter(int count) {
                         const ImVec2 bmin = ImGui::GetItemRectMin();
                         const ImVec2 bmax = ImGui::GetItemRectMax();
                         ImDrawList *dl = ImGui::GetWindowDrawList();
+                        // Saturn Branco mode: green, yellow and blue, like the A, B and C buttons of the white
+                        // controller (by position); the other modes use the text color
+                        static constexpr ImU32 kButtonColors[] = {IM_COL32(0x2D, 0x9B, 0x4E, 255),
+                                                                  IM_COL32(0xF2, 0xC1, 0x2E, 255),
+                                                                  IM_COL32(0x2E, 0x5B, 0xD9, 255)};
+                        const bool colored = ui::theme::CurrentMode() == ui::theme::SaturnWhite;
+                        const ImU32 iconColor =
+                            colored ? kButtonColors[std::min(iconIndex, 2)] : ImGui::GetColorU32(ImGuiCol_Text);
+                        const ImU32 tint = (iconColor & ~IM_COL32_A_MASK);
                         if (ImGui::IsItemActive()) {
-                            dl->AddRectFilled(bmin, bmax, ImGui::GetColorU32(ImGuiCol_ButtonActive),
+                            dl->AddRectFilled(bmin, bmax,
+                                              colored ? (tint | (110u << IM_COL32_A_SHIFT))
+                                                      : ImGui::GetColorU32(ImGuiCol_ButtonActive),
                                               ImGui::GetStyle().FrameRounding);
                         } else if (ImGui::IsItemHovered()) {
-                            dl->AddRectFilled(bmin, bmax, ImGui::GetColorU32(ImGuiCol_ButtonHovered),
+                            dl->AddRectFilled(bmin, bmax,
+                                              colored ? (tint | (60u << IM_COL32_A_SHIFT))
+                                                      : ImGui::GetColorU32(ImGuiCol_ButtonHovered),
                                               ImGui::GetStyle().FrameRounding);
                         }
                         const ImVec2 textSize = ImGui::CalcTextSize(category.icon);
                         dl->AddText(ImVec2(std::floor((bmin.x + bmax.x - textSize.x) * 0.5f),
                                            std::floor((bmin.y + bmax.y - textSize.y) * 0.5f)),
-                                    ImGui::GetColorU32(ImGuiCol_Text), category.icon);
+                                    iconColor, category.icon);
                     }
                     if (ImGui::IsItemHovered()) {
                         hoveredLabel = category.label; // the tooltip is shown after the big font is popped
@@ -2221,6 +2235,7 @@ void GameLibraryView::DrawFooter(int count) {
                         }
                     }
                     x += iconSize + gap;
+                    ++iconIndex;
                     break;
                 }
             }
