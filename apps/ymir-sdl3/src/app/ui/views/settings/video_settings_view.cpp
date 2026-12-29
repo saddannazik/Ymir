@@ -59,8 +59,27 @@ void VideoSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText(TR("Scanlines (CRT)"));
+    ImGui::SeparatorText(TR("Filtros de imagem"));
     ImGui::PopFont();
+
+    // Visionmir: visual upscale filter
+    {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(TR("Filtro:"));
+        static constexpr const char *kFilters[] = {"Nenhum##image_filter", "Nítido##image_filter",
+                                                   "Suave##image_filter", "CRT##image_filter"};
+        for (int i = 0; i < 4; ++i) {
+            ImGui::SameLine();
+            if (MakeDirty(ImGui::RadioButton(TR(kFilters[i]), settings.imageFilter == i))) {
+                settings.imageFilter = i;
+            }
+        }
+        widgets::ExplanationTooltip(TR("Nítido: pixels grandes, sem borrar.\n"
+                                       "Suave: imagem lisa, sem os degraus dos pixels.\n"
+                                       "CRT: listras finas de uma TV de tubo (combina com as scanlines).\n"
+                                       "As mudanças aparecem na hora."));
+        ImGui::Spacing();
+    }
 
     {
         auto &scanlines = settings.scanlines;
@@ -101,6 +120,30 @@ void VideoSettingsView::Display() {
         }
 
         ImGui::EndDisabled();
+    }
+
+    // Visionmir: brightness and contrast, to make up for filters that darken the image
+    {
+        ImGui::Spacing();
+        ImGui::TextUnformatted(TR("Ajuste da imagem"));
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", TR("(para compensar se a imagem escurecer)"));
+
+        float brightness = settings.brightness * 100.0f;
+        if (MakeDirty(ImGui::SliderFloat(TR("Brilho"), &brightness, 50.0f, 150.0f, "%.0f%%",
+                                         ImGuiSliderFlags_AlwaysClamp))) {
+            settings.brightness = brightness / 100.0f;
+        }
+        float contrast = settings.contrast * 100.0f;
+        if (MakeDirty(ImGui::SliderFloat(TR("Contraste"), &contrast, 50.0f, 150.0f, "%.0f%%",
+                                         ImGuiSliderFlags_AlwaysClamp))) {
+            settings.contrast = contrast / 100.0f;
+        }
+        widgets::ExplanationTooltip(TR("Vale com o renderizador por software (o padrão)."));
+        if (MakeDirty(ImGui::Button(TR("Restaurar brilho e contraste")))) {
+            settings.brightness = 1.0f;
+            settings.contrast = 1.0f;
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------

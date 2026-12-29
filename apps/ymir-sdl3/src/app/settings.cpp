@@ -1176,6 +1176,9 @@ void Settings::ResetToDefaults() {
     video.scanlines.intensity = kDefaultScanlineIntensity;
     video.scanlines.thickness = kDefaultScanlineThickness;
     video.scanlines.softness = kDefaultScanlineSoftness;
+    video.imageFilter = 0;
+    video.brightness = 1.0f;
+    video.contrast = 1.0f;
 
     audio.volume = 0.8;
     audio.mute = false;
@@ -1762,6 +1765,11 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             Parse(tblScanlines, "Thickness", video.scanlines.thickness, kDefaultScanlineThickness, 0.1f, 0.9f);
             Parse(tblScanlines, "Softness", video.scanlines.softness, kDefaultScanlineSoftness, 0.0f, 1.0f);
         }
+        if (auto tblFilters = tblVideo["ImageFilters"]) {
+            Parse(tblFilters, "Filter", video.imageFilter, 0, 0, 3);
+            Parse(tblFilters, "Brightness", video.brightness, 1.0f, 0.5f, 1.5f);
+            Parse(tblFilters, "Contrast", video.contrast, 1.0f, 0.5f, 1.5f);
+        }
     }
 
     if (auto tblAudio = data["Audio"]) {
@@ -2209,6 +2217,11 @@ SettingsSaveResult Settings::Save() {
                 {"Intensity", video.scanlines.intensity},
                 {"Thickness", video.scanlines.thickness},
                 {"Softness", video.scanlines.softness},
+            }}},
+            {"ImageFilters", toml::table{{
+                {"Filter", video.imageFilter},
+                {"Brightness", video.brightness},
+                {"Contrast", video.contrast},
             }}},
         }}},
 

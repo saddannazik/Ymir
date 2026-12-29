@@ -563,6 +563,11 @@ struct Settings {
             float thickness; // fraction of each line covered by the band, 0.1 to 0.9
             float softness;  // 0.0 = hard edges, 1.0 = fully faded edges
         } scanlines;
+
+        // Visionmir: "Filtros de imagem"
+        int imageFilter;  // 0 = none (as before), 1 = sharp (pixels), 2 = smooth, 3 = CRT (aperture grille mask)
+        float brightness; // 0.5 to 1.5, 1.0 = unchanged
+        float contrast;   // 0.5 to 1.5, 1.0 = unchanged
     } video;
 
     struct Audio {

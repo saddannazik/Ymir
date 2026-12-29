@@ -456,7 +456,21 @@ T += [
 ("Aumentar vol.","Volume up","Subir volumen"),
 ("Diminuir vol.","Volume down","Bajar volumen"),
 ("Deslig.","Off","Apagado"),
+("Filtros de imagem","Image filters","Filtros de imagen"),
+("Filtro:","Filter:","Filtro:"),
+("Nenhum","None","Ninguno"),
+("Nítido","Sharp","Nítido"),
+("Suave","Smooth","Suave"),
+("CRT","CRT","CRT"),
+("Nítido: pixels grandes, sem borrar.\\nSuave: imagem lisa, sem os degraus dos pixels.\\nCRT: listras finas de uma TV de tubo (combina com as scanlines).\\nAs mudanças aparecem na hora.","Sharp: big pixels, no blur.\\nSmooth: smooth image, without pixel steps.\\nCRT: thin stripes of a tube TV (goes well with scanlines).\\nChanges show right away.","Nítido: píxeles grandes, sin desenfoque.\\nSuave: imagen lisa, sin escalones de píxeles.\\nCRT: franjas finas de un televisor de tubo (combina con las scanlines).\\nLos cambios se ven al instante."),
+("Ajuste da imagem","Image adjustment","Ajuste de imagen"),
+("(para compensar se a imagem escurecer)","(to make up if the image gets darker)","(para compensar si la imagen se oscurece)"),
+("Brilho","Brightness","Brillo"),
+("Contraste","Contrast","Contraste"),
+("Vale com o renderizador por software (o padrão).","Works with the software renderer (the default).","Funciona con el renderizador por software (el predeterminado)."),
+("Restaurar brilho e contraste","Reset brightness and contrast","Restablecer brillo y contraste"),
 ]
+
 
 
 

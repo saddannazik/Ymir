@@ -39,8 +39,10 @@
 
 #include <blockingconcurrentqueue.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <deque>
 #include <filesystem>
 #include <memory>
@@ -300,11 +302,45 @@ struct SharedContext {
 
         void CopyFramebufferToTexture(void *data, size_t pitch) const {
             auto pixelData = static_cast<uint32 *>(data);
-            SDL_Rect area{.x = 0, .y = 0, .w = (int)width, .h = (int)height};
             const auto &fb = framebuffers[currBackFramebuffer ^ 1u];
-            for (uint32 y = 0; y < height; y++) {
-                std::copy_n(&fb[y * width], width, &pixelData[y * pitch / sizeof(uint32)]);
+            if (!colorAdjust) {
+                for (uint32 y = 0; y < height; y++) {
+                    std::copy_n(&fb[y * width], width, &pixelData[y * pitch / sizeof(uint32)]);
+                }
+                return;
             }
+            // Visionmir: brightness and contrast, through a table (the same for the three color channels)
+            for (uint32 y = 0; y < height; y++) {
+                const uint32 *src = &fb[y * width];
+                uint32 *dst = &pixelData[y * pitch / sizeof(uint32)];
+                for (uint32 x = 0; x < width; x++) {
+                    const uint32 c = src[x];
+                    dst[x] = (c & 0xFF000000u) | ((uint32)colorLUT[(c >> 16) & 0xFF] << 16) |
+                             ((uint32)colorLUT[(c >> 8) & 0xFF] << 8) | (uint32)colorLUT[c & 0xFF];
+                }
+            }
+        }
+
+        // Visionmir: brightness/contrast table, rebuilt when the settings change
+        bool colorAdjust = false;
+        std::array<uint8, 256> colorLUT{};
+        float lutBrightness = 1.0f;
+        float lutContrast = 1.0f;
+        // Returns true if the table changed (the shown frame must be uploaded again)
+        bool SetColorAdjust(float brightness, float contrast) {
+            if (brightness == lutBrightness && contrast == lutContrast) {
+                return false;
+            }
+            lutBrightness = brightness;
+            lutContrast = contrast;
+            colorAdjust = std::abs(brightness - 1.0f) > 0.001f || std::abs(contrast - 1.0f) > 0.001f;
+            for (int i = 0; i < 256; i++) {
+                float v = (float)i / 255.0f;
+                v = (v - 0.5f) * contrast + 0.5f; // contrast around the middle gray
+                v *= brightness;
+                colorLUT[i] = (uint8)std::clamp((int)std::lround(v * 255.0f), 0, 255);
+            }
+            return true;
         }
 
         // Video sync

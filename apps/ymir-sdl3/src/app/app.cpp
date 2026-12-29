@@ -1100,7 +1100,20 @@ void App::RunEmulator() {
         m_graphicsService.RevertGraphicsBackend();
         return;
     }
-    const gfx::GUITextureHandle dispTexture = dispTextureResult.Value();
+    const gfx::GUITextureHandle dispTextureLinear = dispTextureResult.Value();
+
+    // Visionmir: same display texture with nearest filtering, for the "Nítido" image filter (pixels without blur)
+    auto dispTextureNearestResult = m_graphicsService.CreateTexture({
+        .width = vdp::kMaxResH * screen.fbScale,
+        .height = vdp::kMaxResV * screen.fbScale,
+        .format = gfx::PixelFormat::R8G8B8X8_UNORM,
+        .access = gfx::TextureAccess::RenderTarget,
+        .filterMode = gfx::TextureFilterMode::Nearest,
+        .name = "[Ymir] Scaled display (nearest)",
+    });
+    const gfx::GUITextureHandle dispTextureNearest =
+        dispTextureNearestResult ? dispTextureNearestResult.Value() : dispTextureLinear;
+    gfx::GUITextureHandle dispTexture = dispTextureLinear; // the one in use, chosen every frame
 
     auto renderDispTexture = [&](double targetWidth, double targetHeight) {
         auto &videoSettings = settings.video;
@@ -1112,7 +1125,9 @@ void App::RunEmulator() {
         const double dispScaleX = (double)targetWidth / dispWidth;
         const double dispScaleY = (double)targetHeight / dispHeight;
         const double dispScale = std::min(dispScaleX, dispScaleY);
-        const uint32 scale = std::max(1.0, ceil(dispScale));
+        // Visionmir: the "Suave" image filter skips the sharp integer prescale, so the screen gets a smooth bilinear
+        // upscale straight from the game's resolution
+        const uint32 scale = videoSettings.imageFilter == 2 ? 1u : (uint32)std::max(1.0, ceil(dispScale));
 
         assert(m_graphicsService.IsTextureHandleValid(dispTexture));
         assert(m_graphicsService.IsTextureHandleValid(swFbTexture));
@@ -1120,10 +1135,17 @@ void App::RunEmulator() {
         // Recreate render target texture if scale changed
         if (scale != screen.fbScale) {
             screen.fbScale = scale;
-            auto result = m_graphicsService.ResizeTexture(dispTexture, vdp::kMaxResH * screen.fbScale,
+            auto result = m_graphicsService.ResizeTexture(dispTextureLinear, vdp::kMaxResH * screen.fbScale,
                                                           vdp::kMaxResV * screen.fbScale);
             if (!result) {
                 devlog::warn<grp::base>("Failed to resize framebuffer texture: {}", result.Error().message);
+            }
+            if (dispTextureNearest != dispTextureLinear) {
+                auto result2 = m_graphicsService.ResizeTexture(dispTextureNearest, vdp::kMaxResH * screen.fbScale,
+                                                               vdp::kMaxResV * screen.fbScale);
+                if (!result2) {
+                    devlog::warn<grp::base>("Failed to resize framebuffer texture: {}", result2.Error().message);
+                }
             }
         }
 
@@ -2242,6 +2264,16 @@ void App::RunEmulator() {
             screen.frameReadyEvent.Reset();
             screen.expectFrame = false;
         }
+        // Visionmir: "Nítido" image filter shows the display texture without blur
+        dispTexture = settings.video.imageFilter == 1 ? dispTextureNearest : dispTextureLinear;
+
+        // Visionmir: brightness/contrast ("Filtros de imagem"); a change shows at once, even with the game paused
+        if (screen.SetColorAdjust(settings.video.brightness, settings.video.contrast) && !screen.updated) {
+            std::unique_lock lock{screen.mtxFramebuffer};
+            const gfx::IRect area{.x = 0, .y = 0, .w = screen.width, .h = screen.height};
+            m_graphicsService.UpdateTexture(
+                swFbTexture, &area, [&](void *data, size_t pitch) { screen.CopyFramebufferToTexture(data, pitch); });
+        }
         if (screen.updated) {
             {
                 std::unique_lock lock{screen.mtxFramebuffer};
@@ -3149,6 +3181,10 @@ void App::RunEmulator() {
                                            ImVec2(screen.dSizeX, screen.dSizeY), videoSettings.rotation,
                                            screen.doubleResV ? screen.height / 2 : screen.height,
                                            videoSettings.scanlines);
+                    if (videoSettings.imageFilter == 3) {
+                        ui::widgets::DrawCrtMask(drawList, ImVec2(screen.dCenterX, screen.dCenterY),
+                                                 ImVec2(screen.dSizeX, screen.dSizeY), videoSettings.rotation);
+                    }
 
                     m_inputService.DrawInputs(drawList);
 
@@ -3171,6 +3207,10 @@ void App::RunEmulator() {
                                        ImVec2(screen.dSizeX, screen.dSizeY), settings.video.rotation,
                                        screen.doubleResV ? screen.height / 2 : screen.height,
                                        settings.video.scanlines);
+                if (settings.video.imageFilter == 3) {
+                    ui::widgets::DrawCrtMask(drawList, ImVec2(screen.dCenterX, screen.dCenterY),
+                                             ImVec2(screen.dSizeX, screen.dSizeY), settings.video.rotation);
+                }
 
                 m_inputService.DrawInputs(drawList);
             }

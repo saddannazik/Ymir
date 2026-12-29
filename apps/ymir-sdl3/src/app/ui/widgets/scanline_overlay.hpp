@@ -23,4 +23,8 @@ namespace app::ui::widgets {
 void DrawScanlines(ImDrawList *drawList, ImVec2 center, ImVec2 unrotatedSize, Settings::Video::DisplayRotation rotation,
                    uint32 sourceLines, const Settings::Video::Scanlines &config);
 
+// Visionmir: "CRT" image filter: thin dark stripes across the Saturn's horizontal lines (every 3 screen pixels), like
+// the aperture grille of a CRT TV. Same parameters as DrawScanlines.
+void DrawCrtMask(ImDrawList *drawList, ImVec2 center, ImVec2 unrotatedSize, Settings::Video::DisplayRotation rotation);
+
 } // namespace app::ui::widgets

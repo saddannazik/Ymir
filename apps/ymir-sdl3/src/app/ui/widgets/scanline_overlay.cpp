@@ -123,4 +123,33 @@ void DrawScanlines(ImDrawList *drawList, ImVec2 center, ImVec2 unrotatedSize, Se
     }
 }
 
+void DrawCrtMask(ImDrawList *drawList, ImVec2 center, ImVec2 unrotatedSize, Settings::Video::DisplayRotation rotation) {
+    if (drawList == nullptr || unrotatedSize.x <= 1.0f || unrotatedSize.y <= 1.0f) {
+        return;
+    }
+    // Stripes run along the Saturn's vertical axis, so they follow the rotation of the image
+    const bool sideways = rotation == Settings::Video::DisplayRotation::_90CW ||
+                          rotation == Settings::Video::DisplayRotation::_90CCW;
+    const ImVec2 size = sideways ? ImVec2(unrotatedSize.y, unrotatedSize.x) : unrotatedSize;
+    const ImVec2 min(std::floor(center.x - size.x * 0.5f), std::floor(center.y - size.y * 0.5f));
+    const ImVec2 max(min.x + size.x, min.y + size.y);
+
+    static constexpr float kPitch = 3.0f;          // one stripe every 3 screen pixels
+    const ImU32 dark = IM_COL32(0, 0, 0, 72);      // the gap between phosphors
+    const ImU32 tint = IM_COL32(255, 255, 255, 10); // a faint glow on the middle phosphor
+    drawList->PushClipRect(min, max, true);
+    if (!sideways) {
+        for (float x = min.x; x < max.x; x += kPitch) {
+            drawList->AddRectFilled(ImVec2(x, min.y), ImVec2(x + 1.0f, max.y), dark);
+            drawList->AddRectFilled(ImVec2(x + 1.0f, min.y), ImVec2(x + 2.0f, max.y), tint);
+        }
+    } else {
+        for (float y = min.y; y < max.y; y += kPitch) {
+            drawList->AddRectFilled(ImVec2(min.x, y), ImVec2(max.x, y + 1.0f), dark);
+            drawList->AddRectFilled(ImVec2(min.x, y + 1.0f), ImVec2(max.x, y + 2.0f), tint);
+        }
+    }
+    drawList->PopClipRect();
+}
+
 } // namespace app::ui::widgets
