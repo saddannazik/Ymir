@@ -2269,9 +2269,15 @@ void App::RunEmulator() {
             screen.expectFrame = false;
         }
         // Visionmir: color mode of the interface (Configurações > Interface > Modo)
-        if (settings.gui.theme != ui::theme::CurrentMode()) {
+        static bool titleBarColorApplied = false;
+        if (settings.gui.theme != ui::theme::CurrentMode() || !titleBarColorApplied) {
             ui::theme::SetCurrentMode(settings.gui.theme);
             m_displayService.ReloadStyle(m_imguiData.displayScale);
+            // Saturn Branco: pink title bar (the Reset button's color) with white text; the other modes keep the
+            // system's title bar (Windows 11 only)
+            const bool pinkTitle = ui::theme::CurrentMode() == ui::theme::SaturnWhite;
+            util::os::SetTitleBarColor(screen.window, !pinkTitle, 0xD6336C, 0xFFFFFF);
+            titleBarColorApplied = true;
         }
 
         // Visionmir: "Nítido" image filter shows the display texture without blur

@@ -11,6 +11,10 @@ namespace util::os {
 /// @param[in] window the SDL window to manipulate
 void ConfigureWindowDecorations(SDL_Window *window);
 
+/// @brief Visionmir: sets the color of the window's title bar and of its text (0xRRGGBB), or goes back to the system
+/// colors when `useDefault` is true. Only applies to Windows 11 (older versions ignore it).
+void SetTitleBarColor(SDL_Window *window, bool useDefault, unsigned int captionRGB, unsigned int textRGB);
+
 /// @brief Changes the hidden attribute of a file.
 /// Only applies to Windows.
 /// @param[in] path the path to the file
