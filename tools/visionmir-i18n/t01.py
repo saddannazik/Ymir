@@ -485,7 +485,10 @@ T += [
 ("Você já tem 3 favoritos.\\nClique na estrela de um deles para desmarcar antes.","You already have 3 favorites.\\nClick the star of one of them to unmark it first.","Ya tienes 3 favoritos.\\nHaz clic en la estrella de uno de ellos para desmarcarlo antes."),
 ("Tirar dos favoritos","Remove from favorites","Quitar de favoritos"),
 ("Favoritar (aparece no rodapé da biblioteca)","Favorite (shows in the library footer)","Marcar como favorito (aparece en el pie de la biblioteca)"),
+("Se marcado: o jogo sempre abrirá em tela cheia","If checked: games always open in full screen","Si está marcado: el juego siempre se abrirá en pantalla completa"),
+("Sempre abrir jogos em tela cheia","Always open games in full screen","Abrir siempre los juegos en pantalla completa"),
 ]
+
 
 
 

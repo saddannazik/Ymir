@@ -536,6 +536,7 @@ struct Settings {
         bool reduceLatency;
 
         util::Observable<bool> fullScreen;
+        bool alwaysFullScreenOnGame; // Visionmir: opening a game switches to full screen
         bool doubleClickToFullScreen;
 
         struct FullScreenDisplay {

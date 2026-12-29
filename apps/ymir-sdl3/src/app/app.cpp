@@ -635,6 +635,9 @@ int App::Run(const CommandLineOptions &options) {
         m_showGameLibrary = m_gameLibraryView.ShowOnStartup() && m_libraryLastDiscPath.empty();
     }
     m_gameLibraryView.NotifyGameLoaded(m_libraryLastDiscPath); // e.g. a game opened by a desktop shortcut
+    if (!m_libraryLastDiscPath.empty() && m_settings.video.alwaysFullScreenOnGame && !m_settings.video.fullScreen.Get()) {
+        m_settings.video.fullScreen = true; // Visionmir: "sempre abrir em tela cheia"
+    }
 
     // Register SMPC data persistence callback
     m_context.saturn.instance->SMPC.SetPersistDataCallback(
@@ -2593,13 +2596,19 @@ void App::RunEmulator() {
                     }
                     ImGui::Separator();
                     {
-                        bool fullScreen = settings.video.fullScreen.Get();
+                        // "Tela cheia" switches now (like F11); the box next to it makes every game open in full screen
                         if (ImGui::MenuItem(TR("Tela cheia"),
-                                            input::ToShortcut(inputContext, actions::general::ToggleFullScreen).c_str(),
-                                            &fullScreen)) {
-                            settings.video.fullScreen = fullScreen;
+                                            input::ToShortcut(inputContext, actions::general::ToggleFullScreen).c_str())) {
+                            settings.video.fullScreen = !settings.video.fullScreen.Get();
                             settings.MakeDirty();
                         }
+                        ImGui::SameLine();
+                        ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false); // the menu stays open
+                        if (ImGui::Checkbox("##always_full_screen", &settings.video.alwaysFullScreenOnGame)) {
+                            settings.MakeDirty();
+                        }
+                        ImGui::PopItemFlag();
+                        ImGui::SetItemTooltip("%s", TR("Se marcado: o jogo sempre abrirá em tela cheia"));
                     }
                     // Visionmir: closes only the game and goes back to the library (same as the Home button)
                     ImGui::Separator();
@@ -3243,6 +3252,11 @@ void App::RunEmulator() {
                         }
                         // Visionmir: box with the cover and the name of the game
                         m_gameLibraryView.NotifyGameLoaded(m_libraryLastDiscPath);
+                        // Visionmir: "sempre abrir em tela cheia"
+                        if (!m_libraryLastDiscPath.empty() && settings.video.alwaysFullScreenOnGame &&
+                            !settings.video.fullScreen.Get()) {
+                            settings.video.fullScreen = true;
+                        }
                     }
                 }
                 if (m_gameLibraryView.ConsumeLaunchRequest()) {

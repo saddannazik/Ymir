@@ -203,6 +203,8 @@ void VideoSettingsView::Display() {
     if (MakeDirty(ImGui::Checkbox(TR("Tela cheia"), &fullScreen))) {
         settings.fullScreen = fullScreen;
     }
+    MakeDirty(ImGui::Checkbox(TR("Sempre abrir jogos em tela cheia"), &settings.alwaysFullScreenOnGame));
+    widgets::ExplanationTooltip(TR("Se marcado: o jogo sempre abrirá em tela cheia"));
 
     MakeDirty(ImGui::Checkbox(TR("Clique duplo para alternar a tela cheia"), &settings.doubleClickToFullScreen));
     widgets::ExplanationTooltip("Esta opção não funciona com Virtua Gun ou Shuttle Mouse.");

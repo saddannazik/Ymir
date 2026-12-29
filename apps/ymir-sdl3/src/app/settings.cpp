@@ -1161,6 +1161,7 @@ void Settings::ResetToDefaults() {
     video.useFullRefreshRateWithVideoSync = false;
     video.reduceLatency = true;
     video.fullScreen = false;
+    video.alwaysFullScreenOnGame = false;
     video.doubleClickToFullScreen = false;
     video.borderlessFullScreen = true;
     video.fullScreenDisplay.name.clear();
@@ -1751,6 +1752,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblVideo, "UseFullRefreshRateWithVideoSync", video.useFullRefreshRateWithVideoSync);
         Parse(tblVideo, "ReduceLatency", video.reduceLatency);
         Parse(tblVideo, "FullScreen", video.fullScreen);
+        Parse(tblVideo, "AlwaysFullScreenOnGame", video.alwaysFullScreenOnGame);
         Parse(tblVideo, "DoubleClickToFullScreen", video.doubleClickToFullScreen);
         if (auto tblFullScreenDisplay = tblVideo["FullScreenDisplay"]) {
             Parse(tblFullScreenDisplay, "Name", video.fullScreenDisplay.name);
@@ -2237,6 +2239,7 @@ SettingsSaveResult Settings::Save() {
             {"UseFullRefreshRateWithVideoSync", video.useFullRefreshRateWithVideoSync},
             {"ReduceLatency", video.reduceLatency},
             {"FullScreen", video.fullScreen.Get()},
+            {"AlwaysFullScreenOnGame", video.alwaysFullScreenOnGame},
             {"DoubleClickToFullScreen", video.doubleClickToFullScreen},
             {"FullScreenDisplay", toml::table{{
                 {"Name", video.fullScreenDisplay.name},
