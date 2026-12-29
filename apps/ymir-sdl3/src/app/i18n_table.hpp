@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 455> kTable{{
+inline constexpr std::array<Entry, 460> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -468,6 +468,11 @@ inline constexpr std::array<Entry, 455> kTable{{
     {"Esta posição já está sendo usada pela caixa do perfil.\nMude a posição da caixa do perfil antes.", "This position is already used by the profile box.\nChange the profile box position first.", "Esta posición ya la usa el recuadro del perfil.\nCambia antes la posición del recuadro del perfil."},
     {"Esta posição já está sendo usada pela caixa do jogo.\nMude a posição da caixa do jogo antes.", "This position is already used by the game box.\nChange the game box position first.", "Esta posición ya la usa el recuadro del juego.\nCambia antes la posición del recuadro del juego."},
     {"PERFIL", "PROFILE", "PERFIL"},
+    {"jogo", "game", "juego"},
+    {"jogos", "games", "juegos"},
+    {"Capas menores", "Smaller covers", "Portadas más pequeñas"},
+    {"Capas maiores", "Bigger covers", "Portadas más grandes"},
+    {"Tamanho das capas (Ctrl + rodinha do mouse na grade)", "Cover size (Ctrl + mouse wheel over the grid)", "Tamaño de las portadas (Ctrl + rueda del ratón sobre la cuadrícula)"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

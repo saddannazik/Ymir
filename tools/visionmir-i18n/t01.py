@@ -477,7 +477,13 @@ T += [
 ("Esta posição já está sendo usada pela caixa do perfil.\\nMude a posição da caixa do perfil antes.","This position is already used by the profile box.\\nChange the profile box position first.","Esta posición ya la usa el recuadro del perfil.\\nCambia antes la posición del recuadro del perfil."),
 ("Esta posição já está sendo usada pela caixa do jogo.\\nMude a posição da caixa do jogo antes.","This position is already used by the game box.\\nChange the game box position first.","Esta posición ya la usa el recuadro del juego.\\nCambia antes la posición del recuadro del juego."),
 ("PERFIL","PROFILE","PERFIL"),
+("jogo","game","juego"),
+("jogos","games","juegos"),
+("Capas menores","Smaller covers","Portadas más pequeñas"),
+("Capas maiores","Bigger covers","Portadas más grandes"),
+("Tamanho das capas (Ctrl + rodinha do mouse na grade)","Cover size (Ctrl + mouse wheel over the grid)","Tamaño de las portadas (Ctrl + rueda del ratón sobre la cuadrícula)"),
 ]
+
 
 
 

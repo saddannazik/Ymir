@@ -347,6 +347,8 @@ void GameLibraryView::Load() {
         } else if (key == "cover_format") {
             const int format = std::atoi(value.c_str());
             m_coverFormat = static_cast<CoverFormat>(std::clamp(format, 0, 3));
+        } else if (key == "grid_size") {
+            m_gridSize = std::clamp((float)std::atof(value.c_str()), 0.0f, 1.0f);
         } else if (key == "show_on_startup") {
             m_showOnStartup = value != "0";
         } else if (key == "name") {
@@ -370,6 +372,7 @@ void GameLibraryView::SaveConfig() const {
     out << "view=" << (m_gridView ? "grid" : "list") << "\n";
     out << "show_on_startup=" << (m_showOnStartup ? "1" : "0") << "\n";
     out << "cover_format=" << static_cast<int>(m_coverFormat) << "\n";
+    out << "grid_size=" << m_gridSize << "\n";
     for (const auto &folder : m_folders) {
         out << "folder=" << ToUTF8(folder) << "\n";
     }
@@ -1291,6 +1294,7 @@ void GameLibraryView::Display() {
             } else {
                 DrawList(visible);
             }
+            DrawFooter((int)visible.size());
         }
     } else {
         ImGui::PopStyleVar();
@@ -2140,15 +2144,61 @@ void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns
     }
 }
 
+// Visionmir: height kept free under the grid/list for the footer
+float GameLibraryView::FooterHeight() const {
+    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y * 2.0f + 1.0f;
+}
+
+void GameLibraryView::DrawFooter(int count) {
+    const float fontSize = ImGui::GetFontSize();
+    ImGui::Separator();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d %s", count,
+                       count == 1 ? TR("jogo") : TR("jogos"));
+
+    // Size of the covers: small grid icon, slider, big grid icon (on the right)
+    const float sliderW = fontSize * 10.0f;
+    const float iconW = ImGui::CalcTextSize(ICON_MS_APPS).x;
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const float totalW = iconW * 2.0f + sliderW + spacing * 2.0f;
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetContentRegionMax().x - totalW));
+    ImGui::BeginDisabled(!m_gridView);
+    ImGui::TextUnformatted(ICON_MS_APPS);
+    ImGui::SetItemTooltip("%s", TR("Capas menores"));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(sliderW);
+    if (ImGui::SliderFloat("##grid_size", &m_gridSize, 0.0f, 1.0f, "", ImGuiSliderFlags_AlwaysClamp)) {
+        m_gridSizeDirty = true;
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit() || (m_gridSizeDirty && !ImGui::IsItemActive())) {
+        m_gridSizeDirty = false;
+        SaveConfig();
+    }
+    ImGui::SetItemTooltip("%s", TR("Tamanho das capas (Ctrl + rodinha do mouse na grade)"));
+    ImGui::SameLine();
+    ImGui::TextUnformatted(ICON_MS_GRID_VIEW);
+    ImGui::SetItemTooltip("%s", TR("Capas maiores"));
+    ImGui::EndDisabled();
+}
+
 void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
     const float fontSize = ImGui::GetFontSize();
     const float gap = fontSize * 1.15f;
-    const float minCardWidth = fontSize * 9.5f;
+    // Visionmir: card width from the footer slider (6 to 16 times the font size; 9.5 was the old fixed size)
+    const float minCardWidth = fontSize * (6.0f + 10.0f * std::clamp(m_gridSize, 0.0f, 1.0f));
     const float rounding = fontSize * 0.5f;
 
-    if (!ImGui::BeginChild("##library_grid", ImVec2(0, 0), ImGuiChildFlags_None)) {
+    // Ctrl + mouse wheel over the grid changes the size of the covers instead of scrolling
+    const ImGuiIO &io = ImGui::GetIO();
+    const bool zoomWheel = io.KeyCtrl && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
+    if (!ImGui::BeginChild("##library_grid", ImVec2(0, -FooterHeight()), ImGuiChildFlags_None,
+                           zoomWheel ? ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None)) {
         ImGui::EndChild();
         return;
+    }
+    if (zoomWheel && io.MouseWheel != 0.0f && ImGui::IsWindowHovered()) {
+        m_gridSize = std::clamp(m_gridSize + io.MouseWheel * 0.05f, 0.0f, 1.0f);
+        SaveConfig();
     }
 
     const float availWidth = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
@@ -2369,7 +2419,7 @@ float GameLibraryView::CoverAspect(const Game &game) const {
 void GameLibraryView::DrawList(const std::vector<int> &visible) {
     const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable |
                                   ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp;
-    if (!ImGui::BeginTable("##library_list", 5, flags)) {
+    if (!ImGui::BeginTable("##library_list", 5, flags, ImVec2(0, -FooterHeight()))) {
         return;
     }
     const float fontSize = ImGui::GetFontSize();

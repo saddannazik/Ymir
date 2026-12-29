@@ -153,6 +153,10 @@ private:
     // Visionmir: shape of the cards in the grid (order shown in the selector)
     enum class CoverFormat : int { Intermediate = 0, Automatic = 1, Japan = 2, USA = 3 };
     CoverFormat m_coverFormat = CoverFormat::Intermediate;
+    float m_gridSize = 0.35f; // Visionmir: size of the covers in the grid, 0 = smallest, 1 = biggest
+    bool m_gridSizeDirty = false;
+    float FooterHeight() const;
+    void DrawFooter(int count);
     float CoverAspect(const Game &game) const; // width / height of the game's cover in the current format
     bool m_showOnStartup = true;
 
