@@ -54,6 +54,10 @@ Etapa "Compilando"
 cmake --build $pastaBuild --target ymir-sdl3
 if ($LASTEXITCODE -ne 0) { Falha "A compilação falhou. Veja as mensagens acima." }
 
+# Visionmir: programinha de teste de controles (controle-teste.exe, na mesma pasta do emulador)
+cmake --build $pastaBuild --target visionmir-controle
+if ($LASTEXITCODE -ne 0) { Write-Host "  AVISO: o teste de controles não compilou (o emulador está ok)" -ForegroundColor Yellow }
+
 # 5. DLLs do compilador de shaders da Microsoft, necessárias para abrir pelo atalho
 foreach ($dll in 'dxcompiler.dll', 'dxil.dll') {
     if (-not (Test-Path (Join-Path $pastaExe $dll))) {
