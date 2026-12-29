@@ -90,7 +90,8 @@ void ApplyColors(ImGuiStyle &style) {
 
     c[ImGuiCol_Text] = V(p.text);
     c[ImGuiCol_TextDisabled] = Mix(p.textMuted, p.bg, 0.35f);
-    c[ImGuiCol_WindowBg] = V(p.bg, 0.97f);
+    // Light mode: opaque white windows (a see-through background mixed with the black behind and looked gray)
+    c[ImGuiCol_WindowBg] = p.light ? V(p.panel, 1.0f) : V(p.bg, 0.97f);
     c[ImGuiCol_ChildBg] = V(p.panel, 0.45f);
     c[ImGuiCol_PopupBg] = V(p.panel, 0.98f);
     c[ImGuiCol_Border] = V(p.border);

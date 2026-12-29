@@ -2301,8 +2301,23 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
     // Ctrl + mouse wheel over the grid changes the size of the covers instead of scrolling
     const ImGuiIO &io = ImGui::GetIO();
     const bool zoomWheel = io.KeyCtrl && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
-    if (!ImGui::BeginChild("##library_grid", ImVec2(0, -FooterHeight()), ImGuiChildFlags_None,
-                           zoomWheel ? ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None)) {
+    // Saturn Branco mode: the covers sit on a light gray area with a border, inside the white window
+    const bool grayArea = ui::theme::CurrentMode() == ui::theme::SaturnWhite;
+    if (grayArea) {
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0xD4, 0xD3, 0xCC, 255));
+        ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(0xC4, 0xC2, 0xBA, 255));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, fontSize * 0.4f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fontSize * 0.9f, fontSize * 0.9f));
+    }
+    const bool gridOpen = ImGui::BeginChild(
+        "##library_grid", ImVec2(0, -FooterHeight()),
+        grayArea ? (ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding) : ImGuiChildFlags_None,
+        zoomWheel ? ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None);
+    if (grayArea) {
+        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor(2);
+    }
+    if (!gridOpen) {
         ImGui::EndChild();
         return;
     }
