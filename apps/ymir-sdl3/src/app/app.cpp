@@ -3353,7 +3353,16 @@ void App::RunEmulator() {
                     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
                     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
                     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-                    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.071f, 0.125f, 1.0f));
+                    // Library background: the original night blue, or the color of the chosen mode (white in the
+                    // Saturn Branco mode)
+                    {
+                        const auto &palette = ui::theme::Current();
+                        ImGui::PushStyleColor(ImGuiCol_WindowBg,
+                                              ui::theme::CurrentMode() == ui::theme::Default
+                                                  ? ImVec4(0.055f, 0.071f, 0.125f, 1.0f)
+                                                  : ImGui::ColorConvertU32ToFloat4(palette.light ? palette.panel
+                                                                                                 : palette.bg));
+                    }
                     const bool libraryOpen =
                         ImGui::Begin("##visionmir_library", nullptr,
                                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
