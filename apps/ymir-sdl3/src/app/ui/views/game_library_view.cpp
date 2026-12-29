@@ -2147,36 +2147,56 @@ void GameLibraryView::HandleGamepad(const std::vector<int> &visible, int columns
 
 // Visionmir: height kept free under the grid/list for the footer
 float GameLibraryView::FooterHeight() const {
-    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y * 2.0f + 1.0f;
+    return FooterRowHeight() + ImGui::GetStyle().ItemSpacing.y * 2.0f + 1.0f;
+}
+
+// Row of the footer: as tall as the favorite icons, which are drawn at twice the font size
+float GameLibraryView::FooterRowHeight() const {
+    return ImGui::GetFontSize() * 2.0f + ImGui::GetStyle().FramePadding.y * 2.0f;
 }
 
 void GameLibraryView::DrawFooter(int count) {
     const float fontSize = ImGui::GetFontSize();
     ImGui::Separator();
+    const float rowY = ImGui::GetCursorPosY();
+    const float rowH = FooterRowHeight();
+    const float smallRowY = rowY + std::floor((rowH - ImGui::GetFrameHeight()) * 0.5f); // normal items, centered
+
+    // Left: number of games
+    ImGui::SetCursorPosY(smallRowY);
     ImGui::AlignTextToFramePadding();
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d %s", count,
                        count == 1 ? TR("jogo") : TR("jogos"));
 
-    // Favorite pages of the Configurações window (star on each page), as icons
+    // Middle: favorite pages of the Configurações window (star on each page), as big icons
     {
         const auto &favorites = m_context.serviceLocator.GetRequired<Settings>().gui.favoriteSettingsTabs;
         if (!favorites.empty()) {
-            ImGui::SameLine();
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "|");
-            const float iconSize = ImGui::GetFrameHeight();
+            const float iconSize = rowH;
+            const float gap = fontSize * 0.75f;
+            const float groupW = iconSize * favorites.size() + gap * (favorites.size() - 1);
+            const float startX = ImGui::GetWindowContentRegionMin().x +
+                                 std::floor((ImGui::GetContentRegionMax().x - ImGui::GetWindowContentRegionMin().x -
+                                             groupW) * 0.5f);
+            float x = startX;
+            ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 2.0f); // icons at twice the size
             for (int value : favorites) {
                 const auto tab = static_cast<ui::SettingsTab>(value);
                 for (const auto &category : ui::kSettingsCategories) {
                     if (category.tab != tab) {
                         continue;
                     }
-                    ImGui::SameLine();
+                    ImGui::SetCursorPos(ImVec2(x, rowY));
                     ImGui::PushID(value);
                     ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
                     const bool clicked = ImGui::Button(category.icon, ImVec2(iconSize, iconSize));
                     ImGui::PopStyleColor();
                     ImGui::PopID();
-                    ImGui::SetItemTooltip("%s", TR(category.label));
+                    if (ImGui::IsItemHovered()) {
+                        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
+                        ImGui::SetTooltip("%s", TR(category.label));
+                        ImGui::PopFont();
+                    }
                     if (clicked) {
                         if (tab == ui::SettingsTab::Input) {
                             // Controles opens its own window, as in the Configurações side menu
@@ -2185,9 +2205,11 @@ void GameLibraryView::DrawFooter(int count) {
                             m_context.EnqueueEvent(events::gui::OpenSettings(tab));
                         }
                     }
+                    x += iconSize + gap;
                     break;
                 }
             }
+            ImGui::PopFont();
         }
     }
 
@@ -2196,7 +2218,8 @@ void GameLibraryView::DrawFooter(int count) {
     const float iconW = ImGui::GetFrameHeight(); // the icons are square buttons: - and +
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
     const float totalW = iconW * 2.0f + sliderW + spacing * 2.0f;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetContentRegionMax().x - totalW));
+    // Right: size of the covers
+    ImGui::SetCursorPos(ImVec2(ImGui::GetContentRegionMax().x - totalW, smallRowY));
     ImGui::BeginDisabled(!m_gridView);
     // Flat icon buttons that change the size a little at a time
     auto stepButton = [&](const char *icon, const char *id, float step, const char *tooltip) {
@@ -2225,6 +2248,10 @@ void GameLibraryView::DrawFooter(int count) {
     ImGui::SameLine();
     stepButton(ICON_MS_GRID_VIEW, "grid_bigger", 0.1f, "Capas maiores");
     ImGui::EndDisabled();
+
+    // The footer row ends below the big icons
+    ImGui::SetCursorPosY(rowY + rowH);
+    ImGui::Dummy(ImVec2(0, 0));
 }
 
 void GameLibraryView::DrawGrid(const std::vector<int> &visible) {

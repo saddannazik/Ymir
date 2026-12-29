@@ -156,6 +156,7 @@ private:
     float m_gridSize = 0.35f; // Visionmir: size of the covers in the grid, 0 = smallest, 1 = biggest
     bool m_gridSizeDirty = false;
     float FooterHeight() const;
+    float FooterRowHeight() const;
     void DrawFooter(int count);
     float CoverAspect(const Game &game) const; // width / height of the game's cover in the current format
     bool m_showOnStartup = true;
