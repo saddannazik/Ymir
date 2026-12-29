@@ -128,11 +128,6 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
     // window (0 = off, 1 = Home, 2 = save state, 3 = load state, 4 = screenshot, 5 = reset, 6/7 = volume up/down)
     {
         auto runFunction = [this](int function) {
-            // The functions belong to the modern controller: with "Usar Pro Controller" off they do nothing
-            const auto &port = m_settings.input.ports[0];
-            if (!port.pro.enabled || port.device < 0) {
-                return;
-            }
             switch (function) {
             case 1: m_context.homeRequested = true; break;
             case 2:
@@ -160,12 +155,21 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
             default: break;
             }
         };
-        inputContext.SetTriggerHandler(actions::visionmir::Home, [this, runFunction](void *, const input::InputElement &) {
-            runFunction(m_settings.input.ports[0].homeFunction);
-        });
+        // The function lists belong to the modern controller. With "Usar Pro Controller" off (common controller or
+        // keyboard), Home is always Home (back to the library) and Select does nothing.
+        auto proOn = [this] {
+            const auto &port = m_settings.input.ports[0];
+            return port.pro.enabled && port.device >= 0;
+        };
+        inputContext.SetTriggerHandler(actions::visionmir::Home,
+                                       [this, runFunction, proOn](void *, const input::InputElement &) {
+                                           runFunction(proOn() ? m_settings.input.ports[0].homeFunction : 1);
+                                       });
         inputContext.SetTriggerHandler(actions::visionmir::Select,
-                                       [this, runFunction](void *, const input::InputElement &) {
-                                           runFunction(m_settings.input.ports[0].selectFunction);
+                                       [this, runFunction, proOn](void *, const input::InputElement &) {
+                                           if (proOn()) {
+                                               runFunction(m_settings.input.ports[0].selectFunction);
+                                           }
                                        });
     }
 
