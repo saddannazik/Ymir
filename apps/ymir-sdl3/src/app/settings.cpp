@@ -2373,11 +2373,10 @@ void Settings::ApplyProMirrors() {
             continue;
         }
         const uint32 pad = static_cast<uint32>(port.device);
-        // ⏮, ⏭ and ◀ of the modern controller
-        const input::InputElement physical[3] = {
+        // ⏮ and ⏭ of the modern controller (◀ is the Home button now, not a mirror)
+        const input::InputElement physical[2] = {
             {pad, input::GamepadButton::LeftBumper},
             {pad, input::GamepadButton::RightBumper},
-            {pad, input::GamepadButton::Back},
         };
 
         const bool analogPad = port.type == peripheral::PeripheralType::AnalogPad;
@@ -2396,7 +2395,7 @@ void Settings::ApplyProMirrors() {
             actions::analog_pad::L, actions::analog_pad::R, actions::analog_pad::Start,
         };
 
-        for (int k = 0; k < 3; ++k) {
+        for (int k = 0; k < 2; ++k) {
             const int mirror = port.pro.mirror[k];
             if (mirror <= 0 || mirror > 9) {
                 // "Deslig.": the trigger does nothing while Pro mode is on

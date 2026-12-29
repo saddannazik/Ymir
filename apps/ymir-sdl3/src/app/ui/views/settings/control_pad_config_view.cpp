@@ -432,7 +432,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     if (kind == PadKind::ProPad && pro != nullptr && device >= 0) {
         const input::GamepadButton physical[3] = {input::GamepadButton::LeftBumper, input::GamepadButton::RightBumper,
                                                   input::GamepadButton::Back};
-        for (int k = 0; k < 3; ++k) {
+        for (int k = 0; k < 2; ++k) { // ◀ is no longer a mirror: it's the Home button now
             if (pro->cfg.mirror[k] <= 0) {
                 continue;
             }
@@ -598,7 +598,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             // One short line saying what the box does
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + innerWidth);
             ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
-            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos (" ICON_MS_SKIP_PREVIOUS " " ICON_MS_SKIP_NEXT " " ICON_MS_ARROW_LEFT ") valem no jogo."
+            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos (" ICON_MS_SKIP_PREVIOUS " " ICON_MS_SKIP_NEXT ") valem no jogo."
                                                     : "O controle funciona no modo normal.");
             ImGui::PopStyleColor();
             ImGui::PopTextWrapPos();
@@ -670,11 +670,13 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
             cell("R", B(PadKey::R));
         }
+        m_pictureHome = kind == PadKind::ProPad ? home : nullptr; // ◀ on the picture is the Home button
         DrawPicture(pb, kind, color, inputCtx, device, centerWidth);
         const bool proRow = kind == PadKind::ProPad && pro != nullptr;
         if (proRow) {
-            // Modern controller: the "Botões do meio" box under the picture: Start alone, then ◀ (a mirror list) and
-            // ○ Home (player 1) under it. The "Analógicos" box goes in the right column, under "Botões".
+            // Modern controller: the "Botões do meio" box under the picture: Start, then ◀ Home (player 1) under it.
+            // The ◀ button used to be a mirror; now it's the Home button. The "Analógicos" box goes in the right
+            // column, under "Botões".
             const float middleWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
             ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
             centerIn(x, centerWidth, middleWidth);
@@ -682,12 +684,9 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                 const float bx = ImGui::GetCursorPosX();
                 centerIn(bx, innerWidth, cellWidth);
                 cell("Start", B(PadKey::Start));
-                const int count = 1 + (home != nullptr ? 1 : 0);
-                centerIn(bx, innerWidth, cellWidth * count + gap * (count - 1));
-                mirrorCombo(ICON_MS_ARROW_LEFT " espelho", "##pro_back", pro->cfg.mirror[2], mirrorConflicts[2]);
                 if (home != nullptr) {
-                    ImGui::SameLine(0.0f, gap);
-                    cell(ICON_MS_RADIO_BUTTON_UNCHECKED " Home", *home, false, &m_homeCaptureTag);
+                    centerIn(bx, innerWidth, cellWidth);
+                    cell(ICON_MS_ARROW_LEFT " Home", *home, false, &m_homeCaptureTag);
                     ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.\n"
                                           "Deixe vazio para usar este botão como atalho.");
                 }
@@ -901,6 +900,43 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
             drawList->AddCircle(center, radius, kColAccent, 0, std::max(2.0f, drawWidth * 0.004f));
         } else if (pictureHovered) {
             // While the mouse is over the picture, show faintly which buttons can be clicked
+            drawList->AddCircle(center, radius, kColHint, 0, 1.0f);
+        }
+    }
+
+    // Pro controller: the ◀ button on the picture is the Home button (player 1)
+    if (kind == PadKind::ProPad && m_pictureHome != nullptr) {
+        input::InputBind &bind = *m_pictureHome;
+        const bool white = color == 1;
+        const ImVec2 center(pos.x + 0.4422f * drawWidth, pos.y + (white ? 0.3890f : 0.3861f) * height);
+        const float radius = 0.026f * drawWidth;
+        const float dx = mouse.x - center.x;
+        const float dy = mouse.y - center.y;
+        const bool spotHovered = pictureHovered && dx * dx + dy * dy <= radius * radius;
+        const size_t slot = SlotFor(bind, device);
+        if (spotHovered) {
+            m_nextHoveredBind = &bind;
+            std::string current = input::ToHumanString(bind.elements[slot]);
+            if (current.empty()) {
+                current = "não definido";
+            }
+            ImGui::SetTooltip("Home: %s\nClique para mapear, botão direito para apagar", current.c_str());
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                m_inputCaptureWidget.BeginCapture(bind, slot, inputCtx);
+            } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+                m_context.inputContext.CancelCapture();
+                bind.elements[slot] = {};
+                m_context.EnqueueEvent(events::gui::RebindInputs());
+                MakeDirty();
+            }
+        }
+        if (m_pressedBinds.contains(&bind)) {
+            drawList->AddCircleFilled(center, radius, kColPressedFill);
+            drawList->AddCircle(center, radius, kColPressed, 0, std::max(2.5f, drawWidth * 0.005f));
+        } else if (m_hoveredBind == &bind || spotHovered) {
+            drawList->AddCircleFilled(center, radius, kColAccentFill);
+            drawList->AddCircle(center, radius, kColAccent, 0, std::max(2.0f, drawWidth * 0.004f));
+        } else if (pictureHovered) {
             drawList->AddCircle(center, radius, kColHint, 0, 1.0f);
         }
     }

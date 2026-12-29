@@ -95,6 +95,7 @@ private:
     void UpdatePressedBinds(const PadBinds &binds, PadKind kind, int color, int device, const input::InputBind *home);
 
     int m_homeCaptureTag = 0;
+    input::InputBind *m_pictureHome = nullptr; // Home bind shown on the Pro picture (◀), if any
 
     // Pro page: fields holding a physical button that a mirror list also uses (shown in yellow)
     std::unordered_set<const input::InputBind *> m_conflictBinds;
