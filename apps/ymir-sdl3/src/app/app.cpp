@@ -263,21 +263,57 @@ static void AddGenericGamepadMapping(SDL_Joystick *joystick) {
     std::string name = SDL_GetJoystickName(joystick) != nullptr ? SDL_GetJoystickName(joystick) : "Controle generico";
     std::replace(name.begin(), name.end(), ',', ' ');
 
-    static constexpr const char *kButtons[] = {"a",         "b",          "x",    "y",          "leftshoulder",
-                                               "rightshoulder", "back",   "start", "leftstick", "rightstick",
-                                               "guide",     "misc1",      "lefttrigger", "righttrigger"};
+    // Axes: the ones that rest at the very bottom (-1.0) are analog triggers (ZL/ZR on the Retro-Bit Saturn Pro, L2/R2
+    // on others); the rest become the sticks, in order. Before, only the first 4 axes were used and triggers on axes
+    // 5 and 6 could not be bound at all.
+    const int numAxesTotal = SDL_GetNumJoystickAxes(joystick);
+    std::vector<int> triggerAxes;
+    std::vector<int> stickAxes;
+    for (int i = 0; i < numAxesTotal; i++) {
+        Sint16 initial = 0;
+        const bool known = SDL_GetJoystickAxisInitialState(joystick, i, &initial);
+        if (known && initial <= -30000 && triggerAxes.size() < 2) {
+            triggerAxes.push_back(i);
+        } else if (stickAxes.size() < 4) {
+            stickAxes.push_back(i);
+        }
+    }
+    if (triggerAxes.size() < 2 && numAxesTotal >= 6) {
+        // The resting value isn't always known when the controller connects: with 6 axes, the usual layout is two
+        // sticks followed by the two triggers
+        triggerAxes = {4, 5};
+        stickAxes = {0, 1, 2, 3};
+    }
+    const bool analogTriggers = triggerAxes.size() == 2;
+
+    // Buttons in order; when the triggers are axes, the trigger outputs aren't used for buttons
+    std::vector<const char *> buttonOutputs = {"a",     "b",         "x",          "y",     "leftshoulder",
+                                               "rightshoulder", "back", "start", "leftstick", "rightstick",
+                                               "guide", "misc1"};
+    if (analogTriggers) {
+        for (const char *extra : {"paddle1", "paddle2", "paddle3", "paddle4", "misc2", "misc3"}) {
+            buttonOutputs.push_back(extra);
+        }
+    } else {
+        for (const char *extra : {"lefttrigger", "righttrigger", "paddle1", "paddle2", "paddle3", "paddle4"}) {
+            buttonOutputs.push_back(extra);
+        }
+    }
     static constexpr const char *kAxes[] = {"leftx", "lefty", "rightx", "righty"};
 
-    const int numButtons = std::min<int>(SDL_GetNumJoystickButtons(joystick), (int)std::size(kButtons));
-    const int numAxes = std::min<int>(SDL_GetNumJoystickAxes(joystick), (int)std::size(kAxes));
+    const int numButtons = std::min<int>(SDL_GetNumJoystickButtons(joystick), (int)buttonOutputs.size());
+    const int numAxes = (int)stickAxes.size();
     const int numHats = SDL_GetNumJoystickHats(joystick);
 
     std::string mapping = fmt::format("{},{}", guid, name);
     for (int i = 0; i < numButtons; i++) {
-        mapping += fmt::format(",{}:b{}", kButtons[i], i);
+        mapping += fmt::format(",{}:b{}", buttonOutputs[i], i);
     }
     for (int i = 0; i < numAxes; i++) {
-        mapping += fmt::format(",{}:a{}", kAxes[i], i);
+        mapping += fmt::format(",{}:a{}", kAxes[i], stickAxes[i]);
+    }
+    if (analogTriggers) {
+        mapping += fmt::format(",lefttrigger:a{},righttrigger:a{}", triggerAxes[0], triggerAxes[1]);
     }
     if (numHats > 0) {
         mapping += ",dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8";
