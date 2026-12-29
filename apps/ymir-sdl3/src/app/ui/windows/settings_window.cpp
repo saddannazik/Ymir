@@ -61,27 +61,15 @@ void SettingsWindow::PrepareWindow() {
     ImGui::SetNextWindowSizeConstraints(minSize, maxSize);
 }
 
+bool SettingsWindow::IsFavorite(SettingsTab tab) const {
+    const auto &favorites = m_context.serviceLocator.GetRequired<Settings>().gui.favoriteSettingsTabs;
+    return std::find(favorites.begin(), favorites.end(), (int)tab) != favorites.end();
+}
+
 void SettingsWindow::DrawContents() {
     // Visionmir: categories in a side menu, in the style of Eden, instead of a row of tabs
-    struct Category {
-        SettingsTab tab;
-        const char *icon;
-        const char *label;
-    };
-    static constexpr std::array<Category, 12> kCategories{{
-        {SettingsTab::General, ICON_MS_TUNE, "Geral"},
-        {SettingsTab::Profiles, ICON_MS_ACCOUNT_CIRCLE, "Perfis"},
-        {SettingsTab::GUI, ICON_MS_PALETTE, "Interface"},
-        {SettingsTab::Video, ICON_MS_TV, "Vídeo"},
-        {SettingsTab::Audio, ICON_MS_VOLUME_UP, "Áudio"},
-        {SettingsTab::Input, ICON_MS_SPORTS_ESPORTS, "Controles"},
-        {SettingsTab::Hotkeys, ICON_MS_KEYBOARD, "Atalhos"},
-        {SettingsTab::System, ICON_MS_MEMORY, "Sistema"},
-        {SettingsTab::IPL, ICON_MS_DEVELOPER_BOARD, "BIOS (IPL)"},
-        {SettingsTab::Cartridge, ICON_MS_SD_CARD, "Cartucho"},
-        {SettingsTab::CDBlock, ICON_MS_ALBUM, "Drive de CD"},
-        {SettingsTab::Tweaks, ICON_MS_BUILD, "Ajustes"},
-    }};
+    using Category = SettingsCategory;
+    const auto &kCategories = kSettingsCategories;
 
     // A tab requested through OpenTab() becomes the current one
     if (m_selectedTab != SettingsTab::None) {
@@ -99,7 +87,10 @@ void SettingsWindow::DrawContents() {
     if (ImGui::BeginChild("##settings_categories", ImVec2(sidebarWidth, 0), ImGuiChildFlags_Borders)) {
         ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
         for (const Category &category : kCategories) {
-            const std::string label = std::string{category.icon} + "  " + TR(category.label);
+            std::string label = std::string{category.icon} + "  " + TR(category.label);
+            if (IsFavorite(category.tab)) {
+                label += "  " ICON_MS_STAR; // favorite page (shown in the library footer)
+            }
             if (ImGui::Selectable(label.c_str(), m_currentTab == category.tab, ImGuiSelectableFlags_None,
                                   ImVec2(0, fontSize * 2.0f))) {
                 m_currentTab = category.tab;
@@ -120,7 +111,44 @@ void SettingsWindow::DrawContents() {
         for (const Category &category : kCategories) {
             if (category.tab == m_currentTab) {
                 ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
+                ImGui::AlignTextToFramePadding();
                 ImGui::TextUnformatted(TR(category.label));
+                // Visionmir: star to make the page a favorite (up to 3; they show as icons in the library footer)
+                ImGui::SameLine();
+                {
+                    auto &favorites = m_context.serviceLocator.GetRequired<Settings>().gui.favoriteSettingsTabs;
+                    const bool favorite = IsFavorite(category.tab);
+                    const bool full = !favorite && favorites.size() >= 3;
+                    ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+                    ImGui::PushStyleColor(ImGuiCol_Text, favorite ? IM_COL32(0xFF, 0xD2, 0x4A, 255)
+                                                                  : ImGui::GetColorU32(ImGuiCol_TextDisabled));
+                    ImGui::BeginDisabled(full);
+                    const bool clicked = ImGui::Button(favorite ? ICON_MS_STAR "##fav_page" : ICON_MS_STAR_OUTLINE "##fav_page");
+                    ImGui::EndDisabled();
+                    ImGui::PopStyleColor(2);
+                    if (full) {
+                        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+                            ImGui::PushFont(imguiData->fonts.sansSerif.regular, imguiData->fontSizes.medium);
+                            ImGui::SetTooltip("%s", TR("Você já tem 3 favoritos.\nClique na estrela de um deles para desmarcar antes."));
+                            ImGui::PopFont();
+                        }
+                    } else {
+                        if (ImGui::IsItemHovered()) {
+                            ImGui::PushFont(imguiData->fonts.sansSerif.regular, imguiData->fontSizes.medium);
+                            ImGui::SetTooltip("%s", favorite ? TR("Tirar dos favoritos") : TR("Favoritar (aparece no rodapé da biblioteca)"));
+                            ImGui::PopFont();
+                        }
+                        if (clicked) {
+                            auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+                            if (favorite) {
+                                std::erase(favorites, (int)category.tab);
+                            } else {
+                                favorites.push_back((int)category.tab);
+                            }
+                            settings.MakeDirty();
+                        }
+                    }
+                }
                 ImGui::PopFont();
                 ImGui::Separator();
                 ImGui::Spacing();

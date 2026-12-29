@@ -30,6 +30,7 @@ protected:
     void DrawContents() override;
 
 private:
+    bool IsFavorite(SettingsTab tab) const; // Visionmir: favorite pages (library footer)
     SettingsTab m_selectedTab = SettingsTab::None;
     SettingsTab m_currentTab = SettingsTab::General; // tab shown in the side menu
 

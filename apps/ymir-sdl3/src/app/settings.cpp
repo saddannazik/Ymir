@@ -1061,6 +1061,7 @@ void Settings::ResetToDefaults() {
     gui.showMessages = true;
     gui.showGameNameOnTitleBar = true;
     gui.showAdvancedMenu = false;
+    gui.favoriteSettingsTabs = {7, 6, 4}; // Controles, BIOS (IPL), Atalhos (values of ui::SettingsTab)
     gui.launchBox = true;
     gui.launchBoxMode = 0;
     gui.launchBoxPosition = 0;
@@ -1341,6 +1342,25 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
             }
         }
         Parse(tblGUI, "ShowAdvancedMenu", gui.showAdvancedMenu);
+        if (auto favorites = tblGUI["FavoriteSettingsPages"].value<std::string>()) {
+            gui.favoriteSettingsTabs.clear();
+            std::string list = *favorites;
+            size_t start = 0;
+            while (start <= list.size() && gui.favoriteSettingsTabs.size() < 3) {
+                const size_t comma = list.find(',', start);
+                const std::string item = list.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+                const int value = std::atoi(item.c_str());
+                if (value >= 1 && value <= 12 &&
+                    std::find(gui.favoriteSettingsTabs.begin(), gui.favoriteSettingsTabs.end(), value) ==
+                        gui.favoriteSettingsTabs.end()) {
+                    gui.favoriteSettingsTabs.push_back(value);
+                }
+                if (comma == std::string::npos) {
+                    break;
+                }
+                start = comma + 1;
+            }
+        }
         Parse(tblGUI, "LaunchBox", gui.launchBox);
         Parse(tblGUI, "LaunchBoxMode", gui.launchBoxMode);
         Parse(tblGUI, "LaunchBoxPosition", gui.launchBoxPosition);
@@ -2054,6 +2074,13 @@ SettingsSaveResult Settings::Save() {
             {"ShowMessages", gui.showMessages},
             {"ShowGameNameOnTitleBar", gui.showGameNameOnTitleBar},
             {"ShowAdvancedMenu", gui.showAdvancedMenu},
+            {"FavoriteSettingsPages", [&] {
+                 std::string list;
+                 for (int tab : gui.favoriteSettingsTabs) {
+                     list += (list.empty() ? "" : ",") + std::to_string(tab);
+                 }
+                 return list;
+             }()},
             {"LaunchBox", gui.launchBox},
             {"LaunchBoxMode", gui.launchBoxMode},
             {"LaunchBoxPosition", gui.launchBoxPosition},

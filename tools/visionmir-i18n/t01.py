@@ -482,7 +482,11 @@ T += [
 ("Capas menores","Smaller covers","Portadas más pequeñas"),
 ("Capas maiores","Bigger covers","Portadas más grandes"),
 ("Tamanho das capas (Ctrl + rodinha do mouse na grade)","Cover size (Ctrl + mouse wheel over the grid)","Tamaño de las portadas (Ctrl + rueda del ratón sobre la cuadrícula)"),
+("Você já tem 3 favoritos.\\nClique na estrela de um deles para desmarcar antes.","You already have 3 favorites.\\nClick the star of one of them to unmark it first.","Ya tienes 3 favoritos.\\nHaz clic en la estrella de uno de ellos para desmarcarlo antes."),
+("Tirar dos favoritos","Remove from favorites","Quitar de favoritos"),
+("Favoritar (aparece no rodapé da biblioteca)","Favorite (shows in the library footer)","Marcar como favorito (aparece en el pie de la biblioteca)"),
 ]
+
 
 
 

@@ -13,6 +13,7 @@
 #include <app/i18n.hpp>
 #include <app/user_profiles.hpp>
 #include <app/ui/fonts/IconsMaterialSymbols.h>
+#include <app/ui/defs/settings_defs.hpp>
 
 #include <util/sdl_file_dialog.hpp>
 
@@ -2155,6 +2156,40 @@ void GameLibraryView::DrawFooter(int count) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d %s", count,
                        count == 1 ? TR("jogo") : TR("jogos"));
+
+    // Favorite pages of the Configurações window (star on each page), as icons
+    {
+        const auto &favorites = m_context.serviceLocator.GetRequired<Settings>().gui.favoriteSettingsTabs;
+        if (!favorites.empty()) {
+            ImGui::SameLine();
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "|");
+            const float iconSize = ImGui::GetFrameHeight();
+            for (int value : favorites) {
+                const auto tab = static_cast<ui::SettingsTab>(value);
+                for (const auto &category : ui::kSettingsCategories) {
+                    if (category.tab != tab) {
+                        continue;
+                    }
+                    ImGui::SameLine();
+                    ImGui::PushID(value);
+                    ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+                    const bool clicked = ImGui::Button(category.icon, ImVec2(iconSize, iconSize));
+                    ImGui::PopStyleColor();
+                    ImGui::PopID();
+                    ImGui::SetItemTooltip("%s", TR(category.label));
+                    if (clicked) {
+                        if (tab == ui::SettingsTab::Input) {
+                            // Controles opens its own window, as in the Configurações side menu
+                            m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
+                        } else {
+                            m_context.EnqueueEvent(events::gui::OpenSettings(tab));
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
 
     // Size of the covers: small grid icon, slider, big grid icon (on the right)
     const float sliderW = fontSize * 10.0f;
