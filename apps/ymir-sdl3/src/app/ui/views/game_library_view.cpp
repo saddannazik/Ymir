@@ -2179,6 +2179,7 @@ void GameLibraryView::DrawFooter(int count) {
                                  std::floor((ImGui::GetContentRegionMax().x - ImGui::GetWindowContentRegionMin().x -
                                              groupW) * 0.5f);
             float x = startX;
+            const char *hoveredLabel = nullptr;
             ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 2.0f); // icons at twice the size
             for (int value : favorites) {
                 const auto tab = static_cast<ui::SettingsTab>(value);
@@ -2208,9 +2209,7 @@ void GameLibraryView::DrawFooter(int count) {
                                     ImGui::GetColorU32(ImGuiCol_Text), category.icon);
                     }
                     if (ImGui::IsItemHovered()) {
-                        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
-                        ImGui::SetTooltip("%s", TR(category.label));
-                        ImGui::PopFont();
+                        hoveredLabel = category.label; // the tooltip is shown after the big font is popped
                     }
                     if (clicked) {
                         if (tab == ui::SettingsTab::Input) {
@@ -2225,6 +2224,9 @@ void GameLibraryView::DrawFooter(int count) {
                 }
             }
             ImGui::PopFont();
+            if (hoveredLabel != nullptr) {
+                ImGui::SetTooltip("%s", TR(hoveredLabel)); // normal size text
+            }
         }
     }
 
