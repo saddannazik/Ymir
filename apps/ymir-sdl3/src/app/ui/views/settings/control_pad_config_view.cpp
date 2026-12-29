@@ -77,8 +77,8 @@ namespace {
 
     // The modern "Pro" controller: L and R are on its back, so their spots sit on the top edge, by the shoulders
     constexpr std::array<Hotspot, 13> kProPadHotspots{{
-        {Key::L, 0.2000f, 0.0450f, 0.0400f, "L"},
-        {Key::R, 0.8000f, 0.0450f, 0.0400f, "R"},
+        {Key::L, 0.2000f, 0.0450f, 0.0400f, "ZL"},
+        {Key::R, 0.8000f, 0.0450f, 0.0400f, "ZR"},
         {Key::Up, 0.2268f, 0.3662f, 0.030f, "Cima"},
         {Key::Down, 0.2268f, 0.5341f, 0.030f, "Baixo"},
         {Key::Left, 0.1769f, 0.4474f, 0.030f, "Esquerda"},
@@ -141,8 +141,8 @@ namespace {
         {Key::R, 0.8700f, 0.2000f, 0.0500f, "R"},
     }};
     constexpr std::array<Hotspot, 13> kProPadWhiteHotspots{{
-        {Key::L, 0.1900f, 0.0400f, 0.0400f, "L"},
-        {Key::R, 0.8100f, 0.0400f, 0.0400f, "R"},
+        {Key::L, 0.1900f, 0.0400f, 0.0400f, "ZL"},
+        {Key::R, 0.8100f, 0.0400f, 0.0400f, "ZR"},
         {Key::Up, 0.2254f, 0.3675f, 0.030f, "Cima"},
         {Key::Down, 0.2254f, 0.5291f, 0.030f, "Baixo"},
         {Key::Left, 0.1785f, 0.4483f, 0.030f, "Esquerda"},
@@ -452,7 +452,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     if (kind == PadKind::ProPad && pro != nullptr && device >= 0) {
         const input::GamepadButton physical[3] = {input::GamepadButton::LeftBumper, input::GamepadButton::RightBumper,
                                                   input::GamepadButton::Back};
-        for (int k = 0; k < 2; ++k) { // ◀ is no longer a mirror: it's the Home button now
+        for (int k = 0; k < 0; ++k) { // the mirrors were removed
             if (pro->cfg.mirror[k] <= 0) {
                 continue;
             }
@@ -672,16 +672,12 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     {
         const float x = ImGui::GetCursorPosX();
         if (kind == PadKind::ProPad && pro != nullptr) {
-            // ⏮ L ... R ⏭: L and R are regular fields; ⏮ and ⏭ mirror a Saturn button while Pro mode is on
-            ImGui::SetCursorPosX(x);
-            mirrorCombo(ICON_MS_SKIP_PREVIOUS, "##pro_prev", pro->cfg.mirror[0], mirrorConflicts[0]);
-            ImGui::SameLine(0.0f, gap * 0.5f);
-            cell("L", B(PadKey::L));
+            // ZL ... ZR: on modern controllers the Saturn's L and R go on the back triggers (the mirrors are gone)
+            ImGui::SetCursorPosX(x + centerWidth * 0.08f);
+            cell("ZL", B(PadKey::L));
             ImGui::SameLine();
-            ImGui::SetCursorPosX(x + centerWidth - cellWidth * 2.0f - gap * 0.5f);
-            cell("R", B(PadKey::R));
-            ImGui::SameLine(0.0f, gap * 0.5f);
-            mirrorCombo(ICON_MS_SKIP_NEXT, "##pro_next", pro->cfg.mirror[1], mirrorConflicts[1]);
+            ImGui::SetCursorPosX(x + centerWidth * 0.92f - cellWidth);
+            cell("ZR", B(PadKey::R));
         } else {
             ImGui::SetCursorPosX(x + centerWidth * 0.08f);
             cell("L", B(PadKey::L));

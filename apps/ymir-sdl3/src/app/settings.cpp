@@ -2369,6 +2369,11 @@ void Settings::RebindInputs() {
 }
 
 void Settings::ApplyProMirrors() {
+    // Visionmir: the ⏮/⏭/◀ mirrors were removed (on modern controllers L/R go on ZL/ZR, ◀ is Home); nothing to do.
+    // Kept as a function so the saved ProMirror* values stay harmless.
+    if (true) {
+        return;
+    }
     auto &inputContext = m_context.inputContext;
     for (uint32 i = 0; i < ActivePlayers(); ++i) {
         auto &port = input.ports[i];
