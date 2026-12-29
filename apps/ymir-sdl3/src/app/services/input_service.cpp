@@ -128,6 +128,11 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
     // window (0 = off, 1 = Home, 2 = save state, 3 = load state, 4 = screenshot, 5 = reset, 6/7 = volume up/down)
     {
         auto runFunction = [this](int function) {
+            // The functions belong to the modern controller: with "Usar Pro Controller" off they do nothing
+            const auto &port = m_settings.input.ports[0];
+            if (!port.pro.enabled || port.device < 0) {
+                return;
+            }
             switch (function) {
             case 1: m_context.homeRequested = true; break;
             case 2:
