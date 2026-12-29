@@ -1446,15 +1446,21 @@ void GameLibraryView::DrawHeader(int visibleCount) {
         const bool hovered = ImGui::IsItemHovered();
         ImGui::SetItemTooltip("%s", TR("Perfil em uso (clique para trocar)"));
         ImDrawList *dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(start, ImVec2(start.x + profileWidth, start.y + avatarSize),
-                          hovered ? IM_COL32(0x1D, 0x27, 0x42, 255) : IM_COL32(0x12, 0x18, 0x29, 255), avatarSize * 0.5f);
-        dl->AddRect(start, ImVec2(start.x + profileWidth, start.y + avatarSize), kColAccent, avatarSize * 0.5f);
+        // Saturn Branco: pink chip (the Reset button's color); the other modes keep the dark chip
+        const bool pinkChip = ui::theme::CurrentMode() == ui::theme::SaturnWhite;
+        ImU32 chipFill = hovered ? IM_COL32(0x1D, 0x27, 0x42, 255) : IM_COL32(0x12, 0x18, 0x29, 255);
+        if (pinkChip) {
+            chipFill = hovered ? IM_COL32(0xE0, 0x4E, 0x82, 255) : IM_COL32(0xD6, 0x33, 0x6C, 255);
+        }
+        dl->AddRectFilled(start, ImVec2(start.x + profileWidth, start.y + avatarSize), chipFill, avatarSize * 0.5f);
+        dl->AddRect(start, ImVec2(start.x + profileWidth, start.y + avatarSize),
+                    pinkChip ? IM_COL32(0xB8, 0x24, 0x58, 255) : kColAccent, avatarSize * 0.5f);
         ImGui::SetCursorScreenPos(start);
         m_avatars.Draw(profileName, avatarSize);
         dl->AddText(ImVec2(start.x + avatarSize + fontSize * 0.5f, start.y + (avatarSize - fontSize) * 0.5f),
                     IM_COL32_WHITE, profileLabel);
         dl->AddText(ImVec2(start.x + profileWidth - fontSize * 1.2f, start.y + (avatarSize - fontSize) * 0.5f),
-                    kColTextMuted, ICON_MS_EXPAND_MORE);
+                    pinkChip ? IM_COL32_WHITE : kColTextMuted, ICON_MS_EXPAND_MORE);
         // The whole chip as the last item, so that the next item on the line goes after it (not after the photo)
         ImGui::SetCursorScreenPos(start);
         ImGui::Dummy(ImVec2(profileWidth, avatarSize));
@@ -1473,7 +1479,8 @@ void GameLibraryView::DrawHeader(int visibleCount) {
                 ImGui::SetCursorScreenPos(pos);
                 m_avatars.Draw(name, h);
                 ImGui::GetWindowDrawList()->AddText(ImVec2(pos.x + h + fontSize * 0.5f, pos.y + (h - fontSize) * 0.5f),
-                                                    IM_COL32_WHITE, name.empty() ? TR("Padrão") : name.c_str());
+                                                    ImGui::GetColorU32(ImGuiCol_Text),
+                                                    name.empty() ? TR("Padrão") : name.c_str());
                 ImGui::SetCursorScreenPos(next);
                 ImGui::Dummy(ImVec2(0, 0));
                 ImGui::PopID();
