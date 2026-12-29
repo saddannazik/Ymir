@@ -25,6 +25,9 @@ public:
     // Draws the avatar of an image file (e.g. the photo picked for a new profile)
     void DrawFile(const std::filesystem::path &photo, const std::string &name, float diameter, bool highlight = false);
 
+    // Visionmir: draws a profile's circle on any draw list (no layout item), faded by alpha (0 to 1)
+    void DrawAt(ImDrawList *drawList, ImVec2 pos, const std::string &profileName, float diameter, float alpha = 1.0f);
+
     // Forgets the loaded photos (after a photo was changed)
     void Clear();
 
@@ -39,6 +42,8 @@ private:
 
     const Entry *Get(const std::filesystem::path &path);
     void DrawCircle(const Entry *entry, const std::string &name, float diameter, bool highlight);
+    void DrawCircleAt(ImDrawList *drawList, ImVec2 pos, const Entry *entry, const std::string &name, float diameter,
+                      bool highlight, float alpha);
 };
 
 } // namespace app::ui::widgets

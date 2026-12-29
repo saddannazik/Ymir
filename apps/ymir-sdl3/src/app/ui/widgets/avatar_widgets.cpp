@@ -147,8 +147,22 @@ const AvatarCache::Entry *AvatarCache::Get(const std::filesystem::path &path) {
 }
 
 void AvatarCache::DrawCircle(const Entry *entry, const std::string &name, float diameter, bool highlight) {
-    ImDrawList *drawList = ImGui::GetWindowDrawList();
-    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    DrawCircleAt(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), entry, name, diameter, highlight, 1.0f);
+    ImGui::Dummy(ImVec2(diameter, diameter));
+}
+
+void AvatarCache::DrawAt(ImDrawList *drawList, ImVec2 pos, const std::string &profileName, float diameter,
+                         float alpha) {
+    DrawCircleAt(drawList, pos, Get(user_profiles::PhotoPath(m_context, profileName)), profileName, diameter, false,
+                 alpha);
+}
+
+void AvatarCache::DrawCircleAt(ImDrawList *drawList, ImVec2 pos, const Entry *entry, const std::string &name,
+                               float diameter, bool highlight, float alpha) {
+    auto fade = [alpha](ImU32 color) {
+        const ImU32 a = (ImU32)((float)((color >> IM_COL32_A_SHIFT) & 0xFF) * std::clamp(alpha, 0.0f, 1.0f));
+        return (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
+    };
     const ImVec2 center(pos.x + diameter * 0.5f, pos.y + diameter * 0.5f);
     const float radius = diameter * 0.5f;
 
@@ -156,25 +170,24 @@ void AvatarCache::DrawCircle(const Entry *entry, const std::string &name, float 
     if (entry != nullptr && graphics != nullptr) {
         drawList->AddImageRounded(graphics->GetImGuiTextureID(entry->texture), pos,
                                   ImVec2(pos.x + diameter, pos.y + diameter), ImVec2(0, 0), ImVec2(1, 1),
-                                  IM_COL32_WHITE, radius);
+                                  fade(IM_COL32_WHITE), radius);
     } else {
         size_t hash = 0;
         for (char c : name) {
             hash = hash * 31 + static_cast<unsigned char>(c);
         }
         const ImU32 color = name.empty() ? IM_COL32(0x3A, 0x45, 0x66, 255) : kColors[hash % std::size(kColors)];
-        drawList->AddCircleFilled(center, radius, color, 48);
+        drawList->AddCircleFilled(center, radius, fade(color), 48);
         const std::string label = name.empty() ? std::string{ICON_MS_PERSON} : Initial(name);
         ImFont *font = ImGui::GetFont();
         const float size = diameter * 0.5f;
         const ImVec2 textSize = font->CalcTextSizeA(size, FLT_MAX, 0.0f, label.c_str());
         drawList->AddText(font, size, ImVec2(center.x - textSize.x * 0.5f, center.y - textSize.y * 0.5f),
-                          IM_COL32_WHITE, label.c_str());
+                          fade(IM_COL32_WHITE), label.c_str());
     }
     if (highlight) {
-        drawList->AddCircle(center, radius + 1.0f, IM_COL32(0x3D, 0x7B, 0xFF, 255), 48, 2.0f);
+        drawList->AddCircle(center, radius + 1.0f, fade(IM_COL32(0x3D, 0x7B, 0xFF, 255)), 48, 2.0f);
     }
-    ImGui::Dummy(ImVec2(diameter, diameter));
 }
 
 void AvatarCache::Draw(const std::string &profileName, float diameter, bool highlight) {

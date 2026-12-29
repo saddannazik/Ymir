@@ -196,6 +196,11 @@ struct Settings {
         int launchBoxPosition; // small box: 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right,
                                // 4 = top center, 5 = bottom center
         int launchBoxSeconds;  // 4 to 8
+        // Visionmir: box with the profile in use, shown with the game box (same options; never at the same place)
+        bool profileBox;
+        int profileBoxMode;
+        int profileBoxPosition;
+        int profileBoxSeconds;
         bool showPerformanceOnTitleBar;
         bool showFrameRateOSD;
         FrameRateOSDPosition frameRateOSDPosition;

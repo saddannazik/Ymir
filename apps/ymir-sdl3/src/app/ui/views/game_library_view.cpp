@@ -702,10 +702,22 @@ const GameLibraryView::Cover *GameLibraryView::GetCover(const Game &game) {
 
 void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
     m_splash.active = false;
+    m_profileSplash.active = false;
     if (discPath.empty()) {
         return;
     }
     auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+
+    // Profile box (its own options)
+    if (settings.gui.profileBox) {
+        m_profileSplash.name = m_context.profile.GetUserProfile();
+        m_profileSplash.mode = settings.gui.profileBoxMode;
+        m_profileSplash.position = settings.gui.profileBoxPosition;
+        m_profileSplash.seconds = (float)std::clamp(settings.gui.profileBoxSeconds, 4, 8);
+        m_profileSplash.start = -1.0;
+        m_profileSplash.active = true;
+    }
+
     if (!settings.gui.launchBox) {
         return;
     }
@@ -743,6 +755,7 @@ void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
     }
 
     m_splash.profile = m_context.profile.GetUserProfile();
+    m_splash.showProfile = !settings.gui.profileBox; // the profile has its own box
     m_splash.mode = settings.gui.launchBoxMode;
     m_splash.position = settings.gui.launchBoxPosition;
     m_splash.seconds = (float)std::clamp(settings.gui.launchBoxSeconds, 4, 8);
@@ -755,6 +768,149 @@ bool GameLibraryView::LaunchSplashHoldsEmulator() const {
 }
 
 void GameLibraryView::DrawLaunchSplash() {
+    DrawGameSplash();
+    DrawProfileSplash();
+}
+
+// Position of a small box: 0 = bottom left, 1 = bottom right, 2 = top left, 3 = top right, 4 = top center,
+// 5 = bottom center
+static ImVec2 SmallBoxPos(const ImGuiViewport *viewport, int position, float boxW, float boxH, float margin) {
+    const float leftX = viewport->WorkPos.x + margin;
+    const float rightX = viewport->WorkPos.x + viewport->WorkSize.x - margin - boxW;
+    const float centerX = std::floor(viewport->WorkPos.x + (viewport->WorkSize.x - boxW) * 0.5f);
+    const float topY = viewport->WorkPos.y + margin;
+    const float bottomY = viewport->WorkPos.y + viewport->WorkSize.y - margin - boxH;
+    switch (position) {
+    case 1: return ImVec2(rightX, bottomY);
+    case 2: return ImVec2(leftX, topY);
+    case 3: return ImVec2(rightX, topY);
+    case 4: return ImVec2(centerX, topY);
+    case 5: return ImVec2(centerX, bottomY);
+    default: return ImVec2(leftX, bottomY);
+    }
+}
+
+void GameLibraryView::DrawProfileSplash() {
+    if (!m_profileSplash.active) {
+        return;
+    }
+    const double now = ImGui::GetTime();
+    if (m_profileSplash.start < 0.0) {
+        m_profileSplash.start = now;
+    }
+    const float elapsed = (float)(now - m_profileSplash.start);
+    const float duration = m_profileSplash.seconds;
+    const float fadeIn = 0.25f;
+    const float fadeOut = 0.5f;
+    if (elapsed >= duration) {
+        m_profileSplash.active = false;
+        return;
+    }
+    float alpha = 1.0f;
+    if (elapsed < fadeIn) {
+        alpha = elapsed / fadeIn;
+    } else if (elapsed > duration - fadeOut) {
+        alpha = (duration - elapsed) / fadeOut;
+    }
+    alpha = std::clamp(alpha, 0.0f, 1.0f);
+    auto withAlpha = [alpha](ImU32 color) {
+        const ImU32 a = (ImU32)((float)((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha);
+        return (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
+    };
+
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float scale = imguiData->displayScale;
+    ImGuiViewport *viewport = ImGui::GetMainViewport();
+    ImDrawList *drawList = ImGui::GetForegroundDrawList(viewport);
+    ImFont *bold = imguiData->fonts.sansSerif.bold;
+    ImFont *regular = imguiData->fonts.sansSerif.regular;
+    ImGui::PushFont(regular, 100.0f);
+    const float fontRatio = ImGui::GetFontSize() / 100.0f;
+    ImGui::PopFont();
+    const float smallSize = imguiData->fontSizes.small * fontRatio;
+    const float largeSize = imguiData->fontSizes.large * fontRatio;
+
+    const std::string &profile = m_profileSplash.name;
+    const std::string name = profile.empty() ? std::string{TR("Padrão")} : profile;
+    const bool big = m_profileSplash.mode == 1;
+    const float progress = std::min(1.0f, elapsed / (duration - fadeOut));
+
+    if (!big) {
+        // ---- Small box: photo, "PERFIL", name, loading bar ----
+        const float pad = 10.0f * scale;
+        const float avatar = 46.0f * scale;
+        const float boxW = 240.0f * scale;
+        const float boxH = avatar + pad * 2;
+        const ImVec2 boxMin = SmallBoxPos(viewport, m_profileSplash.position, boxW, boxH, 16.0f * scale);
+        const ImVec2 boxMax(boxMin.x + boxW, boxMin.y + boxH);
+        const float rounding = 8.0f * scale;
+        drawList->AddRectFilled(ImVec2(boxMin.x + 2 * scale, boxMin.y + 6 * scale),
+                                ImVec2(boxMax.x + 2 * scale, boxMax.y + 6 * scale), withAlpha(IM_COL32(0, 0, 0, 110)),
+                                rounding);
+        drawList->AddRectFilled(boxMin, boxMax, withAlpha(IM_COL32(0x0E, 0x13, 0x24, 235)), rounding);
+        drawList->AddRect(boxMin, boxMax, withAlpha(IM_COL32(0x34, 0x3E, 0x62, 255)), rounding);
+        m_avatars.DrawAt(drawList, ImVec2(boxMin.x + pad, boxMin.y + pad), profile, avatar, alpha);
+
+        const float textX = boxMin.x + pad + avatar + 12.0f * scale;
+        const float textW = boxMax.x - pad - textX;
+        const float totalH = smallSize + 4 * scale + largeSize + 6 * scale + 3 * scale;
+        float y = boxMin.y + (boxH - totalH) * 0.5f;
+        drawList->AddText(regular, smallSize, ImVec2(textX, y), withAlpha(IM_COL32(0x7C, 0x86, 0xA3, 255)),
+                          TR("PERFIL"));
+        y += smallSize + 4 * scale;
+        ImGui::PushFont(bold, largeSize / fontRatio);
+        const std::string fitted = Ellipsize(name, textW);
+        ImGui::PopFont();
+        drawList->AddText(bold, largeSize, ImVec2(textX, y), withAlpha(kColText), fitted.c_str());
+        y += largeSize + 6 * scale;
+        const float barH = 3.0f * scale;
+        drawList->AddRectFilled(ImVec2(textX, y), ImVec2(textX + textW, y + barH),
+                                withAlpha(IM_COL32(0x2A, 0x33, 0x52, 255)), barH * 0.5f);
+        drawList->AddRectFilled(ImVec2(textX, y), ImVec2(textX + textW * progress, y + barH),
+                                withAlpha(kColAccentBright), barH * 0.5f);
+    } else {
+        // ---- Big box in the center: big photo, name, "Perfil", loading bar ----
+        const float pad = 26.0f * scale;
+        const float gap = 12.0f * scale;
+        const float avatar = 140.0f * scale;
+        const float boxW = 340.0f * scale;
+        const float titleSize = largeSize * 1.5f;
+        const float boxH = pad + avatar + gap + titleSize + gap + smallSize + gap + 5 * scale + pad;
+        const ImVec2 boxMin(std::floor(viewport->WorkPos.x + (viewport->WorkSize.x - boxW) * 0.5f),
+                            std::floor(viewport->WorkPos.y + (viewport->WorkSize.y - boxH) * 0.5f));
+        const ImVec2 boxMax(boxMin.x + boxW, boxMin.y + boxH);
+        const float rounding = 10.0f * scale;
+        drawList->AddRectFilled(ImVec2(boxMin.x + 3 * scale, boxMin.y + 8 * scale),
+                                ImVec2(boxMax.x + 3 * scale, boxMax.y + 8 * scale), withAlpha(IM_COL32(0, 0, 0, 120)),
+                                rounding);
+        drawList->AddRectFilled(boxMin, boxMax, withAlpha(IM_COL32(0x12, 0x18, 0x29, 245)), rounding);
+        drawList->AddRect(boxMin, boxMax, withAlpha(IM_COL32(0x34, 0x3E, 0x62, 255)), rounding);
+        const float cx = (boxMin.x + boxMax.x) * 0.5f;
+        float y = boxMin.y + pad;
+        m_avatars.DrawAt(drawList, ImVec2(cx - avatar * 0.5f, y), profile, avatar, alpha);
+        y += avatar + gap;
+        auto centered = [&](ImFont *font, float size, ImU32 color, const std::string &text) {
+            ImGui::PushFont(font, size / fontRatio);
+            const std::string fitted = Ellipsize(text, boxW - pad * 2);
+            const float w = ImGui::CalcTextSize(fitted.c_str()).x;
+            ImGui::PopFont();
+            drawList->AddText(font, size, ImVec2(std::floor(cx - w * 0.5f), y), withAlpha(color), fitted.c_str());
+        };
+        centered(bold, titleSize, kColText, name);
+        y += titleSize + gap;
+        centered(regular, smallSize, kColTextMuted, TR("Perfil"));
+        y += smallSize + gap;
+        const float barH = 5.0f * scale;
+        const float barX = boxMin.x + pad;
+        const float barW = boxW - pad * 2;
+        drawList->AddRectFilled(ImVec2(barX, y), ImVec2(barX + barW, y + barH),
+                                withAlpha(IM_COL32(0x2A, 0x33, 0x52, 255)), barH * 0.5f);
+        drawList->AddRectFilled(ImVec2(barX, y), ImVec2(barX + barW * progress, y + barH), withAlpha(kColAccentBright),
+                                barH * 0.5f);
+    }
+}
+
+void GameLibraryView::DrawGameSplash() {
     if (!m_splash.active) {
         return;
     }
@@ -802,7 +958,11 @@ void GameLibraryView::DrawLaunchSplash() {
     if (center && !game.format.empty()) {
         info += fmt::format("{} · ", game.format);
     }
-    info += fmt::format("{} {}", TR("Perfil"), profileName);
+    if (m_splash.showProfile) {
+        info += fmt::format("{} {}", TR("Perfil"), profileName);
+    } else if (info.size() >= 3 && info.compare(info.size() - 3, 3, " · ") == 0) {
+        info.resize(info.size() - 3);
+    }
 
     // Draws the cover (or a colored card with the title) inside the given box, keeping the image's shape
     auto drawCover = [&](ImVec2 min, ImVec2 max, float rounding) {

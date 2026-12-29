@@ -82,7 +82,21 @@ private:
         double start = -1.0; // ImGui time of the first frame drawn
         Game game;
         std::string profile;
+        bool showProfile = true; // profile name in the info line (when the profile has no box of its own)
     } m_splash;
+
+    // Visionmir: box with the profile in use, shown with the game box
+    struct ProfileSplash {
+        bool active = false;
+        int mode = 0;      // 0 = small, 1 = big (in the center)
+        int position = 1;  // small box: see Settings::GUI::profileBoxPosition
+        float seconds = 4;
+        double start = -1.0;
+        std::string name; // "" = default profile
+    } m_profileSplash;
+
+    void DrawGameSplash();
+    void DrawProfileSplash();
 
     void Scan();
 

@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 448> kTable{{
+inline constexpr std::array<Entry, 455> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -461,6 +461,13 @@ inline constexpr std::array<Entry, 448> kTable{{
     {"Vale com o renderizador por software (o padrão).", "Works with the software renderer (the default).", "Funciona con el renderizador por software (el predeterminado)."},
     {"Restaurar brilho e contraste", "Reset brightness and contrast", "Restablecer brillo y contraste"},
     {"Configurar scanlines...", "Configure scanlines...", "Configurar scanlines..."},
+    {"Mostrar perfil", "Show profile", "Mostrar perfil"},
+    {"Mostrar caixa do perfil", "Show profile box", "Mostrar recuadro del perfil"},
+    {"Mostra a foto e o nome do perfil em uso por alguns segundos quando um jogo é aberto", "Shows the photo and name of the profile in use for a few seconds when a game opens", "Muestra la foto y el nombre del perfil en uso durante unos segundos al abrir un juego"},
+    {"Tempo", "Time", "Tiempo"},
+    {"Esta posição já está sendo usada pela caixa do perfil.\nMude a posição da caixa do perfil antes.", "This position is already used by the profile box.\nChange the profile box position first.", "Esta posición ya la usa el recuadro del perfil.\nCambia antes la posición del recuadro del perfil."},
+    {"Esta posição já está sendo usada pela caixa do jogo.\nMude a posição da caixa do jogo antes.", "This position is already used by the game box.\nChange the game box position first.", "Esta posición ya la usa el recuadro del juego.\nCambia antes la posición del recuadro del juego."},
+    {"PERFIL", "PROFILE", "PERFIL"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

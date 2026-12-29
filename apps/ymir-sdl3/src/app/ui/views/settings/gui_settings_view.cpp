@@ -145,49 +145,112 @@ void GUISettingsView::Display() {
     ImGui::SeparatorText(TR("Ao abrir um jogo"));
     ImGui::PopFont();
 
-    MakeDirty(ImGui::Checkbox(TR("Mostrar caixa"), &guiSettings.launchBox));
-    widgets::ExplanationTooltip(TR("Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto"));
+    // Options of one box (game or profile). The other box's place can't be chosen: it's dimmed, with a message.
+    struct BoxOptions {
+        bool *show;
+        int *mode;
+        int *position;
+        int *seconds;
+    };
+    BoxOptions gameBox{&guiSettings.launchBox, &guiSettings.launchBoxMode, &guiSettings.launchBoxPosition,
+                       &guiSettings.launchBoxSeconds};
+    BoxOptions profileBox{&guiSettings.profileBox, &guiSettings.profileBoxMode, &guiSettings.profileBoxPosition,
+                          &guiSettings.profileBoxSeconds};
+    auto drawBox = [&](const char *id, BoxOptions box, const BoxOptions &other, const char *showLabel,
+                       const char *showHelp, const char *secondsLabel, const char *busyText) {
+        MakeDirty(ImGui::Checkbox(TR(showLabel), box.show));
+        widgets::ExplanationTooltip(TR(showHelp));
 
-    ImGui::Indent();
-    ImGui::BeginDisabled(!guiSettings.launchBox);
+        ImGui::Indent();
+        ImGui::BeginDisabled(!*box.show);
 
-    ImGui::TextUnformatted(TR("Modo da caixa"));
-    if (MakeDirty(ImGui::RadioButton(TR("Pequena##launch_box_mode"), guiSettings.launchBoxMode == 0))) {
-        guiSettings.launchBoxMode = 0;
-    }
-    ImGui::SameLine();
-    if (MakeDirty(ImGui::RadioButton(TR("Grande (no centro)##launch_box_mode"), guiSettings.launchBoxMode == 1))) {
-        guiSettings.launchBoxMode = 1;
-    }
-
-    ImGui::BeginDisabled(guiSettings.launchBoxMode != 0);
-    ImGui::TextUnformatted(TR("Posição da caixa pequena"));
-    {
-        static constexpr const char *kPositions[] = {
-            "Canto inferior esquerdo##launch_box_pos", "Canto inferior direito##launch_box_pos",
-            "Canto superior esquerdo##launch_box_pos", "Canto superior direito##launch_box_pos",
-            "Centro superior##launch_box_pos",         "Centro inferior##launch_box_pos",
-        };
-        // Two rows of three, lined up in columns
-        if (ImGui::BeginTable("##launch_box_positions", 3, ImGuiTableFlags_SizingFixedFit)) {
-            for (int i = 0; i < 6; ++i) {
-                ImGui::TableNextColumn();
-                if (MakeDirty(ImGui::RadioButton(TR(kPositions[i]), guiSettings.launchBoxPosition == i))) {
-                    guiSettings.launchBoxPosition = i;
-                }
+        auto busyTooltip = [&] {
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+                ImGui::SetTooltip("%s", TR(busyText));
             }
-            ImGui::EndTable();
+        };
+
+        ImGui::PushID(id);
+        ImGui::TextUnformatted(TR("Modo da caixa"));
+        if (MakeDirty(ImGui::RadioButton(TR("Pequena##box_mode"), *box.mode == 0))) {
+            *box.mode = 0;
+        }
+        ImGui::SameLine();
+        {
+            const bool busy = *other.show && *other.mode == 1;
+            ImGui::BeginDisabled(busy);
+            if (MakeDirty(ImGui::RadioButton(TR("Grande (no centro)##box_mode"), *box.mode == 1))) {
+                *box.mode = 1;
+            }
+            ImGui::EndDisabled();
+            if (busy) {
+                busyTooltip();
+            }
+        }
+
+        ImGui::BeginDisabled(*box.mode != 0);
+        ImGui::TextUnformatted(TR("Posição da caixa pequena"));
+        {
+            static constexpr const char *kPositions[] = {
+                "Canto inferior esquerdo##box_pos", "Canto inferior direito##box_pos",
+                "Canto superior esquerdo##box_pos", "Canto superior direito##box_pos",
+                "Centro superior##box_pos",         "Centro inferior##box_pos",
+            };
+            // Two rows of three, lined up in columns
+            if (ImGui::BeginTable("##box_positions", 3, ImGuiTableFlags_SizingFixedFit)) {
+                for (int i = 0; i < 6; ++i) {
+                    ImGui::TableNextColumn();
+                    const bool busy = *other.show && *other.mode == 0 && *other.position == i;
+                    ImGui::BeginDisabled(busy);
+                    if (MakeDirty(ImGui::RadioButton(TR(kPositions[i]), *box.position == i))) {
+                        *box.position = i;
+                    }
+                    ImGui::EndDisabled();
+                    if (busy) {
+                        busyTooltip();
+                    }
+                }
+                ImGui::EndTable();
+            }
+        }
+        ImGui::EndDisabled();
+
+        ImGui::TextUnformatted(TR(secondsLabel));
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 18.0f);
+        MakeDirty(ImGui::SliderInt("##box_seconds", box.seconds, 4, 8, "%d s", ImGuiSliderFlags_AlwaysClamp));
+        ImGui::PopID();
+
+        ImGui::EndDisabled();
+        ImGui::Unindent();
+    };
+
+    drawBox("game_box", gameBox, profileBox, "Mostrar caixa",
+            "Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto", "Tempo da barra de carregamento",
+            "Esta posição já está sendo usada pela caixa do perfil.\nMude a posição da caixa do perfil antes.");
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // Visionmir: box with the profile in use, shown with the game box
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::SeparatorText(TR("Mostrar perfil"));
+    ImGui::PopFont();
+
+    drawBox("profile_box", profileBox, gameBox, "Mostrar caixa do perfil",
+            "Mostra a foto e o nome do perfil em uso por alguns segundos quando um jogo é aberto", "Tempo",
+            "Esta posição já está sendo usada pela caixa do jogo.\nMude a posição da caixa do jogo antes.");
+
+    // If both boxes ended up at the same place (e.g. one was just turned on), the profile box moves
+    if (guiSettings.launchBox && guiSettings.profileBox) {
+        if (guiSettings.launchBoxMode == 1 && guiSettings.profileBoxMode == 1) {
+            guiSettings.profileBoxMode = 0;
+            MakeDirty();
+        }
+        if (guiSettings.launchBoxMode == 0 && guiSettings.profileBoxMode == 0 &&
+            guiSettings.launchBoxPosition == guiSettings.profileBoxPosition) {
+            guiSettings.profileBoxPosition = (guiSettings.launchBoxPosition + 1) % 6;
+            MakeDirty();
         }
     }
-    ImGui::EndDisabled();
-
-    ImGui::TextUnformatted(TR("Tempo da barra de carregamento"));
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 18.0f);
-    MakeDirty(ImGui::SliderInt("##launch_box_seconds", &guiSettings.launchBoxSeconds, 4, 8, "%d s",
-                               ImGuiSliderFlags_AlwaysClamp));
-
-    ImGui::EndDisabled();
-    ImGui::Unindent();
 
     // Empty space at the end, so the last option isn't stuck to the bottom of the window
     ImGui::Dummy(ImVec2(1.0f, ImGui::GetFontSize() * 2.5f));

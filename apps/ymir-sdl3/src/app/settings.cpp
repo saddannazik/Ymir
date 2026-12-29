@@ -1065,6 +1065,10 @@ void Settings::ResetToDefaults() {
     gui.launchBoxMode = 0;
     gui.launchBoxPosition = 0;
     gui.launchBoxSeconds = 4;
+    gui.profileBox = true;
+    gui.profileBoxMode = 0;
+    gui.profileBoxPosition = 1;
+    gui.profileBoxSeconds = 4;
     gui.showPerformanceOnTitleBar = true;
     gui.showFrameRateOSD = false;
     gui.frameRateOSDPosition = GUI::FrameRateOSDPosition::TopRight;
@@ -1344,6 +1348,20 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         gui.launchBoxMode = std::clamp(gui.launchBoxMode, 0, 1);
         gui.launchBoxPosition = std::clamp(gui.launchBoxPosition, 0, 5);
         gui.launchBoxSeconds = std::clamp(gui.launchBoxSeconds, 4, 8);
+        Parse(tblGUI, "ProfileBox", gui.profileBox);
+        Parse(tblGUI, "ProfileBoxMode", gui.profileBoxMode);
+        Parse(tblGUI, "ProfileBoxPosition", gui.profileBoxPosition);
+        Parse(tblGUI, "ProfileBoxSeconds", gui.profileBoxSeconds);
+        gui.profileBoxMode = std::clamp(gui.profileBoxMode, 0, 1);
+        gui.profileBoxPosition = std::clamp(gui.profileBoxPosition, 0, 5);
+        gui.profileBoxSeconds = std::clamp(gui.profileBoxSeconds, 4, 8);
+        // The two boxes never share a place: both big, or both small at the same position
+        if (gui.profileBoxMode == 1 && gui.launchBoxMode == 1) {
+            gui.profileBoxMode = 0;
+        }
+        if (gui.profileBoxMode == 0 && gui.launchBoxMode == 0 && gui.profileBoxPosition == gui.launchBoxPosition) {
+            gui.profileBoxPosition = (gui.launchBoxPosition + 1) % 6;
+        }
         Parse(tblGUI, "ShowPerformanceOnTitleBar", gui.showPerformanceOnTitleBar);
         Parse(tblGUI, "ShowFrameRateOSD", gui.showFrameRateOSD);
         Parse(tblGUI, "FrameRateOSDPosition", gui.frameRateOSDPosition);
@@ -2040,6 +2058,10 @@ SettingsSaveResult Settings::Save() {
             {"LaunchBoxMode", gui.launchBoxMode},
             {"LaunchBoxPosition", gui.launchBoxPosition},
             {"LaunchBoxSeconds", gui.launchBoxSeconds},
+            {"ProfileBox", gui.profileBox},
+            {"ProfileBoxMode", gui.profileBoxMode},
+            {"ProfileBoxPosition", gui.profileBoxPosition},
+            {"ProfileBoxSeconds", gui.profileBoxSeconds},
             {"ShowPerformanceOnTitleBar", gui.showPerformanceOnTitleBar},
             {"ShowFrameRateOSD", gui.showFrameRateOSD},
             {"FrameRateOSDPosition", ToTOML(gui.frameRateOSDPosition)},
