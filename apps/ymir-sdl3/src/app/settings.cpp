@@ -1368,14 +1368,14 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblGUI, "LaunchBoxSeconds", gui.launchBoxSeconds);
         gui.launchBoxMode = std::clamp(gui.launchBoxMode, 0, 1);
         gui.launchBoxPosition = std::clamp(gui.launchBoxPosition, 0, 5);
-        gui.launchBoxSeconds = std::clamp(gui.launchBoxSeconds, 4, 8);
+        gui.launchBoxSeconds = std::clamp(gui.launchBoxSeconds, 2, 8);
         Parse(tblGUI, "ProfileBox", gui.profileBox);
         Parse(tblGUI, "ProfileBoxMode", gui.profileBoxMode);
         Parse(tblGUI, "ProfileBoxPosition", gui.profileBoxPosition);
         Parse(tblGUI, "ProfileBoxSeconds", gui.profileBoxSeconds);
         gui.profileBoxMode = std::clamp(gui.profileBoxMode, 0, 1);
         gui.profileBoxPosition = std::clamp(gui.profileBoxPosition, 0, 5);
-        gui.profileBoxSeconds = std::clamp(gui.profileBoxSeconds, 4, 8);
+        gui.profileBoxSeconds = std::clamp(gui.profileBoxSeconds, 2, 8);
         // The two boxes never share a place: both big, or both small at the same position
         if (gui.profileBoxMode == 1 && gui.launchBoxMode == 1) {
             gui.profileBoxMode = 0;

@@ -217,7 +217,7 @@ void GUISettingsView::Display() {
 
         ImGui::TextUnformatted(TR(secondsLabel));
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 18.0f);
-        MakeDirty(ImGui::SliderInt("##box_seconds", box.seconds, 4, 8, "%d s", ImGuiSliderFlags_AlwaysClamp));
+        MakeDirty(ImGui::SliderInt("##box_seconds", box.seconds, 2, 8, "%d s", ImGuiSliderFlags_AlwaysClamp));
         ImGui::PopID();
 
         ImGui::EndDisabled();

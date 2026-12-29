@@ -717,7 +717,7 @@ void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
         m_profileSplash.name = m_context.profile.GetUserProfile();
         m_profileSplash.mode = settings.gui.profileBoxMode;
         m_profileSplash.position = settings.gui.profileBoxPosition;
-        m_profileSplash.seconds = (float)std::clamp(settings.gui.profileBoxSeconds, 4, 8);
+        m_profileSplash.seconds = (float)std::clamp(settings.gui.profileBoxSeconds, 2, 8);
         m_profileSplash.start = -1.0;
         m_profileSplash.active = true;
     }
@@ -762,7 +762,7 @@ void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
     m_splash.showProfile = !settings.gui.profileBox; // the profile has its own box
     m_splash.mode = settings.gui.launchBoxMode;
     m_splash.position = settings.gui.launchBoxPosition;
-    m_splash.seconds = (float)std::clamp(settings.gui.launchBoxSeconds, 4, 8);
+    m_splash.seconds = (float)std::clamp(settings.gui.launchBoxSeconds, 2, 8);
     m_splash.start = -1.0;
     m_splash.active = true;
 }
