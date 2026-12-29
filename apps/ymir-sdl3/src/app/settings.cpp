@@ -2432,8 +2432,11 @@ std::optional<input::MappedAction> Settings::UnbindInput(const input::InputEleme
         return std::nullopt;
     }
 
-    // In case the action belongs to a controller, make sure it is actually connected before removing the bind
-    for (uint32 i = 0; i < 2; ++i) {
+    // In case the action belongs to a controller, make sure it is actually connected before removing the bind.
+    // Visionmir: Home and Select (their own context) can always give their button away, otherwise a button used by
+    // Select (e.g. set in Pro mode) could never be chosen for Home, and the other way around.
+    const bool homeContext = existingAction->context == &m_homeContextTag;
+    for (uint32 i = 0; i < 2 && !homeContext; ++i) {
         switch (input.ports[i].type) {
         case peripheral::PeripheralType::None: break;
         case peripheral::PeripheralType::ControlPad:
