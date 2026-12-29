@@ -2225,7 +2225,11 @@ void GameLibraryView::DrawFooter(int count) {
             }
             ImGui::PopFont();
             if (hoveredLabel != nullptr) {
-                ImGui::SetTooltip("%s", TR(hoveredLabel)); // normal size text
+                // Small text, like a label
+                const YmirImGuiData *imguiData = GetYmirImGuiData();
+                ImGui::PushFont(imguiData->fonts.sansSerif.regular, imguiData->fontSizes.small);
+                ImGui::SetTooltip("%s", TR(hoveredLabel));
+                ImGui::PopFont();
             }
         }
     }
