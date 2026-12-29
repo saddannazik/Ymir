@@ -2601,9 +2601,6 @@ void App::RunEmulator() {
                             settings.MakeDirty();
                         }
                     }
-                    if (ImGui::MenuItem(TR("Scanlines (CRT)"), nullptr, &settings.video.scanlines.enabled)) {
-                        settings.MakeDirty();
-                    }
                     // Visionmir: closes only the game and goes back to the library (same as the Home button)
                     ImGui::Separator();
                     if (ImGui::MenuItem(TR("Voltar para biblioteca"), nullptr, false, !m_showGameLibrary)) {
@@ -2623,6 +2620,25 @@ void App::RunEmulator() {
                     // Visionmir: only the window and the Controles window; the tabs are in the window itself
                     if (ImGui::MenuItem(TR("Controles"))) {
                         m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
+                    }
+                    // Visionmir: image filters and scanlines (same options as Configurações > Vídeo)
+                    if (ImGui::BeginMenu(TR("Filtros"))) {
+                        static constexpr const char *kFilters[] = {"Nenhum##image_filter", "Nítido##image_filter",
+                                                                   "Suave##image_filter", "CRT##image_filter"};
+                        for (int i = 0; i < 4; ++i) {
+                            if (ImGui::MenuItem(TR(kFilters[i]), nullptr, settings.video.imageFilter == i)) {
+                                settings.video.imageFilter = i;
+                                settings.MakeDirty();
+                            }
+                        }
+                        ImGui::Separator();
+                        if (ImGui::MenuItem(TR("Ativar scanlines"), nullptr, &settings.video.scanlines.enabled)) {
+                            settings.MakeDirty();
+                        }
+                        if (ImGui::MenuItem(TR("Configurar scanlines..."))) {
+                            m_windowManagerService.SettingsWindow().OpenTab(ui::SettingsTab::Video);
+                        }
+                        ImGui::EndMenu();
                     }
 
                     ImGui::Separator();

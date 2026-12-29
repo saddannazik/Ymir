@@ -469,7 +469,9 @@ T += [
 ("Contraste","Contrast","Contraste"),
 ("Vale com o renderizador por software (o padrão).","Works with the software renderer (the default).","Funciona con el renderizador por software (el predeterminado)."),
 ("Restaurar brilho e contraste","Reset brightness and contrast","Restablecer brillo y contraste"),
+("Configurar scanlines...","Configure scanlines...","Configurar scanlines..."),
 ]
+
 
 
 

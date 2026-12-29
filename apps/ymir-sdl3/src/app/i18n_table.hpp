@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 447> kTable{{
+inline constexpr std::array<Entry, 448> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -460,6 +460,7 @@ inline constexpr std::array<Entry, 447> kTable{{
     {"Contraste", "Contrast", "Contraste"},
     {"Vale com o renderizador por software (o padrão).", "Works with the software renderer (the default).", "Funciona con el renderizador por software (el predeterminado)."},
     {"Restaurar brilho e contraste", "Reset brightness and contrast", "Restablecer brillo y contraste"},
+    {"Configurar scanlines...", "Configure scanlines...", "Configurar scanlines..."},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish
