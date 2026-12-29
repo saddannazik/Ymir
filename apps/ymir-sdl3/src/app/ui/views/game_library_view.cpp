@@ -2173,7 +2173,7 @@ void GameLibraryView::DrawFooter(int count) {
         const auto &favorites = m_context.serviceLocator.GetRequired<Settings>().gui.favoriteSettingsTabs;
         if (!favorites.empty()) {
             const float iconSize = rowH;
-            const float gap = fontSize * 0.75f;
+            const float gap = fontSize * 2.0f; // space between the icons
             const float groupW = iconSize * favorites.size() + gap * (favorites.size() - 1);
             const float startX = ImGui::GetWindowContentRegionMin().x +
                                  std::floor((ImGui::GetContentRegionMax().x - ImGui::GetWindowContentRegionMin().x -
@@ -2186,12 +2186,27 @@ void GameLibraryView::DrawFooter(int count) {
                     if (category.tab != tab) {
                         continue;
                     }
+                    // Square button drawn by hand, so the icon is always in the middle of the highlight
                     ImGui::SetCursorPos(ImVec2(x, rowY));
                     ImGui::PushID(value);
-                    ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
-                    const bool clicked = ImGui::Button(category.icon, ImVec2(iconSize, iconSize));
-                    ImGui::PopStyleColor();
+                    const bool clicked = ImGui::InvisibleButton("##fav_page", ImVec2(iconSize, iconSize));
                     ImGui::PopID();
+                    {
+                        const ImVec2 bmin = ImGui::GetItemRectMin();
+                        const ImVec2 bmax = ImGui::GetItemRectMax();
+                        ImDrawList *dl = ImGui::GetWindowDrawList();
+                        if (ImGui::IsItemActive()) {
+                            dl->AddRectFilled(bmin, bmax, ImGui::GetColorU32(ImGuiCol_ButtonActive),
+                                              ImGui::GetStyle().FrameRounding);
+                        } else if (ImGui::IsItemHovered()) {
+                            dl->AddRectFilled(bmin, bmax, ImGui::GetColorU32(ImGuiCol_ButtonHovered),
+                                              ImGui::GetStyle().FrameRounding);
+                        }
+                        const ImVec2 textSize = ImGui::CalcTextSize(category.icon);
+                        dl->AddText(ImVec2(std::floor((bmin.x + bmax.x - textSize.x) * 0.5f),
+                                           std::floor((bmin.y + bmax.y - textSize.y) * 0.5f)),
+                                    ImGui::GetColorU32(ImGuiCol_Text), category.icon);
+                    }
                     if (ImGui::IsItemHovered()) {
                         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase);
                         ImGui::SetTooltip("%s", TR(category.label));
