@@ -2596,17 +2596,41 @@ void App::RunEmulator() {
                     }
                     ImGui::Separator();
                     {
-                        // "Tela cheia" switches now (like F11); the box next to it makes every game open in full screen
-                        if (ImGui::MenuItem(TR("Tela cheia"),
-                                            input::ToShortcut(inputContext, actions::general::ToggleFullScreen).c_str())) {
+                        // "Tela cheia" switches now (like F11; only with a game on screen); the box next to it makes every
+                        // game open in full screen. The item is narrowed so the box gets its own click area.
+                        const float boxW = ImGui::GetFrameHeight();
+                        const float spacing = ImGui::GetStyle().ItemSpacing.x;
+                        const std::string shortcut =
+                            input::ToShortcut(inputContext, actions::general::ToggleFullScreen);
+                        const char *label = TR("Tela cheia");
+                        const float minItemW = ImGui::CalcTextSize(label).x + ImGui::CalcTextSize(shortcut.c_str()).x +
+                                               ImGui::GetFontSize() * 3.0f;
+                        const float itemW = std::max(minItemW, ImGui::GetContentRegionAvail().x - boxW - spacing);
+                        ImGui::BeginDisabled(m_showGameLibrary);
+                        const ImVec2 itemPos = ImGui::GetCursorScreenPos();
+                        if (ImGui::Selectable("##full_screen_item", false, ImGuiSelectableFlags_None,
+                                              ImVec2(itemW, ImGui::GetTextLineHeight()))) {
                             settings.video.fullScreen = !settings.video.fullScreen.Get();
                             settings.MakeDirty();
                         }
-                        ImGui::SameLine();
+                        {
+                            ImDrawList *dl = ImGui::GetWindowDrawList();
+                            dl->AddText(itemPos, ImGui::GetColorU32(ImGuiCol_Text), label);
+                            const float sw = ImGui::CalcTextSize(shortcut.c_str()).x;
+                            dl->AddText(ImVec2(itemPos.x + itemW - sw, itemPos.y),
+                                        ImGui::GetColorU32(ImGuiCol_TextDisabled), shortcut.c_str());
+                        }
+                        ImGui::EndDisabled();
+                        if (m_showGameLibrary) {
+                            ImGui::SetItemTooltip("%s", TR("A tela cheia é só para os jogos"));
+                        }
+                        ImGui::SameLine(0.0f, spacing);
                         ImGui::PushItemFlag(ImGuiItemFlags_AutoClosePopups, false); // the menu stays open
+                        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 0.0f));
                         if (ImGui::Checkbox("##always_full_screen", &settings.video.alwaysFullScreenOnGame)) {
                             settings.MakeDirty();
                         }
+                        ImGui::PopStyleVar();
                         ImGui::PopItemFlag();
                         ImGui::SetItemTooltip("%s", TR("Se marcado: o jogo sempre abrirá em tela cheia"));
                     }
@@ -3274,6 +3298,12 @@ void App::RunEmulator() {
                         m_context.EnqueueEvent(events::emu::HardReset());
                         m_showGameLibrary = true;
                     }
+                }
+
+                // Visionmir: full screen is only for games; the library is always in a window
+                m_context.libraryVisible = m_showGameLibrary;
+                if (m_showGameLibrary && settings.video.fullScreen.Get()) {
+                    settings.video.fullScreen = false;
                 }
 
                 // Pause while the library is open; resume when it closes, if the library was what paused it.

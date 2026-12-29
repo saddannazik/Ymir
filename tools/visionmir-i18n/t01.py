@@ -487,7 +487,9 @@ T += [
 ("Favoritar (aparece no rodapé da biblioteca)","Favorite (shows in the library footer)","Marcar como favorito (aparece en el pie de la biblioteca)"),
 ("Se marcado: o jogo sempre abrirá em tela cheia","If checked: games always open in full screen","Si está marcado: el juego siempre se abrirá en pantalla completa"),
 ("Sempre abrir jogos em tela cheia","Always open games in full screen","Abrir siempre los juegos en pantalla completa"),
+("A tela cheia é só para os jogos","Full screen is only for games","La pantalla completa es solo para los juegos"),
 ]
+
 
 
 

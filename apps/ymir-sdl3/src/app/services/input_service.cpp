@@ -44,6 +44,9 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
                                            ImGui::SetNextFrameWantCaptureMouse(false);
                                        });
         inputContext.SetTriggerHandler(actions::general::ToggleFullScreen, [&](void *, const input::InputElement &) {
+            if (m_context.libraryVisible) {
+                return; // Visionmir: full screen is only for games
+            }
             m_settings.video.fullScreen = !m_settings.video.fullScreen;
             m_settings.MakeDirty();
         });

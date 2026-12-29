@@ -134,6 +134,7 @@ namespace grp {
 struct SharedContext {
     // Visionmir: set by the Home button; the app closes the game and shows the game library
     bool homeRequested = false;
+    bool libraryVisible = false; // Visionmir: the game library is on screen (no full screen there)
 
     util::ServiceLocator serviceLocator;
 
