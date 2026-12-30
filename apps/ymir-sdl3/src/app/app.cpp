@@ -2293,10 +2293,14 @@ void App::RunEmulator() {
             }
             ui::theme::SetCurrentMode(settings.gui.theme);
             m_displayService.ReloadStyle(m_imguiData.displayScale);
-            // Saturn Branco: pink title bar (the Reset button's color) with white text; the other modes keep the
-            // system's title bar (Windows 11 only)
-            const bool pinkTitle = ui::theme::CurrentMode() == ui::theme::SaturnWhite;
-            util::os::SetTitleBarColor(screen.window, !pinkTitle, 0xD6336C, 0xFFFFFF);
+            // Window title bar in the mode's color (Windows 11 only): pink in Saturn Branco (the Reset button's
+            // color), black in Saturn Preto, blue in Saturn Cinza; the Padrão mode keeps the system's title bar
+            switch (ui::theme::CurrentMode()) {
+            case ui::theme::SaturnWhite: util::os::SetTitleBarColor(screen.window, false, 0xD6336C, 0xFFFFFF); break;
+            case ui::theme::SaturnBlack: util::os::SetTitleBarColor(screen.window, false, 0x111114, 0xE6E6EA); break;
+            case ui::theme::SaturnGray: util::os::SetTitleBarColor(screen.window, false, 0x2F7DE1, 0xFFFFFF); break;
+            default: util::os::SetTitleBarColor(screen.window, true, 0, 0); break;
+            }
             titleBarColorApplied = true;
         }
 
