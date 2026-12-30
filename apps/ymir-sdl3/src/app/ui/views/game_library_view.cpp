@@ -705,6 +705,63 @@ const GameLibraryView::Cover *GameLibraryView::GetCover(const Game &game) {
 // =====================================================================================================================
 // Visionmir: box shown when a game is opened
 
+std::string GameLibraryView::DrawGameCover(const fs::path &discPath, ImVec2 size) {
+    // The game as the library knows it; one from outside the library folders is looked up once and kept
+    const fs::path wanted = discPath.lexically_normal();
+    const Game *found = nullptr;
+    for (const auto &game : m_games) {
+        if (game.path.lexically_normal() == wanted) {
+            found = &game;
+            break;
+        }
+    }
+    if (found == nullptr) {
+        const std::string key = ToUTF8(discPath);
+        auto it = m_coverLookups.find(key);
+        if (it == m_coverLookups.end()) {
+            Game game = MakeGame(discPath);
+            if (auto hit = m_headerRegions.find(HeaderKey(discPath)); hit != m_headerRegions.end()) {
+                game.region = RegionFromHeader(hit->second, game.nameRegion);
+            }
+            game.coverPath = FindCover(discPath, false, CoverSearchDirs(game.region));
+            if (auto nit = m_customNames.find(key); nit != m_customNames.end()) {
+                game.title = nit->second;
+            }
+            it = m_coverLookups.emplace(key, std::move(game)).first;
+        }
+        found = &it->second;
+    }
+
+    const ImVec2 min = ImGui::GetCursorScreenPos();
+    const ImVec2 max(min.x + size.x, min.y + size.y);
+    ImDrawList *drawList = ImGui::GetWindowDrawList();
+    const float rounding = ImGui::GetFontSize() * 0.25f;
+    m_coversLoadedThisFrame = 0;
+    const Cover *cover = GetCover(*found);
+    auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
+    if (cover != nullptr && graphics != nullptr && cover->size.x > 0.0f && cover->size.y > 0.0f) {
+        const ImTextureID texture = graphics->GetImGuiTextureID(cover->texture);
+        const float imageAspect = cover->size.x / cover->size.y;
+        float w = size.x;
+        float h = size.x / imageAspect;
+        if (h > size.y) {
+            h = size.y;
+            w = size.y * imageAspect;
+        }
+        const ImVec2 imgMin(min.x + (size.x - w) * 0.5f, min.y + (size.y - h) * 0.5f);
+        drawList->AddImageRounded(texture, imgMin, ImVec2(imgMin.x + w, imgMin.y + h), ImVec2(0, 0), ImVec2(1, 1),
+                                  IM_COL32_WHITE, rounding);
+    } else {
+        // No cover: the colored card, like in the library
+        drawList->AddRectFilled(min, max, found->tint != 0 ? found->tint : kColAccent, rounding);
+        const ImVec2 iconSize = ImGui::CalcTextSize(ICON_MS_CODE);
+        drawList->AddText(ImVec2(min.x + (size.x - iconSize.x) * 0.5f, min.y + (size.y - iconSize.y) * 0.5f),
+                          IM_COL32_WHITE, ICON_MS_CODE);
+    }
+    ImGui::Dummy(size);
+    return found->title;
+}
+
 void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
     m_splash.active = false;
     m_profileSplash.active = false;

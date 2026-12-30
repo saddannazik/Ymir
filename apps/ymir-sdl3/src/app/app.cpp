@@ -630,6 +630,10 @@ int App::Run(const CommandLineOptions &options) {
 
     // Visionmir game library: load the folders and show the library if Visionmir started without a game
     m_gameLibraryView.Load();
+    // Visionmir: the Cheats window shows the game's cover from the library
+    m_windowManagerService.CheatsWindow().drawCover = [this](const std::filesystem::path &path, ImVec2 size) {
+        return m_gameLibraryView.DrawGameCover(path, size);
+    };
     {
         std::unique_lock lock{m_context.locks.disc};
         m_libraryLastDiscPath = m_context.state.loadedDiscImagePath;

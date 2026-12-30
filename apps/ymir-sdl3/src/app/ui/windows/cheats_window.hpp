@@ -4,6 +4,7 @@
 #include <app/ui/window_base.hpp>
 
 #include <filesystem>
+#include <functional>
 #include <string>
 
 namespace app::ui {
@@ -20,6 +21,10 @@ public:
     /// @brief Called every frame (even with the window closed): loads the cheats of the game that was just opened and
     /// sends them to the emulator.
     void Sync();
+
+    /// @brief Draws the game's cover at the cursor (fitted in the size) and returns its name; set by the app, which
+    /// owns the game library.
+    std::function<std::string(const std::filesystem::path &, ImVec2)> drawCover;
 
 protected:
     void PrepareWindow() override;

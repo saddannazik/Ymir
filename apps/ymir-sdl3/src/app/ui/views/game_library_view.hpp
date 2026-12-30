@@ -47,6 +47,10 @@ public:
     /// @brief Visionmir: draws that box, if it's showing. Call once per frame, after the windows.
     void DrawLaunchSplash();
 
+    /// @brief Visionmir: draws the game's cover (the same one the library shows) at the cursor, fitted inside `size`,
+    /// and returns the game's name as shown in the library. Used by the Cheats window.
+    std::string DrawGameCover(const std::filesystem::path &discPath, ImVec2 size);
+
     /// @brief Visionmir: true while the big box (in the center) is showing; the Saturn waits for it before booting.
     bool LaunchSplashHoldsEmulator() const;
 
@@ -137,6 +141,8 @@ private:
     };
 
     std::unordered_map<std::string, Cover> m_covers; // key: cover path as UTF-8
+    // Visionmir: games looked up by DrawGameCover that are outside the library folders (key: path as UTF-8)
+    std::unordered_map<std::string, Game> m_coverLookups;
     int m_coversLoadedThisFrame = 0;
 
     const Cover *GetCover(const Game &game);

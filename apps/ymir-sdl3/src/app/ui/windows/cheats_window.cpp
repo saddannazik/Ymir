@@ -136,20 +136,27 @@ void CheatsWindow::DrawContents() {
     const auto &palette = theme::Current();
     const float width = fontSize * 34.0f;
 
-    // ---- Header: game name ----
+    // ---- Header: the game's cover (as in the library) and its name ----
     {
-        const ImVec2 pos = ImGui::GetCursorScreenPos();
-        const float box = fontSize * 2.8f;
-        ImDrawList *dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(pos, ImVec2(pos.x + box, pos.y + box), ImGui::GetColorU32(palette.accent), fontSize * 0.3f);
-        const ImVec2 iconSize = ImGui::CalcTextSize(ICON_MS_CODE);
-        dl->AddText(ImVec2(pos.x + (box - iconSize.x) * 0.5f, pos.y + (box - iconSize.y) * 0.5f), IM_COL32_WHITE,
-                    ICON_MS_CODE);
-        ImGui::Dummy(ImVec2(box, box));
-        ImGui::SameLine(0.0f, fontSize * 0.7f);
+        const float boxH = fontSize * 5.0f;
+        const ImVec2 boxSize(boxH * 0.75f, boxH);
+        std::string title = ToUTF8(m_target.stem());
+        if (drawCover) {
+            const std::string libraryTitle = drawCover(m_target, boxSize);
+            if (!libraryTitle.empty()) {
+                title = libraryTitle;
+            }
+        } else {
+            const ImVec2 pos = ImGui::GetCursorScreenPos();
+            ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + boxSize.x, pos.y + boxSize.y),
+                                                      ImGui::GetColorU32(palette.accent), fontSize * 0.25f);
+            ImGui::Dummy(boxSize);
+        }
+        ImGui::SameLine(0.0f, fontSize * 0.8f);
         ImGui::BeginGroup();
+        ImGui::Dummy(ImVec2(0.0f, (boxSize.y - fontSize * 2.6f) * 0.5f));
         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.15f);
-        ImGui::TextUnformatted(ToUTF8(m_target.stem()).c_str());
+        ImGui::TextUnformatted(title.c_str());
         ImGui::PopFont();
         ImGui::TextDisabled("%s", TR("Códigos no formato Action Replay (Pro Action Replay do Saturn)"));
         ImGui::EndGroup();
