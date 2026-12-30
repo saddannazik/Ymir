@@ -724,6 +724,35 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         m_controlPadView.SetLeftExtra(drawOptions);
     }
 
+    // Visionmir: Padrão and Limpar, centered in the column the page gives them (under Start/Home, or under the
+    // Analógicos box on the Pro page)
+    if (type == peripheral::PeripheralType::ControlPad || isAnalogPad) {
+        m_controlPadView.SetButtonsExtra([&](float columnWidth) {
+            const float buttonWidth = fontSize * 6.5f;
+            const float total = buttonWidth * 2.0f + style.ItemSpacing.x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, std::floor((columnWidth - total) * 0.5f)));
+            ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
+            if (ImGui::Button("Padrão", ImVec2(buttonWidth, 0))) {
+                if (isAnalogPad) {
+                    m_controlPadView.RestoreDefaults(portSettings.analogPad.binds);
+                } else {
+                    m_controlPadView.RestoreDefaults(portSettings.controlPad.binds);
+                }
+            }
+            ImGui::SetItemTooltip("Volta as teclas e os botões de fábrica deste jogador.");
+            ImGui::SameLine();
+            if (ImGui::Button("Limpar", ImVec2(buttonWidth, 0))) {
+                if (isAnalogPad) {
+                    m_controlPadView.ClearAll(portSettings.analogPad.binds);
+                } else {
+                    m_controlPadView.ClearAll(portSettings.controlPad.binds);
+                }
+            }
+            ImGui::SetItemTooltip("Apaga todas as teclas e botões deste jogador.");
+            ImGui::PopStyleColor();
+        });
+    }
+
     switch (type) {
         using enum peripheral::PeripheralType;
     case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
@@ -762,51 +791,13 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         return;
     }
 
-    // ---- Bottom of the tab: options on the left, Padrão and Limpar on the right -------------------------------------
-    const float buttonWidth = fontSize * 6.5f;
-    // One row: the option on the left (on the Pro page it's in the left column) and Padrão and Limpar on the right
-    const float rowHeight = ImGui::GetFrameHeightWithSpacing();
-    float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
-                             ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
-    // Visionmir: when the left column (with "Usar analógico como direcional") is the tallest, Padrão and Limpar go up
-    // to its last row, so the page needs no scrolling
-    if (optionsOnLeft) {
-        const float leftBottom = m_controlPadView.LeftColumnBottom();
-        const float contentBottom = ImGui::GetCursorScreenPos().y - style.ItemSpacing.y;
-        if (leftBottom > 0.0f && leftBottom >= contentBottom - 1.0f) {
-            bottomY = leftBottom - ImGui::GetFrameHeight() - ImGui::GetWindowPos().y + ImGui::GetScrollY();
-        }
-    }
-    ImGui::SetCursorPosY(bottomY);
-
+    // ---- Bottom of the tab: the options (when they aren't in the left column) ---------------------------------------
     if (!optionsOnLeft) {
+        ImGui::Dummy(ImVec2(0, fontSize * 0.5f));
         ImGui::BeginGroup();
         drawOptions(0.0f);
         ImGui::EndGroup();
     }
-
-    const float right = ImGui::GetWindowContentRegionMax().x;
-    ImGui::SetCursorPos(ImVec2(right - buttonWidth * 2.0f - style.ItemSpacing.x,
-                               bottomY));
-    ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
-    if (ImGui::Button("Padrão", ImVec2(buttonWidth, 0))) {
-        if (isAnalogPad) {
-            m_controlPadView.RestoreDefaults(portSettings.analogPad.binds);
-        } else {
-            m_controlPadView.RestoreDefaults(portSettings.controlPad.binds);
-        }
-    }
-    ImGui::SetItemTooltip("Volta as teclas e os botões de fábrica deste jogador.");
-    ImGui::SameLine();
-    if (ImGui::Button("Limpar", ImVec2(buttonWidth, 0))) {
-        if (isAnalogPad) {
-            m_controlPadView.ClearAll(portSettings.analogPad.binds);
-        } else {
-            m_controlPadView.ClearAll(portSettings.controlPad.binds);
-        }
-    }
-    ImGui::SetItemTooltip("Apaga todas as teclas e botões deste jogador.");
-    ImGui::PopStyleColor();
 
     ImGui::PopID();
 }

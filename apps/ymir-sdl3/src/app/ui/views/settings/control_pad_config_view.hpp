@@ -62,6 +62,12 @@ public:
         m_leftExtra = std::move(fn);
     }
 
+    /// @brief Visionmir: the Padrão and Limpar buttons, drawn by the window. They go under Start/Home (center column)
+    /// on the normal and 3D pages, and under the Analógicos box (right column) on the Pro page. Gets the column width.
+    void SetButtonsExtra(std::function<void(float)> fn) {
+        m_buttonsExtra = std::move(fn);
+    }
+
     void RestoreDefaults(Settings::Input::Port::ControlPad::Binds &binds);
     void ClearAll(Settings::Input::Port::ControlPad::Binds &binds);
     void RestoreDefaults(Settings::Input::Port::AnalogPad::Binds &binds);
@@ -106,6 +112,7 @@ private:
     std::unordered_set<const input::InputBind *> m_conflictBinds;
 
     std::function<void(float)> m_leftExtra;
+    std::function<void(float)> m_buttonsExtra;
 
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;

@@ -777,6 +777,13 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                 ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
             }
         }
+        // Visionmir: Padrão and Limpar under Start/Home (not on the Pro page: they go in the right column there)
+        if (m_buttonsExtra && !proRow) {
+            ImGui::Dummy(ImVec2(0, gap));
+            ImGui::SetCursorPosX(x);
+            m_buttonsExtra(centerWidth);
+            m_buttonsExtra = nullptr;
+        }
     }
     ImGui::EndGroup();
 
@@ -825,6 +832,12 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         const float x = ImGui::GetCursorPosX();
         centerIn(x, faceSideWidth, boxSize);
         DrawStickBox("Analógico esq.", device, false, boxSize, &pb);
+    }
+    if (m_buttonsExtra) {
+        // Pro page: Padrão and Limpar under the Analógicos box
+        ImGui::Dummy(ImVec2(0, gap));
+        m_buttonsExtra(faceSideWidth);
+        m_buttonsExtra = nullptr;
     }
     ImGui::EndGroup();
 
