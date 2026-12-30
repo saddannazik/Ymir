@@ -1,11 +1,16 @@
 #pragma once
 
 #include <app/cheats.hpp>
+#include <app/cheats_online.hpp>
 #include <app/ui/window_base.hpp>
 
+#include <atomic>
 #include <filesystem>
 #include <functional>
+#include <mutex>
 #include <string>
+#include <thread>
+#include <vector>
 
 namespace app::ui {
 
@@ -14,6 +19,7 @@ namespace app::ui {
 class CheatsWindow : public WindowBase {
 public:
     CheatsWindow(SharedContext &context);
+    ~CheatsWindow();
 
     /// @brief Opens the window for the given game (disc image file).
     void OpenFor(const std::filesystem::path &discPath);
@@ -35,6 +41,11 @@ private:
     void SaveTarget();
     void PushRunning();
     void DrawEditor();
+    void DrawOnline();
+    void OpenOnline();
+    void StartDownload();
+    void PollDownload();
+    void RunOnlineSearch();
 
     std::filesystem::path m_target; // Game shown in the window
     cheats::GameCheats m_data;      // Its cheats
@@ -50,6 +61,26 @@ private:
     int m_editIndex = -1; // -1 = new cheat
     std::string m_editName;
     std::string m_editCodes;
+
+    // "Procurar online" dialog
+    std::string m_targetTitle; // Name shown in the window (the library's)
+    bool m_openOnline = false;
+    bool m_onlineLoaded = false;
+    cheats::online::Database m_online;
+    std::string m_onlineQuery;
+    std::string m_discRegion;
+    std::vector<int> m_onlineResults;
+    int m_onlineGame = -1; // index into m_online.games
+    std::vector<char> m_onlineChecked;
+
+    // Download (on its own thread)
+    enum DownloadState : int { DownloadIdle = 0, DownloadRunning = 1, DownloadDone = 2, DownloadFailed = 3 };
+    std::thread m_downloadThread;
+    std::atomic<int> m_downloadState{DownloadIdle};
+    std::mutex m_downloadMutex;
+    std::string m_downloadData;
+    std::string m_downloadError;
+    std::string m_onlineError; // shown in the dialog
 };
 
 } // namespace app::ui
