@@ -1,3 +1,4 @@
+#include <app/ui/theme.hpp>
 #include "control_pad_config_view.hpp"
 
 #include <app/events/gui_event_factory.hpp>
@@ -26,9 +27,13 @@ namespace app::ui {
 
 namespace {
 
-    constexpr ImU32 kColAccent = IM_COL32(0x3D, 0x7B, 0xFF, 255);
-    constexpr ImU32 kColAccentFill = IM_COL32(0x3D, 0x7B, 0xFF, 70);
-    constexpr ImU32 kColHint = IM_COL32(255, 255, 255, 40);
+    // Visionmir: blue in the dark modes, pink in the light ones (Saturn Branco)
+    bool LightMode() {
+        return app::ui::theme::Current().light;
+    }
+    #define kColAccent (LightMode() ? IM_COL32(0xD6, 0x33, 0x6C, 255) : IM_COL32(0x3D, 0x7B, 0xFF, 255))
+    #define kColAccentFill (LightMode() ? IM_COL32(0xD6, 0x33, 0x6C, 70) : IM_COL32(0x3D, 0x7B, 0xFF, 70))
+    #define kColHint (LightMode() ? IM_COL32(0, 0, 0, 50) : IM_COL32(255, 255, 255, 40))
     constexpr ImU32 kColPressed = IM_COL32(0x3F, 0xCF, 0x8E, 255);
     constexpr ImU32 kColPressedFill = IM_COL32(0x3F, 0xCF, 0x8E, 110);
     constexpr ImVec4 kColLabel{0.79f, 0.82f, 0.90f, 1.0f};
@@ -561,7 +566,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         ImGui::SetCursorScreenPos(ImVec2(start.x, bottom));
         ImGui::Dummy(ImVec2(width, 0));
         ImGui::EndGroup();
-        drawList->AddRect(ImVec2(start.x, frameTop), ImVec2(start.x + width, bottom), IM_COL32(255, 255, 255, 45),
+        drawList->AddRect(ImVec2(start.x, frameTop), ImVec2(start.x + width, bottom), LightMode() ? IM_COL32(0xB8, 0xB6, 0xAE, 255) : IM_COL32(255, 255, 255, 45),
                           fontSize * 0.25f);
     };
 
@@ -863,17 +868,19 @@ void ControlPadConfigView::DrawStickBox(const char *label, int device, bool righ
     const ImVec2 c((p0.x + p1.x) * 0.5f, (p0.y + p1.y) * 0.5f);
     const float r = size * 0.5f - 5.0f;
     ImDrawList *dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(p0, p1, IM_COL32(0x0B, 0x0F, 0x1C, 255), 4.0f);
-    dl->AddRect(p0, p1, IM_COL32(0x34, 0x3E, 0x62, 255), 4.0f);
-    dl->AddCircle(c, r, IM_COL32(0x2A, 0x33, 0x52, 255), 48);
-    dl->AddLine(ImVec2(c.x, p0.y + 4), ImVec2(c.x, p1.y - 4), IM_COL32(0x2A, 0x33, 0x52, 255));
-    dl->AddLine(ImVec2(p0.x + 4, c.y), ImVec2(p1.x - 4, c.y), IM_COL32(0x2A, 0x33, 0x52, 255));
+    const bool light = LightMode();
+    const ImU32 gridColor = light ? IM_COL32(0xC9, 0xC7, 0xBF, 255) : IM_COL32(0x2A, 0x33, 0x52, 255);
+    dl->AddRectFilled(p0, p1, light ? IM_COL32(0xFF, 0xFF, 0xFF, 255) : IM_COL32(0x0B, 0x0F, 0x1C, 255), 4.0f);
+    dl->AddRect(p0, p1, light ? IM_COL32(0xB8, 0xB6, 0xAE, 255) : IM_COL32(0x34, 0x3E, 0x62, 255), 4.0f);
+    dl->AddCircle(c, r, gridColor, 48);
+    dl->AddLine(ImVec2(c.x, p0.y + 4), ImVec2(c.x, p1.y - 4), gridColor);
+    dl->AddLine(ImVec2(p0.x + 4, c.y), ImVec2(p1.x - 4, c.y), gridColor);
     // Dead zone
     dl->AddCircleFilled(c, std::max(1.0f, r * deadzone), IM_COL32(0xF2, 0xB5, 0x44, 40), 32);
     dl->AddCircle(c, std::max(1.0f, r * deadzone), IM_COL32(0xF2, 0xB5, 0x44, 150), 32);
     // Stick position: green once it leaves the dead zone
     const bool moving = x * x + y * y > deadzone * deadzone;
-    const ImU32 dot = moving ? kColPressed : IM_COL32(0x9A, 0xA3, 0xBD, 255);
+    const ImU32 dot = moving ? kColPressed : (light ? kColAccent : IM_COL32(0x9A, 0xA3, 0xBD, 255));
     const ImVec2 pos(c.x + x * r, c.y + y * r);
     dl->AddLine(c, pos, (dot & 0x00FFFFFF) | 0x99000000, 1.5f);
     dl->AddCircleFilled(pos, 4.5f, dot);

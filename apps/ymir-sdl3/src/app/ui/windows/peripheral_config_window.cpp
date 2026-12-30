@@ -1,3 +1,4 @@
+#include <app/ui/theme.hpp>
 #include "peripheral_config_window.hpp"
 
 #include <app/events/gui_event_factory.hpp>
@@ -34,14 +35,21 @@ namespace {
         &PadBinds::down, &PadBinds::left, &PadBinds::right, &PadBinds::dpad,
     };
 
-    constexpr ImVec4 kColPanel{0.082f, 0.106f, 0.180f, 1.0f};     // #151B2E
-    constexpr ImVec4 kColField{0.055f, 0.071f, 0.125f, 1.0f};     // #0E1220
-    constexpr ImVec4 kColFieldHover{0.110f, 0.145f, 0.247f, 1.0f};
-    constexpr ImVec4 kColBorder{0.204f, 0.243f, 0.384f, 1.0f};    // #343E62
-    constexpr ImVec4 kColButton{0.102f, 0.133f, 0.220f, 1.0f};    // #1A2238
-    constexpr ImVec4 kColOk{0.184f, 0.373f, 0.816f, 1.0f};        // #2F5FD0
-    constexpr ImVec4 kColOkHover{0.239f, 0.482f, 1.0f, 1.0f};     // #3D7BFF
-    constexpr ImVec4 kColLabel{0.79f, 0.82f, 0.90f, 1.0f};
+    // Visionmir: dark navy colors, or the library's light colors with pink in the light modes (Saturn Branco)
+    bool LightMode() {
+        return app::ui::theme::Current().light;
+    }
+    ImVec4 Hex(uint32 rgb) {
+        return ImVec4(((rgb >> 16) & 0xFF) / 255.0f, ((rgb >> 8) & 0xFF) / 255.0f, (rgb & 0xFF) / 255.0f, 1.0f);
+    }
+    #define kColPanel (LightMode() ? Hex(0xD4D3CC) : ImVec4{0.082f, 0.106f, 0.180f, 1.0f})      // #151B2E
+    #define kColField (LightMode() ? Hex(0xFFFFFF) : ImVec4{0.055f, 0.071f, 0.125f, 1.0f})      // #0E1220
+    #define kColFieldHover (LightMode() ? Hex(0xF6D3E0) : ImVec4{0.110f, 0.145f, 0.247f, 1.0f})
+    #define kColBorder (LightMode() ? Hex(0xC4C2BA) : ImVec4{0.204f, 0.243f, 0.384f, 1.0f})     // #343E62
+    #define kColButton (LightMode() ? Hex(0xDAD8D0) : ImVec4{0.102f, 0.133f, 0.220f, 1.0f})     // #1A2238
+    #define kColOk (LightMode() ? Hex(0xD6336C) : ImVec4{0.184f, 0.373f, 0.816f, 1.0f})         // #2F5FD0
+    #define kColOkHover (LightMode() ? Hex(0xE04E82) : ImVec4{0.239f, 0.482f, 1.0f, 1.0f})      // #3D7BFF
+    #define kColLabel (LightMode() ? Hex(0x2B2B2E) : ImVec4{0.79f, 0.82f, 0.90f, 1.0f})
     constexpr ImU32 kColConnected = IM_COL32(0x3F, 0xCF, 0x8E, 255);
     constexpr ImU32 kColDisconnected = IM_COL32(0x7C, 0x86, 0xA3, 255);
 
@@ -253,7 +261,14 @@ void PeripheralConfigWindow::DrawContents() {
     ImGui::PushStyleColor(ImGuiCol_Button, kColOk);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColOkHover);
     ImGui::PushStyleColor(ImGuiCol_Border, kColOk);
-    if (ImGui::Button("OK", ImVec2(buttonWidth, 0))) {
+    if (LightMode()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
+    }
+    const bool okClicked = ImGui::Button("OK", ImVec2(buttonWidth, 0));
+    if (LightMode()) {
+        ImGui::PopStyleColor();
+    }
+    if (okClicked) {
         m_snapshot.valid = false;
         WindowBase::Open = false;
     }
@@ -548,7 +563,8 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     // ---- Color of the controller picture (just the look) ------------------------------------------------------------
     const bool proPage = type == peripheral::PeripheralType::ControlPad && portSettings.pro.enabled && device >= 0;
     const bool grayAvailable = type == peripheral::PeripheralType::ControlPad && !proPage;
-    const int defaultColor = portIndex == 1 ? 1 : 0; // player 1 black, player 2 white
+    // Player 1 black, player 2 white; in the light modes (Saturn Branco) the white controller for everyone
+    const int defaultColor = (portIndex == 1 || LightMode()) ? 1 : 0;
     int color = portSettings.color < 0 ? defaultColor : portSettings.color;
     if (color == 2 && !grayAvailable) {
         color = defaultColor;
