@@ -535,6 +535,8 @@ T += [
 ("Fechar","Close","Cerrar"),
 ("Adicionar {} selecionado(s)","Add {} selected","Añadir {} seleccionado(s)"),
 ("Códigos:","Codes:","Códigos:"),
+("Mudo","Mute","Silencio"),
+("Ligar o som","Unmute","Activar sonido"),
 ]
 
 

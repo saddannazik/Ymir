@@ -2238,6 +2238,97 @@ void GameLibraryView::DrawFooter(int count) {
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d %s", count,
                        count == 1 ? TR("jogo") : TR("jogos"));
 
+    // Visionmir: volume, a thin line with a dot (unlike the thick cover-size bar on the right). Same volume as
+    // Configurações > Áudio. Click the speaker to mute; mouse wheel over the line: 5% steps.
+    {
+        auto &settings = m_context.serviceLocator.GetRequired<Settings>();
+        const bool light = ui::theme::Current().light;
+        ImDrawList *dl = ImGui::GetWindowDrawList();
+        const float frameH = ImGui::GetFrameHeight();
+
+        // Divider
+        ImGui::SameLine(0.0f, fontSize * 0.9f);
+        {
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            dl->AddLine(ImVec2(p.x, p.y + frameH * 0.2f), ImVec2(p.x, p.y + frameH * 0.8f),
+                        light ? IM_COL32(0xC9, 0xC7, 0xBF, 255) : IM_COL32(0x34, 0x3E, 0x62, 255));
+            ImGui::Dummy(ImVec2(1.0f, frameH));
+        }
+
+        const bool muted = settings.audio.mute.Get();
+        const float volume = std::clamp(settings.audio.volume.Get(), 0.0f, 1.0f);
+
+        // Speaker: mutes/unmutes
+        ImGui::SameLine(0.0f, fontSize * 0.9f);
+        const char *icon = muted ? ICON_MS_VOLUME_OFF : (volume < 0.5f ? ICON_MS_VOLUME_DOWN : ICON_MS_VOLUME_UP);
+        {
+            const ImVec2 iconSize = ImGui::CalcTextSize(ICON_MS_VOLUME_UP);
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            if (ImGui::InvisibleButton("##vol_mute", ImVec2(iconSize.x, frameH))) {
+                settings.audio.mute = !muted;
+                settings.MakeDirty();
+            }
+            const bool hovered = ImGui::IsItemHovered();
+            ImU32 color = hovered ? kColAccent : kColTextMuted;
+            if (muted && !hovered) {
+                color = (color & 0x00FFFFFF) | 0x90000000;
+            }
+            dl->AddText(ImVec2(p.x, p.y + (frameH - iconSize.y) * 0.5f), color, icon);
+            ImGui::SetItemTooltip("%s", muted ? TR("Ligar o som") : TR("Mudo"));
+        }
+
+        // The line
+        ImGui::SameLine(0.0f, fontSize * 0.5f);
+        const float lineW = fontSize * 7.0f;
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImGui::InvisibleButton("##vol_line", ImVec2(lineW, frameH));
+        const bool hovered = ImGui::IsItemHovered();
+        const bool active = ImGui::IsItemActive();
+        float newVolume = volume;
+        if (active) {
+            newVolume = std::clamp((ImGui::GetIO().MousePos.x - p.x) / lineW, 0.0f, 1.0f);
+        }
+        if (hovered && ImGui::GetIO().MouseWheel != 0.0f) {
+            newVolume = std::clamp(std::round(volume * 20.0f + (ImGui::GetIO().MouseWheel > 0.0f ? 1.0f : -1.0f)) /
+                                       20.0f,
+                                   0.0f, 1.0f);
+        }
+        if (newVolume != volume) {
+            settings.audio.volume = newVolume;
+            if (muted) {
+                settings.audio.mute = false; // moving the volume turns the sound back on
+            }
+            settings.MakeDirty();
+        }
+        const float shown = (muted && !active) ? 0.0f : newVolume;
+        const float thick = std::max(2.0f, std::floor(fontSize * 0.18f));
+        const float cy = std::floor(p.y + frameH * 0.5f);
+        const ImU32 trackColor = light ? IM_COL32(0xC9, 0xC7, 0xBF, 255) : IM_COL32(0x34, 0x3E, 0x62, 255);
+        dl->AddRectFilled(ImVec2(p.x, cy - thick * 0.5f), ImVec2(p.x + lineW, cy + thick * 0.5f), trackColor,
+                          thick * 0.5f);
+        dl->AddRectFilled(ImVec2(p.x, cy - thick * 0.5f), ImVec2(p.x + lineW * shown, cy + thick * 0.5f), kColAccent,
+                          thick * 0.5f);
+        const float knobR = fontSize * 0.33f;
+        const ImVec2 knob(p.x + lineW * shown, cy);
+        if (hovered || active) {
+            dl->AddCircleFilled(knob, knobR * 1.8f, (kColAccent & 0x00FFFFFF) | 0x2E000000);
+        }
+        dl->AddCircleFilled(knob, knobR, kColAccent);
+        if (hovered || active) {
+            ImGui::SetTooltip("%d%%", static_cast<int>(std::round(newVolume * 100.0f)));
+        }
+
+        // Percentage (or Mudo)
+        ImGui::SameLine(0.0f, fontSize * 0.7f);
+        ImGui::AlignTextToFramePadding();
+        if (muted) {
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%s", TR("Mudo"));
+        } else {
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted), "%d%%",
+                               static_cast<int>(std::round(volume * 100.0f)));
+        }
+    }
+
     // Middle: favorite pages of the Configurações window (star on each page), as big icons
     {
         const auto &favorites = m_context.serviceLocator.GetRequired<Settings>().gui.favoriteSettingsTabs;
