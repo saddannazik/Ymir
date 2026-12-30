@@ -86,10 +86,11 @@ namespace {
     constexpr std::array<Hotspot, 13> kProPadHotspots{{
         {Key::L, 0.2000f, 0.0450f, 0.0400f, "ZL"},
         {Key::R, 0.8000f, 0.0450f, 0.0400f, "ZR"},
-        {Key::Up, 0.2268f, 0.3662f, 0.030f, "Cima"},
-        {Key::Down, 0.2268f, 0.5341f, 0.030f, "Baixo"},
-        {Key::Left, 0.1769f, 0.4474f, 0.030f, "Esquerda"},
-        {Key::Right, 0.2766f, 0.4474f, 0.030f, "Direita"},
+        // D-pad: on the arms of the cross, like on the Saturn Control Pad
+        {Key::Up, 0.2256f, 0.3436f, 0.032f, "Cima"},
+        {Key::Down, 0.2256f, 0.5560f, 0.032f, "Baixo"},
+        {Key::Left, 0.1633f, 0.4498f, 0.032f, "Esquerda"},
+        {Key::Right, 0.2878f, 0.4498f, 0.032f, "Direita"},
         {Key::Start, 0.4978f, 0.5200f, 0.035f, "Start"},
         {Key::X, 0.6816f, 0.4334f, 0.037f, "X"},
         {Key::Y, 0.7583f, 0.3369f, 0.037f, "Y"},
@@ -152,10 +153,11 @@ namespace {
     constexpr std::array<Hotspot, 13> kProPadWhiteHotspots{{
         {Key::L, 0.1900f, 0.0400f, 0.0400f, "ZL"},
         {Key::R, 0.8100f, 0.0400f, 0.0400f, "ZR"},
-        {Key::Up, 0.2254f, 0.3675f, 0.030f, "Cima"},
-        {Key::Down, 0.2254f, 0.5291f, 0.030f, "Baixo"},
-        {Key::Left, 0.1785f, 0.4483f, 0.030f, "Esquerda"},
-        {Key::Right, 0.2724f, 0.4483f, 0.030f, "Direita"},
+        // D-pad: on the arms of the cross, like on the Saturn Control Pad
+        {Key::Up, 0.2244f, 0.3327f, 0.032f, "Cima"},
+        {Key::Down, 0.2244f, 0.5660f, 0.032f, "Baixo"},
+        {Key::Left, 0.1544f, 0.4493f, 0.032f, "Esquerda"},
+        {Key::Right, 0.2933f, 0.4493f, 0.032f, "Direita"},
         {Key::Start, 0.4966f, 0.5205f, 0.035f, "Start"},
         {Key::X, 0.6719f, 0.4353f, 0.036f, "X"},
         {Key::Y, 0.7514f, 0.3427f, 0.036f, "Y"},
