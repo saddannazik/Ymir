@@ -36,9 +36,10 @@ namespace {
     #define kColHint (LightMode() ? IM_COL32(0, 0, 0, 50) : IM_COL32(255, 255, 255, 40))
     constexpr ImU32 kColPressed = IM_COL32(0x3F, 0xCF, 0x8E, 255);
     constexpr ImU32 kColPressedFill = IM_COL32(0x3F, 0xCF, 0x8E, 110);
-    constexpr ImVec4 kColLabel{0.79f, 0.82f, 0.90f, 1.0f};
-    constexpr ImVec4 kColLabelActive{0.56f, 0.69f, 1.0f, 1.0f};
-    constexpr ImVec4 kColSection{0.60f, 0.64f, 0.74f, 1.0f};
+    // Light modes: dark text (black labels, dark gray section titles, pink when highlighted)
+    #define kColLabel (LightMode() ? ImVec4{0.10f, 0.10f, 0.11f, 1.0f} : ImVec4{0.79f, 0.82f, 0.90f, 1.0f})
+    #define kColLabelActive (LightMode() ? ImVec4{0.84f, 0.20f, 0.42f, 1.0f} : ImVec4{0.56f, 0.69f, 1.0f, 1.0f})
+    #define kColSection (LightMode() ? ImVec4{0.17f, 0.17f, 0.18f, 1.0f} : ImVec4{0.60f, 0.64f, 0.74f, 1.0f})
 
     // Where each button is on the picture, as fractions of its width and height, and the hotspot radius as a fraction
     // of the picture width. L and R are on the top edge of the controller, so they get a spot near the shoulders.
@@ -566,7 +567,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         ImGui::SetCursorScreenPos(ImVec2(start.x, bottom));
         ImGui::Dummy(ImVec2(width, 0));
         ImGui::EndGroup();
-        drawList->AddRect(ImVec2(start.x, frameTop), ImVec2(start.x + width, bottom), LightMode() ? IM_COL32(0xB8, 0xB6, 0xAE, 255) : IM_COL32(255, 255, 255, 45),
+        drawList->AddRect(ImVec2(start.x, frameTop), ImVec2(start.x + width, bottom), LightMode() ? IM_COL32(0x6E, 0x6C, 0x66, 255) : IM_COL32(255, 255, 255, 45),
                           fontSize * 0.25f);
     };
 
@@ -871,7 +872,7 @@ void ControlPadConfigView::DrawStickBox(const char *label, int device, bool righ
     const bool light = LightMode();
     const ImU32 gridColor = light ? IM_COL32(0xC9, 0xC7, 0xBF, 255) : IM_COL32(0x2A, 0x33, 0x52, 255);
     dl->AddRectFilled(p0, p1, light ? IM_COL32(0xFF, 0xFF, 0xFF, 255) : IM_COL32(0x0B, 0x0F, 0x1C, 255), 4.0f);
-    dl->AddRect(p0, p1, light ? IM_COL32(0xB8, 0xB6, 0xAE, 255) : IM_COL32(0x34, 0x3E, 0x62, 255), 4.0f);
+    dl->AddRect(p0, p1, light ? IM_COL32(0x6E, 0x6C, 0x66, 255) : IM_COL32(0x34, 0x3E, 0x62, 255), 4.0f);
     dl->AddCircle(c, r, gridColor, 48);
     dl->AddLine(ImVec2(c.x, p0.y + 4), ImVec2(c.x, p1.y - 4), gridColor);
     dl->AddLine(ImVec2(p0.x + 4, c.y), ImVec2(p1.x - 4, c.y), gridColor);

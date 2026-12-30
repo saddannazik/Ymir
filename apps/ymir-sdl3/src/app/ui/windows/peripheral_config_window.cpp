@@ -45,7 +45,7 @@ namespace {
     #define kColPanel (LightMode() ? Hex(0xD4D3CC) : ImVec4{0.082f, 0.106f, 0.180f, 1.0f})      // #151B2E
     #define kColField (LightMode() ? Hex(0xFFFFFF) : ImVec4{0.055f, 0.071f, 0.125f, 1.0f})      // #0E1220
     #define kColFieldHover (LightMode() ? Hex(0xF6D3E0) : ImVec4{0.110f, 0.145f, 0.247f, 1.0f})
-    #define kColBorder (LightMode() ? Hex(0xC4C2BA) : ImVec4{0.204f, 0.243f, 0.384f, 1.0f})     // #343E62
+    #define kColBorder (LightMode() ? Hex(0x8A8880) : ImVec4{0.204f, 0.243f, 0.384f, 1.0f})     // #343E62
     #define kColButton (LightMode() ? Hex(0xDAD8D0) : ImVec4{0.102f, 0.133f, 0.220f, 1.0f})     // #1A2238
     #define kColOk (LightMode() ? Hex(0xD6336C) : ImVec4{0.184f, 0.373f, 0.816f, 1.0f})         // #2F5FD0
     #define kColOkHover (LightMode() ? Hex(0xE04E82) : ImVec4{0.239f, 0.482f, 1.0f, 1.0f})      // #3D7BFF

@@ -98,8 +98,9 @@ void ApplyColors(ImGuiStyle &style) {
     c[ImGuiCol_FrameBg] = V(p.frame);
     c[ImGuiCol_FrameBgHovered] = Mix(p.frame, p.accent, 0.30f);
     c[ImGuiCol_FrameBgActive] = Mix(p.frame, p.accent, 0.55f);
-    c[ImGuiCol_TitleBg] = V(p.title);
-    c[ImGuiCol_TitleBgActive] = p.light ? V(p.title) : Mix(p.title, p.accent, 0.35f);
+    // Light modes: pink window title bars (the Reset button's color, lighter so the dark title text reads well)
+    c[ImGuiCol_TitleBg] = p.light ? Mix(p.panel, p.accent, 0.35f) : V(p.title);
+    c[ImGuiCol_TitleBgActive] = p.light ? Mix(p.panel, p.accent, 0.55f) : Mix(p.title, p.accent, 0.35f);
     c[ImGuiCol_TitleBgCollapsed] = V(p.title, 0.6f);
     c[ImGuiCol_MenuBarBg] = V(p.panel);
     c[ImGuiCol_ScrollbarBg] = V(p.bg, 0.6f);
