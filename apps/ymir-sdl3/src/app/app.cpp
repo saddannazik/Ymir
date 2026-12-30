@@ -2284,6 +2284,13 @@ void App::RunEmulator() {
         // Visionmir: color mode of the interface (Configurações > Interface > Modo)
         static bool titleBarColorApplied = false;
         if (settings.gui.theme != ui::theme::CurrentMode() || !titleBarColorApplied) {
+            // Changing the mode (not at startup) puts every player's controller picture back on the mode's color
+            if (titleBarColorApplied) {
+                for (auto &port : settings.input.ports) {
+                    port.color = -1;
+                }
+                settings.MakeDirty();
+            }
             ui::theme::SetCurrentMode(settings.gui.theme);
             m_displayService.ReloadStyle(m_imguiData.displayScale);
             // Saturn Branco: pink title bar (the Reset button's color) with white text; the other modes keep the

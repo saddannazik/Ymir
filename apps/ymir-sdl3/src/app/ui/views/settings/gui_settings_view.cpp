@@ -28,7 +28,7 @@ void GUISettingsView::Display() {
         const float fontSize = ImGui::GetFontSize();
         const float cardW = fontSize * 9.5f;
         const float previewH = fontSize * 5.0f;
-        const float cardH = previewH + fontSize * 3.6f;
+        const float cardH = previewH + fontSize * 4.6f; // room for the detail in two lines
         const float pad = fontSize * 0.45f;
         ImDrawList *dl = ImGui::GetWindowDrawList();
         for (int mode = 0; mode < ui::theme::Count; ++mode) {
@@ -98,8 +98,11 @@ void GUISettingsView::Display() {
             dl->AddText(ImVec2(rc.x + r + fontSize * 0.35f, ty), ImGui::GetColorU32(ImGuiCol_Text),
                         TR(ui::theme::ModeName(mode)));
             ImGui::PopFont();
-            dl->AddText(ImVec2(rc.x + r + fontSize * 0.35f, ty + fontSize * 1.15f),
-                        ImGui::GetColorU32(ImGuiCol_TextDisabled), TR(ui::theme::ModeDetail(mode)));
+            // The detail wraps inside the card instead of going past its edge
+            const float textX = rc.x + r + fontSize * 0.35f;
+            dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(textX, ty + fontSize * 1.15f),
+                        ImGui::GetColorU32(ImGuiCol_TextDisabled), TR(ui::theme::ModeDetail(mode)), nullptr,
+                        max.x - pad - textX);
         }
         ImGui::Spacing();
     }
