@@ -74,7 +74,7 @@ const char *ModeName(int mode) {
 const char *ModeDetail(int mode) {
     switch (mode) {
     case SaturnWhite: return "modelo japonês branco";
-    case SaturnBlack: return "modelo americano/europeu";
+    case SaturnBlack: return "modelo americano e europeu";
     case SaturnGray: return "primeiro modelo japonês";
     default: return "o original: azul-noite";
     }

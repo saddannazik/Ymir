@@ -486,7 +486,7 @@ inline constexpr std::array<Entry, 537> kTable{{
     {"Saturn Cinza", "Gray Saturn", "Saturn Gris"},
     {"o original: azul-noite", "the original: night blue", "el original: azul noche"},
     {"modelo japonês branco", "white Japanese model", "modelo japonés blanco"},
-    {"modelo americano/europeu", "American/European model", "modelo americano/europeo"},
+    {"modelo americano e europeu", "American and European model", "modelo americano y europeo"},
     {"primeiro modelo japonês", "first Japanese model", "primer modelo japonés"},
     {"Cheats", "Cheats", "Trucos"},
     {"Códigos no formato Action Replay (Pro Action Replay do Saturn)", "Codes in the Action Replay format (Saturn Pro Action Replay)", "Códigos en formato Action Replay (Pro Action Replay de Saturn)"},
