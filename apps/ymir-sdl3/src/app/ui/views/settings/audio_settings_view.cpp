@@ -46,14 +46,6 @@ void AudioSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText(TR("Qualidade"));
-    ImGui::PopFont();
-
-    widgets::settings::audio::InterpolationMode(m_context);
-
-    // -----------------------------------------------------------------------------------------------------------------
-
-    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
     ImGui::SeparatorText(TR("MIDI"));
     ImGui::PopFont();
 

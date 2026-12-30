@@ -10,10 +10,12 @@ Uses save state file version 18.
 
 ### Fixes
 
+- GameDB: Use game disc hash for Real Bout Garou Densetsu Demo's game-specific flags. Several homebrew apps reuse the same product code used by this demo.
 - GameDB: Slow down VDP1 to normal speed and stall VDP1 drawing on VRAM writes in Z to fix pause menu corruption. (#811)
 - GameDB: Stall VDP1 drawing on VRAM writes in Tokimeki Memorial - Forever with You to fix glitched sprites during intro animation.
+- SH-2: Properly reset FRC with FRT CCLRA resets when taking larger steps. (#989)
+- SMPC: Delay initial INTBACK response. Fixes Primal Rage boot up, hangs and input recognition issues. (#225, #487, #616)
 - SMPC: Disable the MC68EC000 when switching clocks.
-- SMPC: Hold SF=1 until INTBACK completes. Fixes Primal Rage boot up, hangs and input recognition issues. (#225, #487, #616)
 
 
 ## Version 0.4.3

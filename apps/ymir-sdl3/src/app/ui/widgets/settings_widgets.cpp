@@ -308,28 +308,6 @@ namespace settings::video {
 
 namespace settings::audio {
 
-    void InterpolationMode(SharedContext &ctx) {
-        auto &settings = ctx.serviceLocator.GetRequired<Settings>();
-        auto &audioSettings = settings.audio;
-
-        using InterpMode = ymir::core::config::audio::SampleInterpolationMode;
-
-        auto interpOption = [&](const char *name, InterpMode mode) {
-            const std::string label = fmt::format("{}##sample_interp", name);
-            ImGui::SameLine();
-            if (settings.MakeDirty(ImGui::RadioButton(label.c_str(), audioSettings.interpolation == mode))) {
-                audioSettings.interpolation = mode;
-            }
-        };
-
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(TR("Interpolação:"));
-        widgets::ExplanationTooltip("- Vizinho mais próximo: a mais leve, com som mais áspero.\n"
-                                    "- Linear: igual ao hardware real, com som mais suave (padrão).");
-        interpOption("Vizinho mais próximo", InterpMode::NearestNeighbor);
-        interpOption("Linear", InterpMode::Linear);
-    }
-
     std::string StepGranularityToString(uint32 stepGranularity) {
         const uint32 numSteps = 32u >> stepGranularity;
         return fmt::format("{} {}{}", numSteps, (numSteps != 1 ? "slots" : "slot"),
