@@ -101,10 +101,11 @@ namespace {
 
     // Player 2's controllers are white (just the look). They are other photos, so their buttons sit elsewhere.
     constexpr std::array<Hotspot, 13> kControlPadWhiteHotspots{{
-        {Key::Up, 0.2529f, 0.4458f, 0.0294f, "Cima"},
-        {Key::Down, 0.2529f, 0.5978f, 0.0294f, "Baixo"},
-        {Key::Left, 0.2039f, 0.5218f, 0.0294f, "Esquerda"},
-        {Key::Right, 0.3020f, 0.5218f, 0.0294f, "Direita"},
+        // D-pad: on the arrows of the cross, like on the black controller
+        {Key::Up, 0.2511f, 0.4148f, 0.0320f, "Cima"},
+        {Key::Down, 0.2511f, 0.6437f, 0.0320f, "Baixo"},
+        {Key::Left, 0.1733f, 0.5318f, 0.0320f, "Esquerda"},
+        {Key::Right, 0.3278f, 0.5318f, 0.0320f, "Direita"},
         {Key::Start, 0.4980f, 0.6636f, 0.0327f, "Start"},
         {Key::X, 0.6438f, 0.5117f, 0.0392f, "X"},
         {Key::Y, 0.7222f, 0.4205f, 0.0392f, "Y"},
@@ -116,10 +117,11 @@ namespace {
         {Key::R, 0.8059f, 0.1520f, 0.0340f, "R"},
     }};
     constexpr std::array<Hotspot, 13> kControlPadGrayHotspots{{
-        {Key::Up, 0.2551f, 0.4175f, 0.0295f, "Cima"},
-        {Key::Down, 0.2551f, 0.5703f, 0.0295f, "Baixo"},
-        {Key::Left, 0.2059f, 0.4939f, 0.0295f, "Esquerda"},
-        {Key::Right, 0.3043f, 0.4939f, 0.0295f, "Direita"},
+        // D-pad: on the arrows of the cross, like on the black controller
+        {Key::Up, 0.2556f, 0.3931f, 0.0320f, "Cima"},
+        {Key::Down, 0.2556f, 0.6448f, 0.0320f, "Baixo"},
+        {Key::Left, 0.1833f, 0.5172f, 0.0320f, "Esquerda"},
+        {Key::Right, 0.3278f, 0.5172f, 0.0320f, "Direita"},
         {Key::Start, 0.4990f, 0.6314f, 0.0328f, "Start"},
         {Key::X, 0.6334f, 0.4633f, 0.0393f, "X"},
         {Key::Y, 0.7174f, 0.3921f, 0.0393f, "Y"},
