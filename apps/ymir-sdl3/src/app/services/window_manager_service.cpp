@@ -31,6 +31,7 @@ WindowManagerService::WindowManagerService(SharedContext &context, Settings &set
     , m_settingsWindow(m_context)
     , m_periphConfigWindow(m_context)
     , m_messageHistoryWindow(m_context)
+    , m_cheatsWindow(m_context)
     , m_aboutWindow(m_context)
     , m_updateOnboardingWindow(m_context)
     , m_updateWindow(m_context) {
@@ -61,6 +62,8 @@ void WindowManagerService::DrawWindows() {
     m_settingsWindow.Display();
     m_periphConfigWindow.Display();
     m_messageHistoryWindow.Display();
+    m_cheatsWindow.Sync();
+    m_cheatsWindow.Display();
     m_aboutWindow.Display();
 #if Ymir_ENABLE_UPDATE_CHECKS
     m_updateOnboardingWindow.Display();

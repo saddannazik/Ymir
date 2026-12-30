@@ -1,6 +1,7 @@
 #pragma once
 
 #include <app/players.hpp>
+#include <app/cheats.hpp>
 #include <app/audio_system.hpp>
 #include <app/display.hpp>
 #include <app/message.hpp>
@@ -134,6 +135,10 @@ namespace grp {
 struct SharedContext {
     // Visionmir: set by the Home button; the app closes the game and shows the game library
     bool homeRequested = false;
+    // Visionmir: cheats of the game being played (only touched by the emulator thread; the GUI sends new lists with
+    // RunFunction events)
+    std::vector<cheats::Op> activeCheats;
+
     bool libraryVisible = false; // Visionmir: the game library is on screen (no full screen there)
 
     util::ServiceLocator serviceLocator;

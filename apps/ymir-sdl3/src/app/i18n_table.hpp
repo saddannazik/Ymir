@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 475> kTable{{
+inline constexpr std::array<Entry, 494> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -488,6 +488,25 @@ inline constexpr std::array<Entry, 475> kTable{{
     {"modelo japonês branco", "white Japanese model", "modelo japonés blanco"},
     {"modelo americano/europeu", "American/European model", "modelo americano/europeo"},
     {"primeiro modelo japonês", "first Japanese model", "primer modelo japonés"},
+    {"Cheats", "Cheats", "Trucos"},
+    {"Códigos no formato Action Replay (Pro Action Replay do Saturn)", "Codes in the Action Replay format (Saturn Pro Action Replay)", "Códigos en formato Action Replay (Pro Action Replay de Saturn)"},
+    {"Ativar cheats neste jogo", "Enable cheats for this game", "Activar trucos en este juego"},
+    {"Nenhum cheat ainda. Clique em Adicionar para colocar um código.", "No cheats yet. Click Add to enter a code.", "Aún no hay trucos. Haz clic en Añadir para poner un código."},
+    {"Adicionar", "Add", "Añadir"},
+    {"Editar", "Edit", "Editar"},
+    {"Remover", "Remove", "Quitar"},
+    {"Marcar/desmarcar vale na hora, com o jogo rodando. Os cheats ficam salvos por jogo.", "Checking/unchecking takes effect right away, while the game runs. Cheats are saved per game.", "Marcar/desmarcar se aplica al instante, con el juego en marcha. Los trucos se guardan por juego."},
+    {"Este jogo não está aberto: os cheats valem quando ele for aberto.", "This game is not running: the cheats apply when it is opened.", "Este juego no está abierto: los trucos se aplican cuando se abra."},
+    {"Adicionar cheat", "Add cheat", "Añadir truco"},
+    {"Editar cheat", "Edit cheat", "Editar truco"},
+    {"Códigos", "Codes", "Códigos"},
+    {"(um por linha)", "(one per line)", "(uno por línea)"},
+    {"Linha {}: código inválido (use 8 dígitos, espaço e 4 dígitos, ex.: 1606A1C0 0300)", "Line {}: invalid code (use 8 digits, a space and 4 digits, e.g. 1606A1C0 0300)", "Línea {}: código no válido (usa 8 dígitos, un espacio y 4 dígitos, p. ej. 1606A1C0 0300)"},
+    {"Digite pelo menos um código.", "Enter at least one code.", "Escribe al menos un código."},
+    {"Digite um nome para o cheat.", "Enter a name for the cheat.", "Escribe un nombre para el truco."},
+    {"{} código(s) válido(s)", "{} valid code(s)", "{} código(s) válido(s)"},
+    {"Salvar", "Save", "Guardar"},
+    {"Não foi possível salvar os cheats.", "Could not save the cheats.", "No se pudieron guardar los trucos."},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

@@ -2044,6 +2044,9 @@ void App::RunEmulator() {
             case EvtType::OpenSettings:
                 m_windowManagerService.SettingsWindow().OpenTab(std::get<ui::SettingsTab>(evt.value));
                 break;
+            case EvtType::OpenCheats:
+                m_windowManagerService.CheatsWindow().OpenFor(std::get<std::filesystem::path>(evt.value));
+                break;
             case EvtType::OpenSH2DebuggerWindow: //
             {
                 const auto &params = std::get<OpenSH2DebuggerWindowParams>(evt.value);
@@ -2651,6 +2654,11 @@ void App::RunEmulator() {
                     ImGui::Separator();
                     if (ImGui::MenuItem(TR("Voltar para biblioteca"), nullptr, false, !m_showGameLibrary)) {
                         m_context.homeRequested = true;
+                    }
+                    // Visionmir: cheats of the game being played
+                    if (ImGui::MenuItem(fmt::format("{}  {}", ICON_MS_CODE, TR("Cheats...")).c_str(), nullptr, false,
+                                        !m_showGameLibrary && !m_context.state.loadedDiscImagePath.empty())) {
+                        m_windowManagerService.CheatsWindow().OpenFor(m_context.state.loadedDiscImagePath);
                     }
                     ImGui::EndMenu();
                 }
@@ -4106,6 +4114,10 @@ void App::EmulatorThread() {
 
             if (doRunFrame) [[likely]] {
                 m_context.saturn.instance->RunFrame();
+                // Visionmir: cheats are written after every frame
+                if (!m_context.activeCheats.empty()) {
+                    cheats::Apply(m_context.saturn.GetMainBus(), m_context.activeCheats);
+                }
             }
 
             if (rewindEnabled && !m_context.rewinding) {

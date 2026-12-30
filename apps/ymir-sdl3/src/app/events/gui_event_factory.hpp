@@ -47,6 +47,10 @@ inline GUIEvent OpenBackupMemoryManager() {
     return {.type = GUIEvent::Type::OpenBackupMemoryManager};
 }
 
+inline GUIEvent OpenCheats(std::filesystem::path discPath) {
+    return {.type = GUIEvent::Type::OpenCheats, .value = std::move(discPath)};
+}
+
 inline GUIEvent OpenSettings(ui::SettingsTab tab) {
     return {.type = GUIEvent::Type::OpenSettings, .value = tab};
 }

@@ -1813,7 +1813,9 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     }
     ImGui::Separator();
 
-    ImGui::MenuItem(label(ICON_MS_CODE, "Cheats...").c_str(), TR("em breve"), false, false);
+    if (ImGui::MenuItem(label(ICON_MS_CODE, "Cheats...").c_str())) {
+        m_context.EnqueueEvent(events::gui::OpenCheats(game.path));
+    }
     ImGui::Separator();
 
     if (ImGui::MenuItem(label(ICON_MS_EDIT, "Renomear jogo...").c_str())) {

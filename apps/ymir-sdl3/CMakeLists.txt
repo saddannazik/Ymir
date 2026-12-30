@@ -12,6 +12,8 @@ add_executable(ymir-sdl3
     src/app/message.hpp
     src/app/profile.cpp
     src/app/user_profiles.cpp
+    src/app/cheats.cpp
+    src/app/cheats.hpp
     src/app/user_profiles.hpp
     src/app/game_shortcut.cpp
     src/app/game_shortcut.hpp
@@ -316,6 +318,8 @@ add_executable(ymir-sdl3
     src/app/ui/windows/backup_ram_manager_window.hpp
     src/app/ui/windows/message_history_window.cpp
     src/app/ui/windows/message_history_window.hpp
+    src/app/ui/windows/cheats_window.cpp
+    src/app/ui/windows/cheats_window.hpp
     src/app/ui/windows/peripheral_config_window.cpp
     src/app/ui/windows/peripheral_config_window.hpp
     src/app/ui/windows/settings_window.cpp
