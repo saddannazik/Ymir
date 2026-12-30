@@ -10,6 +10,7 @@
 
 #include <imgui.h>
 
+#include <atomic>
 #include <filesystem>
 #include <map>
 #include <mutex>
@@ -107,8 +108,12 @@ private:
     // Visionmir: regions read from the disc headers ("SEGA SEGASATURN" sector), in the background. The results are
     // kept in <profile>/state/library-regions.txt (key: path, size and date of the file).
     std::map<std::string, std::string> m_headerRegions; // key -> area symbols of the header ("J", "JUE"...)
+    std::map<std::string, std::string> m_headerSerials; // key -> disc code (product number), "-" if none
     std::mutex m_headerMutex;
-    std::vector<std::pair<std::string, std::string>> m_headerResults; // read by the worker, applied by Display()
+    struct HeaderResult {
+        std::string key, areas, serial;
+    };
+    std::vector<HeaderResult> m_headerResults; // read by the worker, applied by Display()
     std::jthread m_headerWorker;
     static std::string HeaderKey(const std::filesystem::path &path);
     void LoadHeaderCache();
@@ -119,6 +124,9 @@ private:
     static Game MakeGame(const std::filesystem::path &path);
     static std::filesystem::path FindCover(const std::filesystem::path &gamePath, bool onlyGameInFolder,
                                            const std::vector<std::filesystem::path> &coversDirs);
+    // Visionmir: FindCover, then the cover downloaded from the internet (Covers/Online/<disc code>.png)
+    std::filesystem::path ResolveCover(const std::filesystem::path &gamePath, bool onlyGameInFolder,
+                                       Region region) const;
 
     // Visionmir: cover categories, each in its own folder in Covers/
     enum class CoverCategory : int { Auto = 0, USA = 1, Japan = 2 };
@@ -196,6 +204,63 @@ private:
     char m_renameBuffer[128] = {};
     bool m_openRename = false;
     void DrawRenameDialog();
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Visionmir: online covers (Arquivo > Atualizar capas, right click > Baixar capa online). See cover_db.hpp.
+
+public:
+    /// @brief Opens the "Atualizar capas" dialog (from the Arquivo menu).
+    void OpenCoverUpdater() {
+        m_openCoverUpdater = true;
+    }
+
+private:
+    std::filesystem::path OnlineCoverDir() const;
+    std::string SerialOf(const std::filesystem::path &gamePath) const;      // disc code from the header, or ""
+    std::filesystem::path OnlineCoverFile(const std::filesystem::path &gamePath) const; // where its cover goes
+    std::filesystem::path ExistingOnlineCover(const std::filesystem::path &gamePath) const;
+    void DrawCoverUpdater();
+    void DrawCoverPicker();
+    void OpenCoverPicker(const Game &game);
+
+    enum class CoverJobStatus { Waiting, Working, BySerial, ByName, NotFound, Failed, Skipped };
+    struct CoverJob {
+        std::filesystem::path gamePath;
+        std::string title;
+        std::string serial;
+        std::string regionName; // "JAPAN", "USA"... for the search by name
+        std::filesystem::path target; // where the cover is saved
+        CoverJobStatus status = CoverJobStatus::Waiting;
+        std::string note; // code, error...
+    };
+    bool m_openCoverUpdater = false;
+    bool m_coverRedownload = false; // "Baixar de novo as capas que vieram da internet"
+    std::mutex m_coverJobsMutex;
+    std::vector<CoverJob> m_coverJobs;
+    // (game, cover file) written by the worker, refreshed by Display()
+    std::vector<std::pair<std::filesystem::path, std::filesystem::path>> m_coverJobsDone;
+    void PollCoverJobs();
+    std::atomic<bool> m_coverJobsRunning{false};
+    int m_coverAlreadyHad = 0;
+    std::jthread m_coverWorker;
+
+    // One game: the covers found, to pick one
+    bool m_openCoverPicker = false;
+    std::filesystem::path m_pickerGame;
+    std::string m_pickerTitle;
+    std::string m_pickerSerial;
+    struct PickerCandidate {
+        std::string name;               // cover name in the list
+        std::string region;             // "JAPAN", "USA"...
+        bool bySerial = false;          // the one of the disc code
+        std::filesystem::path preview;  // downloaded image, empty until it's ready
+        std::string error;
+        bool done = false;
+    };
+    std::mutex m_pickerMutex;
+    std::vector<PickerCandidate> m_pickerCandidates;
+    int m_pickerChoice = 0;
+    std::jthread m_pickerWorker;
 
     std::string m_menuMessage; // result of the last menu action (e.g. shortcut created), shown for a while
     double m_menuMessageTime = 0.0;

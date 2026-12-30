@@ -16,6 +16,8 @@ add_executable(ymir-sdl3
     src/app/cheats.hpp
     src/app/cheats_online.cpp
     src/app/cheats_online.hpp
+    src/app/cover_db.cpp
+    src/app/cover_db.hpp
     src/app/user_profiles.hpp
     src/app/game_shortcut.cpp
     src/app/game_shortcut.hpp
@@ -626,6 +628,7 @@ cmrc_add_resource_library(ymir-sdl3-rc
     res/embed/images/controllers/saturn_3d_pad_white.png
     res/embed/images/controllers/saturn_pro_pad_white.png
     res/embed/input/gamecontrollerdb.txt
+    res/embed/covers/saturn_covers.txt
     res/embed/images/ymir.png
 )
 

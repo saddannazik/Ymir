@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 515> kTable{{
+inline constexpr std::array<Entry, 537> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -528,6 +528,28 @@ inline constexpr std::array<Entry, 515> kTable{{
     {"Códigos:", "Codes:", "Códigos:"},
     {"Mudo", "Mute", "Silencio"},
     {"Ligar o som", "Unmute", "Activar sonido"},
+    {"Baixar capa online...", "Download cover online...", "Descargar portada en línea..."},
+    {"Atualizar capas...", "Update covers...", "Actualizar portadas..."},
+    {"Atualizar capas", "Update covers", "Actualizar portadas"},
+    {"Procura cada jogo da biblioteca pelo código do disco (ex.: T-1214G) e baixa a capa do acervo do libretro. As capas que você escolheu à mão nunca são trocadas.", "Looks up each game of the library by its disc code (e.g. T-1214G) and downloads the cover from the libretro collection. Covers you picked by hand are never replaced.", "Busca cada juego de la biblioteca por el código del disco (p. ej. T-1214G) y descarga la portada de la colección de libretro. Las portadas que elegiste a mano nunca se reemplazan."},
+    {"Baixar de novo as capas que já vieram da internet", "Download again the covers that came from the internet", "Volver a descargar las portadas que vinieron de internet"},
+    {"Baixando {} de {}...", "Downloading {} of {}...", "Descargando {} de {}..."},
+    {"Pronto.", "Done.", "Listo."},
+    {"Todos os jogos já têm capa.", "Every game already has a cover.", "Todos los juegos ya tienen portada."},
+    {"{} capas novas · {} pelo nome · {} sem capa · {} com erro · {} já tinham capa", "{} new covers · {} by name · {} without cover · {} with errors · {} already had one", "{} portadas nuevas · {} por nombre · {} sin portada · {} con error · {} ya tenían"},
+    {"Parar", "Stop", "Detener"},
+    {"Começar", "Start", "Empezar"},
+    {"Capas:", "Covers:", "Portadas:"},
+    {"sem capa no acervo", "no cover in the collection", "sin portada en la colección"},
+    {"não foi possível salvar", "could not save", "no se pudo guardar"},
+    {"Capa online: {}", "Online cover: {}", "Portada en línea: {}"},
+    {"Código do disco:", "Disc code:", "Código del disco:"},
+    {"(não lido ainda)", "(not read yet)", "(aún no leído)"},
+    {"Nenhuma capa encontrada para este jogo no acervo.", "No cover found for this game in the collection.", "No se encontró ninguna portada para este juego en la colección."},
+    {"Baixando...", "Downloading...", "Descargando..."},
+    {"do código", "from the code", "del código"},
+    {"Este jogo tem uma capa escolhida à mão: ela continua na frente.", "This game has a cover picked by hand: it stays in front.", "Este juego tiene una portada elegida a mano: sigue delante."},
+    {"Usar esta", "Use this one", "Usar esta"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

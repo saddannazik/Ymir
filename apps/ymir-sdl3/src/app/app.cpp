@@ -2585,6 +2585,12 @@ void App::RunEmulator() {
                                         input::ToShortcut(inputContext, actions::cd_drive::EjectDisc).c_str())) {
                         m_context.EnqueueEvent(events::emu::EjectDisc());
                     }
+                    // Visionmir: covers of the library from the internet
+                    ImGui::Separator();
+                    if (ImGui::MenuItem(fmt::format("{}  {}", ICON_MS_IMAGE, TR("Atualizar capas...")).c_str(),
+                                        nullptr, false, m_showGameLibrary)) {
+                        m_gameLibraryView.OpenCoverUpdater();
+                    }
 
                     ImGui::Separator();
                     if (ImGui::BeginMenu(TR("Carregar estado"))) {

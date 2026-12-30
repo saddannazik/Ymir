@@ -15,6 +15,8 @@
 #include <app/ui/fonts/IconsMaterialSymbols.h>
 #include <app/ui/theme.hpp>
 #include <app/ui/defs/settings_defs.hpp>
+#include <app/cheats_online.hpp>
+#include <app/cover_db.hpp>
 
 #include <util/sdl_file_dialog.hpp>
 
@@ -202,6 +204,7 @@ std::string GameLibraryView::HeaderKey(const fs::path &path) {
 
 void GameLibraryView::LoadHeaderCache() {
     m_headerRegions.clear();
+    m_headerSerials.clear();
     std::ifstream in{m_context.profile.GetPath(ProfilePath::PersistentState) / "library-regions.txt"};
     std::string line;
     while (in && std::getline(in, line)) {
@@ -211,7 +214,14 @@ void GameLibraryView::LoadHeaderCache() {
         // "<key>=<area symbols>" (the key has no '=': path|size|time; the path may, so split at the last one)
         const size_t eq = line.rfind('=');
         if (eq != std::string::npos && eq > 0) {
-            m_headerRegions[line.substr(0, eq)] = line.substr(eq + 1);
+            // "<areas>;<disc code>" (lines from before the disc codes have only the areas: read again)
+            const std::string key = line.substr(0, eq);
+            std::string value = line.substr(eq + 1);
+            if (const size_t semi = value.find(';'); semi != std::string::npos) {
+                m_headerSerials[key] = value.substr(semi + 1);
+                value.resize(semi);
+            }
+            m_headerRegions[key] = value;
         }
     }
 }
@@ -219,7 +229,8 @@ void GameLibraryView::LoadHeaderCache() {
 void GameLibraryView::SaveHeaderCache() const {
     std::ofstream out{m_context.profile.GetPath(ProfilePath::PersistentState) / "library-regions.txt"};
     for (const auto &[key, areas] : m_headerRegions) {
-        out << key << "=" << areas << "\n";
+        auto it = m_headerSerials.find(key);
+        out << key << "=" << areas << ";" << (it != m_headerSerials.end() ? it->second : std::string{"-"}) << "\n";
     }
 }
 
@@ -265,7 +276,8 @@ void GameLibraryView::StartHeaderReader() {
     }
     std::vector<fs::path> pending;
     for (const auto &game : m_games) {
-        if (!m_headerRegions.contains(HeaderKey(game.path))) {
+        const std::string key = HeaderKey(game.path);
+        if (!m_headerRegions.contains(key) || !m_headerSerials.contains(key)) {
             pending.push_back(game.path);
         }
     }
@@ -279,20 +291,29 @@ void GameLibraryView::StartHeaderReader() {
             }
             ymir::media::Disc disc{};
             std::string areas;
+            std::string serial;
             if (ymir::media::LoadDisc(path, disc, false, [](auto, auto) {})) {
                 areas = disc.header.rawCompatAreaCode;
                 // Keep only the symbols (letters), without spaces or padding
                 areas.erase(std::remove_if(areas.begin(), areas.end(), [](char c) { return c < 'A' || c > 'Z'; }),
                             areas.end());
+                // Disc code (product number), such as "T-1214G"; only printable characters, no ';' or '='
+                for (char c : disc.header.productNumber) {
+                    if (c > ' ' && c < 0x7F && c != ';' && c != '=') {
+                        serial += c;
+                    }
+                }
             }
             std::lock_guard lock{m_headerMutex};
-            m_headerResults.emplace_back(HeaderKey(path), areas.empty() ? std::string{"-"} : areas);
+            m_headerResults.push_back({.key = HeaderKey(path),
+                                       .areas = areas.empty() ? std::string{"-"} : areas,
+                                       .serial = serial.empty() ? std::string{"-"} : serial});
         }
     });
 }
 
 void GameLibraryView::ApplyHeaderResults() {
-    std::vector<std::pair<std::string, std::string>> results;
+    std::vector<HeaderResult> results;
     {
         std::lock_guard lock{m_headerMutex};
         results.swap(m_headerResults);
@@ -300,8 +321,9 @@ void GameLibraryView::ApplyHeaderResults() {
     if (results.empty()) {
         return;
     }
-    for (auto &[key, areas] : results) {
-        m_headerRegions[key] = areas;
+    for (auto &result : results) {
+        m_headerRegions[result.key] = result.areas;
+        m_headerSerials[result.key] = result.serial;
     }
     SaveHeaderCache();
     // Update the regions (and so the covers) of the games that were read
@@ -316,6 +338,8 @@ void GameLibraryView::ApplyHeaderResults() {
             RefreshCover(game.path);
         }
     }
+    // Visionmir: the disc codes may point to covers downloaded from the internet
+    RefreshAllCovers();
 }
 
 fs::path GameLibraryView::ConfigPath() const {
@@ -578,7 +602,7 @@ void GameLibraryView::Scan() {
         }
     }
     for (auto &game : m_games) {
-        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region));
+        game.coverPath = ResolveCover(game.path, gamesPerFolder[game.folder] == 1, game.region);
         if (auto it = m_customNames.find(ToUTF8(game.path)); it != m_customNames.end()) {
             game.title = it->second;
         }
@@ -723,7 +747,7 @@ std::string GameLibraryView::DrawGameCover(const fs::path &discPath, ImVec2 size
             if (auto hit = m_headerRegions.find(HeaderKey(discPath)); hit != m_headerRegions.end()) {
                 game.region = RegionFromHeader(hit->second, game.nameRegion);
             }
-            game.coverPath = FindCover(discPath, false, CoverSearchDirs(game.region));
+            game.coverPath = ResolveCover(discPath, false, game.region);
             if (auto nit = m_customNames.find(key); nit != m_customNames.end()) {
                 game.title = nit->second;
             }
@@ -810,7 +834,7 @@ void GameLibraryView::NotifyGameLoaded(const fs::path &discPath) {
         if (auto it = m_headerRegions.find(HeaderKey(discPath)); it != m_headerRegions.end()) {
             m_splash.game.region = RegionFromHeader(it->second, m_splash.game.nameRegion);
         }
-        m_splash.game.coverPath = FindCover(discPath, false, CoverSearchDirs(m_splash.game.region));
+        m_splash.game.coverPath = ResolveCover(discPath, false, m_splash.game.region);
         if (auto it = m_customNames.find(ToUTF8(discPath)); it != m_customNames.end()) {
             m_splash.game.title = it->second;
         }
@@ -1314,6 +1338,8 @@ void GameLibraryView::Display() {
     }
     // ... the regions read from the disc headers ...
     ApplyHeaderResults();
+    // ... covers downloaded from the internet ...
+    PollCoverJobs();
     // ... and a cover chosen in the right-click menu
     {
         std::optional<std::pair<fs::path, fs::path>> cover;
@@ -1361,6 +1387,8 @@ void GameLibraryView::Display() {
     ImGui::EndChild();
 
     DrawRenameDialog();
+    DrawCoverUpdater();
+    DrawCoverPicker();
 
     // Result of the last menu action, at the bottom of the screen for a few seconds
     if (!m_menuMessage.empty() && ImGui::GetTime() - m_menuMessageTime < 4.0) {
@@ -1854,6 +1882,9 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
         }
         ImGui::EndMenu();
     }
+    if (ImGui::MenuItem(label(ICON_MS_TRAVEL_EXPLORE, "Baixar capa online...").c_str())) {
+        OpenCoverPicker(game);
+    }
     {
         bool any = false;
         for (int c = 0; c < 3; ++c) {
@@ -1995,7 +2026,7 @@ void GameLibraryView::RefreshAllCovers() {
         ++gamesPerFolder[game.folder];
     }
     for (auto &game : m_games) {
-        game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region));
+        game.coverPath = ResolveCover(game.path, gamesPerFolder[game.folder] == 1, game.region);
     }
 }
 
@@ -2039,7 +2070,7 @@ void GameLibraryView::RefreshCover(const fs::path &gamePath) {
     }
     for (auto &game : m_games) {
         if (game.path == gamePath) {
-            game.coverPath = FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region));
+            game.coverPath = ResolveCover(game.path, gamesPerFolder[game.folder] == 1, game.region);
         }
     }
 }
@@ -2767,6 +2798,531 @@ void GameLibraryView::DrawList(const std::vector<int> &visible) {
         ImGui::PopID();
     }
     ImGui::EndTable();
+}
+
+// =====================================================================================================================
+// Visionmir: online covers (see cover_db.hpp)
+
+namespace {
+
+    const char *CoverRegionName(int region) {
+        // GameLibraryView::Region: Unknown, Japan, USA, Europe, Brazil, Korea
+        switch (region) {
+        case 1: return "JAPAN";
+        case 2: return "USA";
+        case 3: return "EUROPE";
+        case 4: return "BRAZIL";
+        case 5: return "KOREA";
+        default: return "";
+        }
+    }
+
+    bool WriteFile(const fs::path &path, const std::string &data) {
+        std::error_code ec{};
+        fs::create_directories(path.parent_path(), ec);
+        const fs::path temp = fs::path{path}.concat(".part");
+        {
+            std::ofstream out{temp, std::ios::binary | std::ios::trunc};
+            if (!out) {
+                return false;
+            }
+            out.write(data.data(), static_cast<std::streamsize>(data.size()));
+            if (!out) {
+                return false;
+            }
+        }
+        fs::rename(temp, path, ec);
+        if (ec) {
+            fs::remove(temp, ec);
+            return false;
+        }
+        return true;
+    }
+
+    // Pink (accent) button with white text
+    bool AccentButtonLib(const char *label, const ImVec2 &size = ImVec2(0, 0)) {
+        ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentBright);
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, kColAccent);
+        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32_WHITE);
+        const bool clicked = ImGui::Button(label, size);
+        ImGui::PopStyleColor(4);
+        return clicked;
+    }
+
+} // namespace
+
+fs::path GameLibraryView::OnlineCoverDir() const {
+    return m_context.profile.GetPath(ProfilePath::Covers) / "Online";
+}
+
+std::string GameLibraryView::SerialOf(const fs::path &gamePath) const {
+    auto it = m_headerSerials.find(HeaderKey(gamePath));
+    if (it == m_headerSerials.end() || it->second == "-") {
+        return {};
+    }
+    return it->second;
+}
+
+fs::path GameLibraryView::OnlineCoverFile(const fs::path &gamePath) const {
+    // By disc code (the same cover for every file of the game); without a code, by the file name
+    const std::string code = covers::NormSerial(SerialOf(gamePath));
+    if (!code.empty()) {
+        return OnlineCoverDir() / fs::path{code + ".png"};
+    }
+    return OnlineCoverDir() / fs::path{gamePath.stem()}.concat(".png");
+}
+
+fs::path GameLibraryView::ExistingOnlineCover(const fs::path &gamePath) const {
+    std::error_code ec{};
+    const std::string code = covers::NormSerial(SerialOf(gamePath));
+    if (!code.empty()) {
+        const fs::path byCode = OnlineCoverDir() / fs::path{code + ".png"};
+        if (fs::is_regular_file(byCode, ec)) {
+            return byCode;
+        }
+    }
+    const fs::path byName = OnlineCoverDir() / fs::path{gamePath.stem()}.concat(".png");
+    if (fs::is_regular_file(byName, ec)) {
+        return byName;
+    }
+    return {};
+}
+
+fs::path GameLibraryView::ResolveCover(const fs::path &gamePath, bool onlyGameInFolder, Region region) const {
+    // The covers chosen by hand (and the ones next to the game) always come first
+    fs::path cover = FindCover(gamePath, onlyGameInFolder, CoverSearchDirs(region));
+    if (cover.empty()) {
+        cover = ExistingOnlineCover(gamePath);
+    }
+    return cover;
+}
+
+void GameLibraryView::PollCoverJobs() {
+    std::vector<std::pair<fs::path, fs::path>> done;
+    {
+        std::lock_guard lock{m_coverJobsMutex};
+        done.swap(m_coverJobsDone);
+    }
+    for (const auto &[gamePath, cover] : done) {
+        ForgetCover(cover);
+        RefreshCover(gamePath);
+    }
+}
+
+void GameLibraryView::DrawCoverUpdater() {
+    if (m_openCoverUpdater) {
+        ImGui::OpenPopup("##atualizar_capas");
+        m_openCoverUpdater = false;
+    }
+    const float fontSize = ImGui::GetFontSize();
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const ImGuiViewport *vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f),
+                            ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal("##atualizar_capas", nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar |
+                                    ImGuiWindowFlags_NoMove)) {
+        return;
+    }
+    const float width = std::min(fontSize * 38.0f, vp->WorkSize.x - fontSize * 4.0f);
+    const bool running = m_coverJobsRunning;
+
+    ImGui::PushFont(nullptr, style.FontSizeBase * 1.1f);
+    ImGui::TextUnformatted(TR("Atualizar capas"));
+    ImGui::PopFont();
+    ImGui::Separator();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
+    ImGui::TextDisabled("%s", TR("Procura cada jogo da biblioteca pelo código do disco (ex.: T-1214G) e baixa a capa "
+                                 "do acervo do libretro. As capas que você escolheu à mão nunca são trocadas."));
+    ImGui::PopTextWrapPos();
+
+    ImGui::BeginDisabled(running);
+    ImGui::Checkbox(TR("Baixar de novo as capas que já vieram da internet"), &m_coverRedownload);
+    ImGui::EndDisabled();
+
+    // Snapshot of the jobs
+    std::vector<CoverJob> jobs;
+    {
+        std::lock_guard lock{m_coverJobsMutex};
+        jobs = m_coverJobs;
+    }
+    int finished = 0, bySerial = 0, byName = 0, notFound = 0, failed = 0;
+    for (const auto &job : jobs) {
+        switch (job.status) {
+        case CoverJobStatus::BySerial: ++bySerial, ++finished; break;
+        case CoverJobStatus::ByName: ++byName, ++finished; break;
+        case CoverJobStatus::NotFound: ++notFound, ++finished; break;
+        case CoverJobStatus::Failed: ++failed, ++finished; break;
+        case CoverJobStatus::Skipped: ++finished; break;
+        default: break;
+        }
+    }
+
+    if (!jobs.empty() || m_coverAlreadyHad > 0) {
+        ImGui::Spacing();
+        const float fraction = jobs.empty() ? 1.0f : static_cast<float>(finished) / static_cast<float>(jobs.size());
+        ImGui::TextDisabled("%s", running ? fmt::format(fmt::runtime(TR("Baixando {} de {}...")),
+                                                        std::min(finished + 1, (int)jobs.size()), jobs.size())
+                                                .c_str()
+                                          : TR("Pronto."));
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, kColAccent);
+        ImGui::ProgressBar(fraction, ImVec2(width, fontSize * 0.5f), "");
+        ImGui::PopStyleColor();
+
+        if (ImGui::BeginChild("##cover_jobs", ImVec2(width, fontSize * 10.0f), ImGuiChildFlags_Borders)) {
+            if (jobs.empty()) {
+                ImGui::TextDisabled("%s", TR("Todos os jogos já têm capa."));
+            }
+            for (const auto &job : jobs) {
+                const char *icon = ICON_MS_SCHEDULE;
+                ImU32 color = kColTextMuted;
+                switch (job.status) {
+                case CoverJobStatus::Working: icon = ICON_MS_DOWNLOADING, color = kColAccent; break;
+                case CoverJobStatus::BySerial: icon = ICON_MS_CHECK_CIRCLE, color = IM_COL32(0x2E, 0x9A, 0x4B, 255); break;
+                case CoverJobStatus::ByName: icon = ICON_MS_HELP, color = IM_COL32(0xC0, 0x8A, 0x00, 255); break;
+                case CoverJobStatus::NotFound: icon = ICON_MS_CANCEL, color = kColTextMuted; break;
+                case CoverJobStatus::Failed: icon = ICON_MS_ERROR, color = kColAccent; break;
+                case CoverJobStatus::Skipped: icon = ICON_MS_REMOVE, color = kColTextMuted; break;
+                default: break;
+                }
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(color), "%s", icon);
+                ImGui::SameLine();
+                ImGui::TextUnformatted(job.title.c_str());
+                if (!job.note.empty()) {
+                    const float noteW = ImGui::CalcTextSize(job.note.c_str()).x;
+                    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + fontSize,
+                                             ImGui::GetContentRegionMax().x - noteW));
+                    ImGui::TextDisabled("%s", job.note.c_str());
+                }
+            }
+            if (running) {
+                ImGui::SetScrollHereY(1.0f);
+            }
+        }
+        ImGui::EndChild();
+        ImGui::TextDisabled("%s", fmt::format(fmt::runtime(TR("{} capas novas · {} pelo nome · {} sem capa · {} com "
+                                                               "erro · {} já tinham capa")),
+                                              bySerial, byName, notFound, failed, m_coverAlreadyHad)
+                                      .c_str());
+    }
+
+    // Footer
+    ImGui::Spacing();
+    const char *closeLabel = running ? TR("Parar") : TR("Fechar");
+    const char *startLabel = TR("Começar");
+    const float buttonsW = ImGui::CalcTextSize(closeLabel).x + ImGui::CalcTextSize(startLabel).x +
+                           style.FramePadding.x * 4.0f + style.ItemSpacing.x;
+    const float footerY = ImGui::GetCursorPosY();
+    ImGui::SetCursorPosY(footerY + style.FramePadding.y);
+    ImGui::PushFont(nullptr, style.FontSizeBase * 0.85f);
+    ImGui::TextDisabled("%s %s", TR("Capas:"), covers::kCredits);
+    ImGui::PopFont();
+    ImGui::SameLine();
+    ImGui::SetCursorPos(ImVec2(style.WindowPadding.x + width - buttonsW, footerY));
+    if (ImGui::Button(closeLabel)) {
+        if (running) {
+            m_coverWorker.request_stop();
+        } else {
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(running);
+    if (AccentButtonLib(startLabel)) {
+        if (m_coverWorker.joinable()) {
+            m_coverWorker.request_stop();
+            m_coverWorker.join();
+        }
+        // The games without a cover (or with one from the internet, if asked to download them again)
+        std::vector<CoverJob> newJobs;
+        m_coverAlreadyHad = 0;
+        std::unordered_map<std::string, int> gamesPerFolder;
+        for (const auto &game : m_games) {
+            ++gamesPerFolder[game.folder];
+        }
+        for (const auto &game : m_games) {
+            const bool manual =
+                !FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region)).empty();
+            const bool online = !ExistingOnlineCover(game.path).empty();
+            if (manual || (online && !m_coverRedownload)) {
+                ++m_coverAlreadyHad;
+                continue;
+            }
+            newJobs.push_back({.gamePath = game.path,
+                               .title = game.title,
+                               .serial = SerialOf(game.path),
+                               .regionName = CoverRegionName(static_cast<int>(game.region)),
+                               .target = OnlineCoverFile(game.path)});
+        }
+        {
+            std::lock_guard lock{m_coverJobsMutex};
+            m_coverJobs = std::move(newJobs);
+        }
+        m_coverJobsRunning = true;
+        m_coverWorker = std::jthread([this](std::stop_token stop) {
+            size_t index = 0;
+            while (!stop.stop_requested()) {
+                CoverJob job;
+                {
+                    std::lock_guard lock{m_coverJobsMutex};
+                    if (index >= m_coverJobs.size()) {
+                        break;
+                    }
+                    m_coverJobs[index].status = CoverJobStatus::Working;
+                    job = m_coverJobs[index];
+                }
+                // By disc code; without one (or not in the list), by name, but only a close match
+                CoverJobStatus status = CoverJobStatus::BySerial;
+                std::string name = covers::NameForSerial(job.serial);
+                std::string note = job.serial;
+                if (name.empty()) {
+                    name = covers::BestNameMatch(job.title, job.regionName);
+                    status = CoverJobStatus::ByName;
+                    note = name.empty() ? std::string(TR("sem capa no acervo")) : name;
+                }
+                if (name.empty()) {
+                    status = CoverJobStatus::NotFound;
+                } else {
+                    std::string data;
+                    std::string error;
+                    if (covers::Download(name, data, error) && WriteFile(job.target, data)) {
+                        std::lock_guard lock{m_coverJobsMutex};
+                        m_coverJobsDone.emplace_back(job.gamePath, job.target);
+                    } else {
+                        status = CoverJobStatus::Failed;
+                        note = error.empty() ? std::string(TR("não foi possível salvar")) : error;
+                    }
+                }
+                {
+                    std::lock_guard lock{m_coverJobsMutex};
+                    m_coverJobs[index].status = status;
+                    m_coverJobs[index].note = note;
+                }
+                ++index;
+            }
+            // Stopped: the ones left are skipped
+            {
+                std::lock_guard lock{m_coverJobsMutex};
+                for (auto &job : m_coverJobs) {
+                    if (job.status == CoverJobStatus::Waiting || job.status == CoverJobStatus::Working) {
+                        job.status = CoverJobStatus::Skipped;
+                    }
+                }
+            }
+            m_coverJobsRunning = false;
+        });
+    }
+    ImGui::EndDisabled();
+
+    ImGui::EndPopup();
+}
+
+void GameLibraryView::OpenCoverPicker(const Game &game) {
+    if (m_pickerWorker.joinable()) {
+        m_pickerWorker.request_stop();
+        m_pickerWorker.join();
+    }
+    m_pickerGame = game.path;
+    m_pickerTitle = game.title;
+    m_pickerSerial = SerialOf(game.path);
+    m_pickerChoice = 0;
+
+    // The disc code's cover first, then the ones with similar names (other regions)
+    std::vector<PickerCandidate> candidates;
+    if (std::string bySerial = covers::NameForSerial(m_pickerSerial); !bySerial.empty()) {
+        candidates.push_back({.name = bySerial, .region = covers::RegionOfCover(bySerial), .bySerial = true});
+    }
+    for (const auto &name : covers::SearchByName(cheats::online::CleanName(game.title),
+                                                  CoverRegionName(static_cast<int>(game.region)), 6)) {
+        if (candidates.size() >= 4) {
+            break;
+        }
+        const bool dup = std::any_of(candidates.begin(), candidates.end(),
+                                     [&](const PickerCandidate &c) { return c.name == name; });
+        if (!dup) {
+            candidates.push_back({.name = name, .region = covers::RegionOfCover(name)});
+        }
+    }
+    const fs::path previewDir = OnlineCoverDir() / ".preview";
+    {
+        std::lock_guard lock{m_pickerMutex};
+        for (const auto &old : m_pickerCandidates) {
+            if (!old.preview.empty()) {
+                ForgetCover(old.preview);
+            }
+        }
+        m_pickerCandidates = candidates;
+    }
+    m_openCoverPicker = true;
+
+    m_pickerWorker = std::jthread([this, candidates, previewDir](std::stop_token stop) {
+        for (size_t i = 0; i < candidates.size() && !stop.stop_requested(); ++i) {
+            std::string data;
+            std::string error;
+            fs::path preview = previewDir / fmt::format("{}.png", i);
+            const bool ok = covers::Download(candidates[i].name, data, error) && WriteFile(preview, data);
+            std::lock_guard lock{m_pickerMutex};
+            if (i < m_pickerCandidates.size()) {
+                m_pickerCandidates[i].done = true;
+                if (ok) {
+                    m_pickerCandidates[i].preview = preview;
+                } else {
+                    m_pickerCandidates[i].error = error.empty() ? std::string(TR("não foi possível salvar")) : error;
+                }
+            }
+        }
+    });
+}
+
+void GameLibraryView::DrawCoverPicker() {
+    if (m_openCoverPicker) {
+        ImGui::OpenPopup("##capa_online");
+        m_openCoverPicker = false;
+    }
+    const float fontSize = ImGui::GetFontSize();
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const ImGuiViewport *vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f),
+                            ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal("##capa_online", nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar |
+                                    ImGuiWindowFlags_NoMove)) {
+        return;
+    }
+    std::vector<PickerCandidate> candidates;
+    {
+        std::lock_guard lock{m_pickerMutex};
+        candidates = m_pickerCandidates;
+    }
+
+    ImGui::PushFont(nullptr, style.FontSizeBase * 1.1f);
+    ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("Capa online: {}")), m_pickerTitle).c_str());
+    ImGui::PopFont();
+    ImGui::Separator();
+    ImGui::TextDisabled("%s %s", TR("Código do disco:"),
+                        m_pickerSerial.empty() ? TR("(não lido ainda)") : m_pickerSerial.c_str());
+
+    const float cardW = fontSize * 9.0f;
+    const float cardH = cardW * 1.4f;
+    if (candidates.empty()) {
+        ImGui::Spacing();
+        ImGui::TextDisabled("%s", TR("Nenhuma capa encontrada para este jogo no acervo."));
+    }
+    for (int i = 0; i < static_cast<int>(candidates.size()); ++i) {
+        const auto &c = candidates[i];
+        if (i > 0) {
+            ImGui::SameLine(0.0f, fontSize * 0.8f);
+        }
+        ImGui::BeginGroup();
+        ImGui::PushID(i);
+        const ImVec2 pos = ImGui::GetCursorScreenPos();
+        if (ImGui::InvisibleButton("##card", ImVec2(cardW, cardH)) && !c.preview.empty()) {
+            m_pickerChoice = i;
+        }
+        ImGui::SetItemTooltip("%s", c.name.c_str());
+        ImDrawList *dl = ImGui::GetWindowDrawList();
+        const ImVec2 max(pos.x + cardW, pos.y + cardH);
+        dl->AddRectFilled(pos, max, ImGui::GetColorU32(ImGuiCol_FrameBg), fontSize * 0.25f);
+        const Cover *cover = nullptr;
+        if (!c.preview.empty()) {
+            Game temp{};
+            temp.coverPath = c.preview;
+            cover = GetCover(temp);
+        }
+        auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
+        if (cover != nullptr && graphics != nullptr && cover->size.x > 0 && cover->size.y > 0) {
+            const float aspect = cover->size.x / cover->size.y;
+            float w = cardW - 6.0f, h = w / aspect;
+            if (h > cardH - 6.0f) {
+                h = cardH - 6.0f;
+                w = h * aspect;
+            }
+            const ImVec2 imgMin(pos.x + (cardW - w) * 0.5f, pos.y + (cardH - h) * 0.5f);
+            dl->AddImage(graphics->GetImGuiTextureID(cover->texture), imgMin, ImVec2(imgMin.x + w, imgMin.y + h));
+        } else {
+            const char *text = !c.done ? TR("Baixando...") : (c.error.empty() ? "" : c.error.c_str());
+            ImGui::PushTextWrapPos(0.0f);
+            const ImVec2 ts = ImGui::CalcTextSize(text, nullptr, false, cardW - fontSize);
+            dl->AddText(nullptr, 0.0f, ImVec2(pos.x + (cardW - ts.x) * 0.5f, pos.y + (cardH - ts.y) * 0.5f),
+                        kColTextMuted, text, nullptr, cardW - fontSize);
+            ImGui::PopTextWrapPos();
+        }
+        const bool chosen = m_pickerChoice == i;
+        dl->AddRect(pos, max, chosen ? kColAccent : ImGui::GetColorU32(ImGuiCol_Border), fontSize * 0.25f, 0,
+                    chosen ? 3.0f : 1.0f);
+        std::string caption = c.region.empty() ? std::string("?") : c.region;
+        if (c.bySerial) {
+            caption += fmt::format(" ({})", TR("do código"));
+        }
+        const float capW = ImGui::CalcTextSize(caption.c_str()).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (cardW - capW) * 0.5f));
+        if (chosen) {
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColAccent), "%s", caption.c_str());
+        } else {
+            ImGui::TextUnformatted(caption.c_str());
+        }
+        ImGui::PopID();
+        ImGui::EndGroup();
+    }
+
+    // The covers chosen by hand stay in front of the downloaded one
+    {
+        std::unordered_map<std::string, int> gamesPerFolder;
+        for (const auto &game : m_games) {
+            ++gamesPerFolder[game.folder];
+        }
+        for (const auto &game : m_games) {
+            if (game.path == m_pickerGame &&
+                !FindCover(game.path, gamesPerFolder[game.folder] == 1, CoverSearchDirs(game.region)).empty()) {
+                ImGui::TextDisabled("%s", TR("Este jogo tem uma capa escolhida à mão: ela continua na frente."));
+                break;
+            }
+        }
+    }
+
+    ImGui::Spacing();
+    const char *cancelLabel = TR("Cancelar");
+    const char *useLabel = TR("Usar esta");
+    const float buttonsW = ImGui::CalcTextSize(cancelLabel).x + ImGui::CalcTextSize(useLabel).x +
+                           style.FramePadding.x * 4.0f + style.ItemSpacing.x;
+    const float contentW = std::max(ImGui::GetWindowContentRegionMax().x - style.WindowPadding.x, buttonsW);
+    ImGui::SetCursorPosX(style.WindowPadding.x + contentW - buttonsW);
+    bool close = false;
+    if (ImGui::Button(cancelLabel) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        close = true;
+    }
+    ImGui::SameLine();
+    const bool canUse = m_pickerChoice >= 0 && m_pickerChoice < static_cast<int>(candidates.size()) &&
+                        !candidates[m_pickerChoice].preview.empty();
+    ImGui::BeginDisabled(!canUse);
+    if (AccentButtonLib(useLabel) && canUse) {
+        const fs::path target = OnlineCoverFile(m_pickerGame);
+        std::error_code ec{};
+        fs::create_directories(target.parent_path(), ec);
+        fs::copy_file(candidates[m_pickerChoice].preview, target, fs::copy_options::overwrite_existing, ec);
+        if (ec) {
+            m_menuMessage = fmt::format(fmt::runtime(TR("Não foi possível copiar a capa: {}")), ec.message());
+            m_menuMessageTime = ImGui::GetTime();
+        }
+        ForgetCover(target);
+        RefreshCover(m_pickerGame);
+        close = true;
+    }
+    ImGui::EndDisabled();
+
+    if (close) {
+        if (m_pickerWorker.joinable()) {
+            m_pickerWorker.request_stop();
+        }
+        for (const auto &c : candidates) {
+            if (!c.preview.empty()) {
+                ForgetCover(c.preview);
+            }
+        }
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
 }
 
 } // namespace app::ui
