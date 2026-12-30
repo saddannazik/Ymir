@@ -1531,21 +1531,29 @@ void GameLibraryView::DrawHeader(int visibleCount) {
         const bool hovered = ImGui::IsItemHovered();
         ImGui::SetItemTooltip("%s", TR("Perfil em uso (clique para trocar)"));
         ImDrawList *dl = ImGui::GetWindowDrawList();
-        // Saturn Branco: pink chip (the Reset button's color); the other modes keep the dark chip
-        const bool pinkChip = ui::theme::CurrentMode() == ui::theme::SaturnWhite;
+        // Saturn Branco: pink chip (the Reset button's color); Saturn Cinza: blue chip (the mode's blue); both with
+        // white text. The other modes keep the dark chip.
+        const int mode = ui::theme::CurrentMode();
+        const bool pinkChip = mode == ui::theme::SaturnWhite;
+        const bool blueChip = mode == ui::theme::SaturnGray;
+        const bool coloredChip = pinkChip || blueChip;
         ImU32 chipFill = hovered ? IM_COL32(0x1D, 0x27, 0x42, 255) : IM_COL32(0x12, 0x18, 0x29, 255);
+        ImU32 chipBorder = kColAccent;
         if (pinkChip) {
             chipFill = hovered ? IM_COL32(0xE0, 0x4E, 0x82, 255) : IM_COL32(0xD6, 0x33, 0x6C, 255);
+            chipBorder = IM_COL32(0xB8, 0x24, 0x58, 255);
+        } else if (blueChip) {
+            chipFill = hovered ? IM_COL32(0x4A, 0x93, 0xF0, 255) : IM_COL32(0x2F, 0x7D, 0xE1, 255);
+            chipBorder = IM_COL32(0x1F, 0x5F, 0xB8, 255);
         }
         dl->AddRectFilled(start, ImVec2(start.x + profileWidth, start.y + avatarSize), chipFill, avatarSize * 0.5f);
-        dl->AddRect(start, ImVec2(start.x + profileWidth, start.y + avatarSize),
-                    pinkChip ? IM_COL32(0xB8, 0x24, 0x58, 255) : kColAccent, avatarSize * 0.5f);
+        dl->AddRect(start, ImVec2(start.x + profileWidth, start.y + avatarSize), chipBorder, avatarSize * 0.5f);
         ImGui::SetCursorScreenPos(start);
         m_avatars.Draw(profileName, avatarSize);
         dl->AddText(ImVec2(start.x + avatarSize + fontSize * 0.5f, start.y + (avatarSize - fontSize) * 0.5f),
                     IM_COL32_WHITE, profileLabel);
         dl->AddText(ImVec2(start.x + profileWidth - fontSize * 1.2f, start.y + (avatarSize - fontSize) * 0.5f),
-                    pinkChip ? IM_COL32_WHITE : kColTextMuted, ICON_MS_EXPAND_MORE);
+                    coloredChip ? IM_COL32_WHITE : kColTextMuted, ICON_MS_EXPAND_MORE);
         // The whole chip as the last item, so that the next item on the line goes after it (not after the photo)
         ImGui::SetCursorScreenPos(start);
         ImGui::Dummy(ImVec2(profileWidth, avatarSize));
