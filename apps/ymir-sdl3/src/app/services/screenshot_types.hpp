@@ -3,6 +3,7 @@
 #include <app/settings.hpp>
 
 #include <chrono>
+#include <filesystem>
 #include <vector>
 
 namespace app::screenshot {
@@ -15,6 +16,8 @@ struct Screenshot {
     int ssScale;
     Settings::Video::DisplayRotation rotation;
     std::chrono::system_clock::time_point timestamp;
+    // Visionmir: subfolder of the game (same name as its save states folder); empty = the main folder
+    std::filesystem::path folder;
 };
 
 } // namespace app::screenshot

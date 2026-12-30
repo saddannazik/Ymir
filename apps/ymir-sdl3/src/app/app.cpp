@@ -77,6 +77,8 @@
 
 #include "app.hpp"
 
+#include <app/game_shortcut.hpp>
+
 #include <app/ui/theme.hpp>
 #include <app/i18n.hpp>
 #include <app/user_profiles.hpp>
@@ -2218,6 +2220,10 @@ void App::RunEmulator() {
             case EvtType::TakeScreenshot: //
             {
                 screenshot::Screenshot ss{};
+                // Visionmir: each game gets its own folder, named like its save states folder
+                if (!m_context.state.loadedDiscImagePath.empty()) {
+                    ss.folder = m_saveStateService.CurrentGameStatesPath().filename();
+                }
                 ss.fbWidth = screen.width;
                 ss.fbHeight = screen.height;
                 if (vdp.GetRenderer().IsHardwareRenderer()) {
@@ -2984,8 +2990,22 @@ void App::RunEmulator() {
                         }
                         if (ImGui::BeginMenu(TR("Pastas"))) {
                             if (ImGui::MenuItem(TR("Abrir pasta das capturas de tela"))) {
-                                SDL_OpenURL(
-                                    fmt::format("file:///{}", m_context.profile.GetPath(ProfilePath::Screenshots)).c_str());
+                                // The game's folder while playing (if it already has screenshots)
+                                auto folder = m_context.profile.GetPath(ProfilePath::Screenshots);
+                                if (!m_context.state.loadedDiscImagePath.empty()) {
+                                    const auto gameFolder =
+                                        folder / m_saveStateService.CurrentGameStatesPath().filename();
+                                    std::error_code ec{};
+                                    if (std::filesystem::is_directory(gameFolder, ec)) {
+                                        folder = gameFolder;
+                                    }
+                                }
+#ifdef _WIN32
+                                if (!OpenFolderInExplorer(folder))
+#endif
+                                {
+                                    SDL_OpenURL(fmt::format("file:///{}", folder).c_str());
+                                }
                             }
 
                             if (ImGui::MenuItem(TR("Abrir pasta do perfil"))) {

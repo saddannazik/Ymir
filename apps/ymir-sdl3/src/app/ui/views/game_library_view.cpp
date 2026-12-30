@@ -1821,7 +1821,10 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     ImGui::Separator();
 
     if (ImGui::MenuItem(label(ICON_MS_PHOTO_CAMERA, "Abrir pasta de screenshots").c_str())) {
-        openFolder(profile.GetPath(ProfilePath::Screenshots));
+        // The game's own folder if it already has screenshots, otherwise the main folder
+        const auto base = profile.GetPath(ProfilePath::Screenshots);
+        const auto gameFolder = services::FindSaveStatesFolderByName(base, game.path);
+        openFolder(gameFolder.empty() ? base : gameFolder);
     }
     if (ImGui::MenuItem(label(ICON_MS_PHOTO_LIBRARY, "Abrir pasta de capas de jogos").c_str())) {
         openFolder(profile.GetPath(ProfilePath::Covers));

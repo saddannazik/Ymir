@@ -63,7 +63,13 @@ void ScreenshotService::ProcessingThread(SharedContext &context) {
             auto fracTime =
                 std::chrono::duration_cast<std::chrono::milliseconds>(ss.timestamp.time_since_epoch()).count() % 1000;
             // ISO 8601 + milliseconds
-            auto screenshotPath = context.profile.GetPath(ProfilePath::Screenshots) /
+            auto screenshotDir = context.profile.GetPath(ProfilePath::Screenshots);
+            if (!ss.folder.empty()) {
+                screenshotDir /= ss.folder;
+                std::error_code ec{};
+                std::filesystem::create_directories(screenshotDir, ec);
+            }
+            auto screenshotPath = screenshotDir /
                                   fmt::format("{}-{:%Y%m%d}T{:%H%M%S}.{:03d}.png", context.GetGameFileName(), localNow,
                                               localNow, fracTime);
 
