@@ -766,8 +766,17 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     const float buttonWidth = fontSize * 6.5f;
     // One row: the option on the left (on the Pro page it's in the left column) and Padrão and Limpar on the right
     const float rowHeight = ImGui::GetFrameHeightWithSpacing();
-    const float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
-                                   ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
+    float bottomY = std::max(ImGui::GetCursorPosY() + fontSize * 0.5f,
+                             ImGui::GetCursorPosY() + ImGui::GetContentRegionAvail().y - rowHeight);
+    // Visionmir: when the left column (with "Usar analógico como direcional") is the tallest, Padrão and Limpar go up
+    // to its last row, so the page needs no scrolling
+    if (optionsOnLeft) {
+        const float leftBottom = m_controlPadView.LeftColumnBottom();
+        const float contentBottom = ImGui::GetCursorScreenPos().y - style.ItemSpacing.y;
+        if (leftBottom > 0.0f && leftBottom >= contentBottom - 1.0f) {
+            bottomY = leftBottom - ImGui::GetFrameHeight() - ImGui::GetWindowPos().y + ImGui::GetScrollY();
+        }
+    }
     ImGui::SetCursorPosY(bottomY);
 
     if (!optionsOnLeft) {

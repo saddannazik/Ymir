@@ -110,6 +110,15 @@ private:
     // Height of the side columns on the last frame, to center the picture against them
     float m_sideHeight = 0.0f;
 
+public:
+    /// @brief Visionmir: screen Y of the bottom of the left column (with the window's options) on the last frame.
+    float LeftColumnBottom() const {
+        return m_leftBottom;
+    }
+
+private:
+    float m_leftBottom = 0.0f;
+
     void DrawPicture(const PadBinds &binds, PadKind kind, int color, void *inputCtx, int device, float width);
 };
 

@@ -639,6 +639,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     }
     ImGui::EndGroup();
     m_sideHeight = ImGui::GetItemRectSize().y;
+    m_leftBottom = ImGui::GetItemRectMax().y;
 
     // Pro mirror list: a label above, the list, and a warning when the physical button is also in a field
     auto mirrorCombo = [&](const char *label, const char *id, int &value, const std::string &conflicts) {
