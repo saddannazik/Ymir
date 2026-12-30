@@ -61,8 +61,9 @@ namespace {
         {Key::A, 0.6484f, 0.6295f, 0.038f, "A"},
         {Key::B, 0.7386f, 0.5492f, 0.038f, "B"},
         {Key::C, 0.8510f, 0.4970f, 0.038f, "C"},
-        {Key::L, 0.2092f, 0.2008f, 0.034f, "L"},
-        {Key::R, 0.7876f, 0.2008f, 0.034f, "R"},
+        // L and R on the top edge of the shoulders, like on the white controller
+        {Key::L, 0.1944f, 0.1177f, 0.034f, "L"},
+        {Key::R, 0.8056f, 0.1177f, 0.034f, "R"},
     }};
     constexpr std::array<Hotspot, 15> kAnalogPadHotspots{{
         {Key::Up, 0.2938f, 0.5734f, 0.0334f, "Cima"},
