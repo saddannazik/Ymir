@@ -35,21 +35,41 @@ namespace {
         &PadBinds::down, &PadBinds::left, &PadBinds::right, &PadBinds::dpad,
     };
 
-    // Visionmir: dark navy colors, or the library's light colors with pink in the light modes (Saturn Branco)
-    bool LightMode() {
-        return app::ui::theme::Current().light;
-    }
+    // Visionmir: the window's colors follow the Modo: navy (Padrão), the library's light colors with pink (Saturn
+    // Branco), graphite with silver (Saturn Preto), lead gray with blue (Saturn Cinza)
     ImVec4 Hex(uint32 rgb) {
         return ImVec4(((rgb >> 16) & 0xFF) / 255.0f, ((rgb >> 8) & 0xFF) / 255.0f, (rgb & 0xFF) / 255.0f, 1.0f);
     }
-    #define kColPanel (LightMode() ? Hex(0xD4D3CC) : ImVec4{0.082f, 0.106f, 0.180f, 1.0f})      // #151B2E
-    #define kColField (LightMode() ? Hex(0xFFFFFF) : ImVec4{0.055f, 0.071f, 0.125f, 1.0f})      // #0E1220
-    #define kColFieldHover (LightMode() ? Hex(0xF6D3E0) : ImVec4{0.110f, 0.145f, 0.247f, 1.0f})
-    #define kColBorder (LightMode() ? Hex(0x8A8880) : ImVec4{0.204f, 0.243f, 0.384f, 1.0f})     // #343E62
-    #define kColButton (LightMode() ? Hex(0xDAD8D0) : ImVec4{0.102f, 0.133f, 0.220f, 1.0f})     // #1A2238
-    #define kColOk (LightMode() ? Hex(0xD6336C) : ImVec4{0.184f, 0.373f, 0.816f, 1.0f})         // #2F5FD0
-    #define kColOkHover (LightMode() ? Hex(0xE04E82) : ImVec4{0.239f, 0.482f, 1.0f, 1.0f})      // #3D7BFF
-    #define kColLabel (LightMode() ? Hex(0x2B2B2E) : ImVec4{0.79f, 0.82f, 0.90f, 1.0f})
+    struct WindowColors {
+        ImVec4 panel, field, fieldHover, border, button, ok, okHover, label, okText;
+    };
+    const WindowColors &Colors() {
+        static const WindowColors kNavy{{0.082f, 0.106f, 0.180f, 1.0f}, {0.055f, 0.071f, 0.125f, 1.0f},
+                                        {0.110f, 0.145f, 0.247f, 1.0f}, {0.204f, 0.243f, 0.384f, 1.0f},
+                                        {0.102f, 0.133f, 0.220f, 1.0f}, {0.184f, 0.373f, 0.816f, 1.0f},
+                                        {0.239f, 0.482f, 1.0f, 1.0f},   {0.79f, 0.82f, 0.90f, 1.0f},
+                                        {1.0f, 1.0f, 1.0f, 1.0f}};
+        static const WindowColors kWhite{Hex(0xD4D3CC), Hex(0xFFFFFF), Hex(0xF6D3E0), Hex(0x8A8880), Hex(0xDAD8D0),
+                                         Hex(0xD6336C), Hex(0xE04E82), Hex(0x2B2B2E), Hex(0xFFFFFF)};
+        static const WindowColors kBlack{Hex(0x161619), Hex(0x0D0D0F), Hex(0x26262B), Hex(0x3A3A42), Hex(0x26262B),
+                                         Hex(0x9A9AA6), Hex(0xB4B4BE), Hex(0xE6E6EA), Hex(0x111114)};
+        static const WindowColors kGray{Hex(0x46484E), Hex(0x2B2D31), Hex(0x3B3D42), Hex(0x6A6D75), Hex(0x5A5D64),
+                                        Hex(0x2F7DE1), Hex(0x4A93F0), Hex(0xF0F1F3), Hex(0xFFFFFF)};
+        switch (app::ui::theme::CurrentMode()) {
+        case app::ui::theme::SaturnWhite: return kWhite;
+        case app::ui::theme::SaturnBlack: return kBlack;
+        case app::ui::theme::SaturnGray: return kGray;
+        default: return kNavy;
+        }
+    }
+    #define kColPanel (Colors().panel)
+    #define kColField (Colors().field)
+    #define kColFieldHover (Colors().fieldHover)
+    #define kColBorder (Colors().border)
+    #define kColButton (Colors().button)
+    #define kColOk (Colors().ok)
+    #define kColOkHover (Colors().okHover)
+    #define kColLabel (Colors().label)
     constexpr ImU32 kColConnected = IM_COL32(0x3F, 0xCF, 0x8E, 255);
     constexpr ImU32 kColDisconnected = IM_COL32(0x7C, 0x86, 0xA3, 255);
 
@@ -261,13 +281,9 @@ void PeripheralConfigWindow::DrawContents() {
     ImGui::PushStyleColor(ImGuiCol_Button, kColOk);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColOkHover);
     ImGui::PushStyleColor(ImGuiCol_Border, kColOk);
-    if (LightMode()) {
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
-    }
+    ImGui::PushStyleColor(ImGuiCol_Text, Colors().okText);
     const bool okClicked = ImGui::Button("OK", ImVec2(buttonWidth, 0));
-    if (LightMode()) {
-        ImGui::PopStyleColor();
-    }
+    ImGui::PopStyleColor();
     if (okClicked) {
         m_snapshot.valid = false;
         WindowBase::Open = false;
@@ -563,8 +579,14 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     // ---- Color of the controller picture (just the look) ------------------------------------------------------------
     const bool proPage = type == peripheral::PeripheralType::ControlPad && portSettings.pro.enabled && device >= 0;
     const bool grayAvailable = type == peripheral::PeripheralType::ControlPad && !proPage;
-    // Player 1 black, player 2 white; in the light modes (Saturn Branco) the white controller for everyone
-    const int defaultColor = (portIndex == 1 || LightMode()) ? 1 : 0;
+    // Player 1 black, player 2 white; in the Saturn modes, the controller of the mode's color for everyone
+    int defaultColor = portIndex == 1 ? 1 : 0;
+    switch (app::ui::theme::CurrentMode()) {
+    case app::ui::theme::SaturnWhite: defaultColor = 1; break;
+    case app::ui::theme::SaturnBlack: defaultColor = 0; break;
+    case app::ui::theme::SaturnGray: defaultColor = 2; break;
+    default: break;
+    }
     int color = portSettings.color < 0 ? defaultColor : portSettings.color;
     if (color == 2 && !grayAvailable) {
         color = defaultColor;

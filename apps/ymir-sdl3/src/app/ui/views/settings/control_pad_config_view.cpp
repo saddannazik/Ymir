@@ -27,19 +27,53 @@ namespace app::ui {
 
 namespace {
 
-    // Visionmir: blue in the dark modes, pink in the light ones (Saturn Branco)
+    // Visionmir: the colors follow the Modo: blue (Padrão), pink (Saturn Branco), silver (Saturn Preto), the mode's
+    // blue (Saturn Cinza)
     bool LightMode() {
         return app::ui::theme::Current().light;
     }
-    #define kColAccent (LightMode() ? IM_COL32(0xD6, 0x33, 0x6C, 255) : IM_COL32(0x3D, 0x7B, 0xFF, 255))
-    #define kColAccentFill (LightMode() ? IM_COL32(0xD6, 0x33, 0x6C, 70) : IM_COL32(0x3D, 0x7B, 0xFF, 70))
+    struct PadColors {
+        ImU32 accent;
+        ImVec4 label, labelActive, section;
+        ImU32 frame, stickBg, stickBorder, stickGrid, stickDot;
+    };
+    const PadColors &PadCol() {
+        static const PadColors kNavy{IM_COL32(0x3D, 0x7B, 0xFF, 255), {0.79f, 0.82f, 0.90f, 1.0f},
+                                     {0.56f, 0.69f, 1.0f, 1.0f},     {0.60f, 0.64f, 0.74f, 1.0f},
+                                     IM_COL32(255, 255, 255, 45),    IM_COL32(0x0B, 0x0F, 0x1C, 255),
+                                     IM_COL32(0x34, 0x3E, 0x62, 255), IM_COL32(0x2A, 0x33, 0x52, 255),
+                                     IM_COL32(0x9A, 0xA3, 0xBD, 255)};
+        static const PadColors kWhite{IM_COL32(0xD6, 0x33, 0x6C, 255), {0.10f, 0.10f, 0.11f, 1.0f},
+                                      {0.84f, 0.20f, 0.42f, 1.0f},     {0.17f, 0.17f, 0.18f, 1.0f},
+                                      IM_COL32(0x6E, 0x6C, 0x66, 255), IM_COL32(0xFF, 0xFF, 0xFF, 255),
+                                      IM_COL32(0x6E, 0x6C, 0x66, 255), IM_COL32(0xC9, 0xC7, 0xBF, 255),
+                                      IM_COL32(0xD6, 0x33, 0x6C, 255)};
+        static const PadColors kBlack{IM_COL32(0xB4, 0xB4, 0xBE, 255), {0.90f, 0.90f, 0.92f, 1.0f},
+                                      {0.86f, 0.86f, 0.90f, 1.0f},     {0.56f, 0.56f, 0.60f, 1.0f},
+                                      IM_COL32(0x4A, 0x4A, 0x52, 255), IM_COL32(0x0D, 0x0D, 0x0F, 255),
+                                      IM_COL32(0x3A, 0x3A, 0x42, 255), IM_COL32(0x2C, 0x2C, 0x32, 255),
+                                      IM_COL32(0x9A, 0x9A, 0xA6, 255)};
+        static const PadColors kGray{IM_COL32(0x4A, 0x93, 0xF0, 255), {0.94f, 0.95f, 0.95f, 1.0f},
+                                     {0.55f, 0.75f, 1.0f, 1.0f},     {0.71f, 0.73f, 0.75f, 1.0f},
+                                     IM_COL32(0x6A, 0x6D, 0x75, 255), IM_COL32(0x2B, 0x2D, 0x31, 255),
+                                     IM_COL32(0x6A, 0x6D, 0x75, 255), IM_COL32(0x4A, 0x4D, 0x54, 255),
+                                     IM_COL32(0x2F, 0x7D, 0xE1, 255)};
+        switch (app::ui::theme::CurrentMode()) {
+        case app::ui::theme::SaturnWhite: return kWhite;
+        case app::ui::theme::SaturnBlack: return kBlack;
+        case app::ui::theme::SaturnGray: return kGray;
+        default: return kNavy;
+        }
+    }
+    #define kColAccent (PadCol().accent)
+    #define kColAccentFill ((PadCol().accent & 0x00FFFFFF) | (70u << 24))
     #define kColHint (LightMode() ? IM_COL32(0, 0, 0, 50) : IM_COL32(255, 255, 255, 40))
     constexpr ImU32 kColPressed = IM_COL32(0x3F, 0xCF, 0x8E, 255);
     constexpr ImU32 kColPressedFill = IM_COL32(0x3F, 0xCF, 0x8E, 110);
     // Light modes: dark text (black labels, dark gray section titles, pink when highlighted)
-    #define kColLabel (LightMode() ? ImVec4{0.10f, 0.10f, 0.11f, 1.0f} : ImVec4{0.79f, 0.82f, 0.90f, 1.0f})
-    #define kColLabelActive (LightMode() ? ImVec4{0.84f, 0.20f, 0.42f, 1.0f} : ImVec4{0.56f, 0.69f, 1.0f, 1.0f})
-    #define kColSection (LightMode() ? ImVec4{0.17f, 0.17f, 0.18f, 1.0f} : ImVec4{0.60f, 0.64f, 0.74f, 1.0f})
+    #define kColLabel (PadCol().label)
+    #define kColLabelActive (PadCol().labelActive)
+    #define kColSection (PadCol().section)
 
     // Where each button is on the picture, as fractions of its width and height, and the hotspot radius as a fraction
     // of the picture width. L and R are on the top edge of the controller, so they get a spot near the shoulders.
@@ -572,7 +606,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         ImGui::SetCursorScreenPos(ImVec2(start.x, bottom));
         ImGui::Dummy(ImVec2(width, 0));
         ImGui::EndGroup();
-        drawList->AddRect(ImVec2(start.x, frameTop), ImVec2(start.x + width, bottom), LightMode() ? IM_COL32(0x6E, 0x6C, 0x66, 255) : IM_COL32(255, 255, 255, 45),
+        drawList->AddRect(ImVec2(start.x, frameTop), ImVec2(start.x + width, bottom), PadCol().frame,
                           fontSize * 0.25f);
     };
 
@@ -888,10 +922,9 @@ void ControlPadConfigView::DrawStickBox(const char *label, int device, bool righ
     const ImVec2 c((p0.x + p1.x) * 0.5f, (p0.y + p1.y) * 0.5f);
     const float r = size * 0.5f - 5.0f;
     ImDrawList *dl = ImGui::GetWindowDrawList();
-    const bool light = LightMode();
-    const ImU32 gridColor = light ? IM_COL32(0xC9, 0xC7, 0xBF, 255) : IM_COL32(0x2A, 0x33, 0x52, 255);
-    dl->AddRectFilled(p0, p1, light ? IM_COL32(0xFF, 0xFF, 0xFF, 255) : IM_COL32(0x0B, 0x0F, 0x1C, 255), 4.0f);
-    dl->AddRect(p0, p1, light ? IM_COL32(0x6E, 0x6C, 0x66, 255) : IM_COL32(0x34, 0x3E, 0x62, 255), 4.0f);
+    const ImU32 gridColor = PadCol().stickGrid;
+    dl->AddRectFilled(p0, p1, PadCol().stickBg, 4.0f);
+    dl->AddRect(p0, p1, PadCol().stickBorder, 4.0f);
     dl->AddCircle(c, r, gridColor, 48);
     dl->AddLine(ImVec2(c.x, p0.y + 4), ImVec2(c.x, p1.y - 4), gridColor);
     dl->AddLine(ImVec2(p0.x + 4, c.y), ImVec2(p1.x - 4, c.y), gridColor);
@@ -900,7 +933,7 @@ void ControlPadConfigView::DrawStickBox(const char *label, int device, bool righ
     dl->AddCircle(c, std::max(1.0f, r * deadzone), IM_COL32(0xF2, 0xB5, 0x44, 150), 32);
     // Stick position: green once it leaves the dead zone
     const bool moving = x * x + y * y > deadzone * deadzone;
-    const ImU32 dot = moving ? kColPressed : (light ? kColAccent : IM_COL32(0x9A, 0xA3, 0xBD, 255));
+    const ImU32 dot = moving ? kColPressed : PadCol().stickDot;
     const ImVec2 pos(c.x + x * r, c.y + y * r);
     dl->AddLine(c, pos, (dot & 0x00FFFFFF) | 0x99000000, 1.5f);
     dl->AddCircleFilled(pos, 4.5f, dot);
