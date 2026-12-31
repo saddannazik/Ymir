@@ -9,6 +9,7 @@
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/services/graphics_service.hpp>
+#include <app/game_icon.hpp>
 #include <app/services/save_state_service.hpp>
 #include <app/i18n.hpp>
 #include <app/user_profiles.hpp>
@@ -1978,7 +1979,17 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
 #ifdef _WIN32
     if (ImGui::MenuItem(label(ICON_MS_LINK, TR("Criar atalho do jogo")).c_str())) {
         std::string error;
-        if (CreateGameShortcut(game.path, game.title, error)) {
+        // Visionmir: with a cover, the shortcut gets an icon made from it (cut to a square, Visionmir seal)
+        fs::path iconPath{};
+        if (!game.coverPath.empty()) {
+            const fs::path ico = m_context.profile.GetPath(ProfilePath::Covers) / "Icons" /
+                                 (services::SaveStatesFolderName(game.path) + ".ico");
+            std::string iconError;
+            if (MakeGameIcon(game.coverPath, ico, iconError)) {
+                iconPath = ico;
+            }
+        }
+        if (CreateGameShortcut(game.path, game.title, error, iconPath)) {
             m_menuMessage = fmt::format(fmt::runtime(TR("Atalho \"{}\" criado na Área de Trabalho.")), game.title);
         } else {
             m_menuMessage = fmt::format(fmt::runtime(TR("Não foi possível criar o atalho: {}")), error);

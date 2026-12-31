@@ -26,7 +26,8 @@ namespace fs = std::filesystem;
 namespace app {
 
 // Visionmir: shortcut on the desktop that opens the emulator with the game ("-d <game>")
-bool CreateGameShortcut(const fs::path &gamePath, const std::string &title, std::string &error) {
+bool CreateGameShortcut(const fs::path &gamePath, const std::string &title, std::string &error,
+                        const fs::path &iconPath) {
     const HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const bool uninit = SUCCEEDED(init);
 
@@ -61,7 +62,11 @@ bool CreateGameShortcut(const fs::path &gamePath, const std::string &title, std:
         link->SetPath(exe.wstring().c_str());
         link->SetArguments(args.c_str());
         link->SetWorkingDirectory(exe.parent_path().wstring().c_str());
-        link->SetIconLocation(exe.wstring().c_str(), 0);
+        if (!iconPath.empty()) {
+            link->SetIconLocation(iconPath.wstring().c_str(), 0); // Visionmir: the game's cover
+        } else {
+            link->SetIconLocation(exe.wstring().c_str(), 0);
+        }
         link->SetDescription(L"Visionmir");
         IPersistFile *file = nullptr;
         if (SUCCEEDED(link->QueryInterface(IID_IPersistFile, reinterpret_cast<void **>(&file)))) {

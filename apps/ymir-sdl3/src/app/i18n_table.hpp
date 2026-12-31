@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 802> kTable{{
+inline constexpr std::array<Entry, 807> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -815,6 +815,11 @@ inline constexpr std::array<Entry, 802> kTable{{
     {"{} mudanças não salvas", "{} unsaved changes", "{} cambios sin guardar"},
     {"Sair da tela cheia", "Exit full screen", "Salir de pantalla completa"},
     {"Tela cheia só da biblioteca (F11 liga e desliga, Esc sai).\nOs jogos seguem a opção deles.", "Full screen for the library only (F11 toggles, Esc exits).\nGames follow their own option.", "Pantalla completa solo de la biblioteca (F11 activa y desactiva, Esc sale).\nLos juegos siguen su propia opción."},
+    {"Pasta Save\\ · foto do Visionmir", "Save\\ folder · Visionmir picture", "Carpeta Save\\ · foto de Visionmir"},
+    {"não foi possível ler a capa", "couldn't read the cover", "no se pudo leer la portada"},
+    {"a capa não é uma imagem válida", "the cover isn't a valid image", "la portada no es una imagen válida"},
+    {"não foi possível montar o ícone", "couldn't build the icon", "no se pudo crear el icono"},
+    {"não foi possível salvar o ícone", "couldn't save the icon", "no se pudo guardar el icono"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

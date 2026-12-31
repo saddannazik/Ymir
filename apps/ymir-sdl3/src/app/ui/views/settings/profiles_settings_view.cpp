@@ -151,7 +151,7 @@ void ProfilesSettingsView::Display() {
             ImGui::TextUnformatted(name.empty() ? TR("Padrão") : name.c_str());
             ImGui::PopFont();
             const std::string folder =
-                name.empty() ? std::string{TR("Pasta Save\\ · sem nome e sem foto")}
+                name.empty() ? std::string{TR("Pasta Save\\ · foto do Visionmir")}
                              : fmt::format("Save\\Profiles\\{}\\", name);
             ImGui::TextColored(kColMuted, "%s", folder.c_str());
             ImGui::EndGroup();

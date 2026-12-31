@@ -151,8 +151,41 @@ void AvatarCache::DrawCircle(const Entry *entry, const std::string &name, float 
     ImGui::Dummy(ImVec2(diameter, diameter));
 }
 
+// Visionmir: the "Padrão" profile always shows the Visionmir icon on a navy circle
+void AvatarCache::DrawDefaultAt(ImDrawList *drawList, ImVec2 pos, float diameter, bool highlight, float alpha) {
+    auto fade = [alpha](ImU32 color) {
+        const ImU32 a = (ImU32)((float)((color >> IM_COL32_A_SHIFT) & 0xFF) * std::clamp(alpha, 0.0f, 1.0f));
+        return (color & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
+    };
+    const ImVec2 center(pos.x + diameter * 0.5f, pos.y + diameter * 0.5f);
+    const float radius = diameter * 0.5f;
+    drawList->AddCircleFilled(center, radius, fade(IM_COL32(0x12, 0x1A, 0x33, 255)), 48);
+    auto *graphics = m_context.serviceLocator.Get<services::GraphicsService>();
+    const auto &logo = m_context.images.ymirLogo;
+    if (graphics != nullptr && logo.texture != gfx::kInvalidGUITextureHandle) {
+        const float inset = diameter * 0.1f;
+        drawList->AddImage(graphics->GetImGuiTextureID(logo.texture), ImVec2(pos.x + inset, pos.y + inset),
+                           ImVec2(pos.x + diameter - inset, pos.y + diameter - inset), ImVec2(0, 0), ImVec2(1, 1),
+                           fade(IM_COL32_WHITE));
+    } else {
+        const std::string label{ICON_MS_PERSON};
+        ImFont *font = ImGui::GetFont();
+        const float size = diameter * 0.5f;
+        const ImVec2 textSize = font->CalcTextSizeA(size, FLT_MAX, 0.0f, label.c_str());
+        drawList->AddText(font, size, ImVec2(center.x - textSize.x * 0.5f, center.y - textSize.y * 0.5f),
+                          fade(IM_COL32_WHITE), label.c_str());
+    }
+    if (highlight) {
+        drawList->AddCircle(center, radius + 1.0f, fade(IM_COL32(0x3D, 0x7B, 0xFF, 255)), 48, 2.0f);
+    }
+}
+
 void AvatarCache::DrawAt(ImDrawList *drawList, ImVec2 pos, const std::string &profileName, float diameter,
                          float alpha) {
+    if (profileName.empty()) {
+        DrawDefaultAt(drawList, pos, diameter, false, alpha);
+        return;
+    }
     DrawCircleAt(drawList, pos, Get(user_profiles::PhotoPath(m_context, profileName)), profileName, diameter, false,
                  alpha);
 }
@@ -191,6 +224,11 @@ void AvatarCache::DrawCircleAt(ImDrawList *drawList, ImVec2 pos, const Entry *en
 }
 
 void AvatarCache::Draw(const std::string &profileName, float diameter, bool highlight) {
+    if (profileName.empty()) {
+        DrawDefaultAt(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), diameter, highlight, 1.0f);
+        ImGui::Dummy(ImVec2(diameter, diameter));
+        return;
+    }
     DrawCircle(Get(user_profiles::PhotoPath(m_context, profileName)), profileName, diameter, highlight);
 }
 

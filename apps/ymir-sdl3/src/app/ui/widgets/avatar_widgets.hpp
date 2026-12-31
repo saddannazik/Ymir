@@ -1,7 +1,7 @@
 #pragma once
 
-// Visionmir: round profile photos. Without a photo, the circle shows the name's first letter (or a person icon for the
-// "Padrão" profile).
+// Visionmir: round profile photos. Without a photo, the circle shows the name's first letter. The "Padrão" profile always
+// shows the Visionmir icon.
 
 #include <app/shared_context.hpp>
 #include <app/services/gfx/gfx_types.hpp>
@@ -41,6 +41,7 @@ private:
     std::unordered_map<std::string, Entry> m_entries;
 
     const Entry *Get(const std::filesystem::path &path);
+    void DrawDefaultAt(ImDrawList *drawList, ImVec2 pos, float diameter, bool highlight, float alpha);
     void DrawCircle(const Entry *entry, const std::string &name, float diameter, bool highlight);
     void DrawCircleAt(ImDrawList *drawList, ImVec2 pos, const Entry *entry, const std::string &name, float diameter,
                       bool highlight, float alpha);
