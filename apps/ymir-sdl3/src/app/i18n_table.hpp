@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 537> kTable{{
+inline constexpr std::array<Entry, 558> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -550,6 +550,27 @@ inline constexpr std::array<Entry, 537> kTable{{
     {"do código", "from the code", "del código"},
     {"Este jogo tem uma capa escolhida à mão: ela continua na frente.", "This game has a cover picked by hand: it stays in front.", "Este juego tiene una portada elegida a mano: sigue delante."},
     {"Usar esta", "Use this one", "Usar esta"},
+    {"Dependências", "Dependencies", "Dependencias"},
+    {"Agradecimentos", "Acknowledgements", "Agradecimientos"},
+    {"versão {}", "version {}", "versión {}"},
+    {"Copiar versão", "Copy version", "Copiar versión"},
+    {"Um emulador de Sega Saturn com a cara do console", "A Sega Saturn emulator that looks like the console", "Un emulador de Sega Saturn con la cara de la consola"},
+    {"Versão {}", "Version {}", "Versión {}"},
+    {"Interface por Saddan_Nazik", "Interface by Saddan_Nazik", "Interfaz por Saddan_Nazik"},
+    {"EMULADOR", "EMULATOR", "EMULADOR"},
+    {"por StrikerX3 e colaboradores", "by StrikerX3 and contributors", "por StrikerX3 y colaboradores"},
+    {"SISTEMA", "SYSTEM", "SISTEMA"},
+    {"Canal rolling", "Rolling channel", "Canal rolling"},
+    {"Canal estável", "Stable channel", "Canal estable"},
+    {"Compilação local", "Local build", "Compilación local"},
+    {"Compilado em {}", "Built at {}", "Compilado el {}"},
+    {"Gráficos da interface: {}", "Interface graphics: {}", "Gráficos de la interfaz: {}"},
+    {"Renderizador VDP1/VDP2: {}", "VDP1/VDP2 renderer: {}", "Renderizador VDP1/VDP2: {}"},
+    {"Áudio: {} · MIDI: {}", "Audio: {} · MIDI: {}", "Audio: {} · MIDI: {}"},
+    {"LICENÇA", "LICENSE", "LICENCIA"},
+    {"Software livre sob a", "Free software under the", "Software libre bajo la"},
+    {"O Visionmir é baseado no Ymir; todo o trabalho de emulação é do Ymir e dos seus colaboradores.", "Visionmir is based on Ymir; all the emulation work belongs to Ymir and its contributors.", "Visionmir se basa en Ymir; todo el trabajo de emulación es de Ymir y sus colaboradores."},
+    {"Gostou do emulador? Apoie o criador do Ymir no", "Enjoying the emulator? Support the creator of Ymir on", "¿Te gusta el emulador? Apoya al creador de Ymir en"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

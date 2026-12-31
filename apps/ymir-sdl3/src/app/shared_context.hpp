@@ -784,7 +784,8 @@ struct SharedContext {
             ImVec2 size;
         };
 
-        Image ymirLogo;
+        Image ymirLogo;         // Visionmir: the Visionmir icon (transparent version), shown in the About window
+        Image ymirOriginalLogo; // Visionmir: the Ymir logo, for the credits in the About window
     } images;
 
     struct EventQueues {

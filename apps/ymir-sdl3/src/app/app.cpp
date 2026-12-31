@@ -1186,8 +1186,8 @@ void App::RunEmulator() {
     stbi_uc *ymirLogoImgData;
     {
         // Read PNG from embedded filesystem
-        // Visionmir: its own icon as the logo (the About window); the alternative version is images/visionmir_alt.png
-        cmrc::file ymirLogoFile = embedfs.open("images/visionmir.png");
+        // Visionmir: its own icon (transparent version) as the logo of the About window
+        cmrc::file ymirLogoFile = embedfs.open("images/visionmir_alt.png");
         int imgW, imgH, chans;
         ymirLogoImgData =
             stbi_load_from_memory((const stbi_uc *)ymirLogoFile.begin(), ymirLogoFile.size(), &imgW, &imgH, &chans, 4);
@@ -1229,6 +1229,41 @@ void App::RunEmulator() {
         sgFreeImageData.Cancel();
     }
     ScopeGuard sgFreeImageData{[&] { stbi_image_free(ymirLogoImgData); }};
+
+    // Visionmir: the Ymir logo, for the credits in the About window (optional: nothing fails without it)
+    stbi_uc *ymirOriginalLogoData = nullptr;
+    {
+        cmrc::file file = embedfs.open("images/ymir.png");
+        int imgW, imgH, chans;
+        ymirOriginalLogoData =
+            stbi_load_from_memory((const stbi_uc *)file.begin(), file.size(), &imgW, &imgH, &chans, 4);
+        if (ymirOriginalLogoData != nullptr) {
+            auto result = m_graphicsService.CreateTexture(
+                {
+                    .width = static_cast<uint32>(imgW),
+                    .height = static_cast<uint32>(imgH),
+                    .format = gfx::PixelFormat::R8G8B8A8_UNORM,
+                    .access = gfx::TextureAccess::Static,
+                    .name = "[Ymir] Ymir logo image",
+                },
+                [=](gfx::GUITextureHandle, bool, void *data, size_t pitch) {
+                    auto byteData = static_cast<char *>(data);
+                    for (size_t y = 0; y < static_cast<size_t>(imgH); ++y) {
+                        memcpy(byteData + y * pitch, ymirOriginalLogoData + y * imgW * sizeof(uint32),
+                               imgW * sizeof(uint32));
+                    }
+                });
+            if (result) {
+                m_context.images.ymirOriginalLogo.texture = result.Value();
+                m_context.images.ymirOriginalLogo.size = ImVec2(static_cast<float>(imgW), static_cast<float>(imgH));
+            }
+        }
+    }
+    ScopeGuard sgFreeYmirLogo{[&] {
+        if (ymirOriginalLogoData != nullptr) {
+            stbi_image_free(ymirOriginalLogoData);
+        }
+    }};
 
     // ---------------------------------
     // Setup Dear ImGui Platform/Renderer backends

@@ -13,7 +13,10 @@
 
 #include <app/ui/fonts/IconsMaterialSymbols.h>
 
+#include <app/i18n.hpp>
 #include <app/imgui_data.hpp>
+#include <app/ui/theme.hpp>
+#include <app/visionmir_version.hpp>
 
 #include <cmrc/cmrc.hpp>
 CMRC_DECLARE(Ymir_sdl3_rc);
@@ -244,7 +247,7 @@ void AboutWindow::PrepareWindow() {
 
 void AboutWindow::DrawContents() {
     if (ImGui::BeginTabBar("##tabs")) {
-        if (ImGui::BeginTabItem("About")) {
+        if (ImGui::BeginTabItem(fmt::format("{}###about_tab", TR("Sobre")).c_str())) {
             if (ImGui::BeginChild("##about")) {
                 DrawAboutTab();
             }
@@ -252,7 +255,7 @@ void AboutWindow::DrawContents() {
             ImGui::EndTabItem();
         }
 
-        if (ImGui::BeginTabItem("Dependencies")) {
+        if (ImGui::BeginTabItem(fmt::format("{}###deps_tab", TR("Dependências")).c_str())) {
             if (ImGui::BeginChild("##dependencies")) {
                 DrawDependenciesTab();
             }
@@ -260,7 +263,7 @@ void AboutWindow::DrawContents() {
             ImGui::EndTabItem();
         }
 
-        if (ImGui::BeginTabItem("Acknowledgements")) {
+        if (ImGui::BeginTabItem(fmt::format("{}###ack_tab", TR("Agradecimentos")).c_str())) {
             if (ImGui::BeginChild("##acknowledgements", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar)) {
                 DrawAcknowledgementsTab();
             }
@@ -271,93 +274,193 @@ void AboutWindow::DrawContents() {
     }
 }
 
+// Visionmir: the About tab in the style of HyperOS's "About phone": the icon and the Visionmir version on top, then
+// rounded cards (Visionmir, the Ymir emulator it's based on with full credits, system, license)
 void AboutWindow::DrawAboutTab() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
+    const auto &palette = ui::theme::Current();
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const float scale = imguiData->displayScale;
+    const float fontSize = ImGui::GetFontSize();
 
     const auto &midiService = m_context.serviceLocator.GetRequired<services::MIDIService>();
     const auto &graphicsService = m_context.serviceLocator.GetRequired<services::GraphicsService>();
-    const ImTextureID texture = graphicsService.GetImGuiTextureID(m_context.images.ymirLogo.texture);
-    ImGui::Image(texture, ImVec2(m_context.images.ymirLogo.size.x * imguiData->displayScale,
-                                 m_context.images.ymirLogo.size.y * imguiData->displayScale));
 
-    ImGui::PushFont(imguiData->fonts.display, imguiData->fontSizes.display);
-    ImGui::TextUnformatted("Ymir");
-    ImGui::PopFont();
-    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.xlarge);
-    ImGui::TextUnformatted("Version " Ymir_VERSION);
-    ImGui::PopFont();
-#if Ymir_DEV_BUILD
-    ImGui::PushFont(imguiData->fonts.sansSerif.regular, imguiData->fontSizes.large);
-    ImGui::TextUnformatted("(development build)");
-    ImGui::PopFont();
-#endif
+    const float fullW = ImGui::GetContentRegionAvail().x;
+    auto centered = [&](float w) { ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (fullW - w) * 0.5f)); };
 
-    ImGui::PushFont(imguiData->fonts.sansSerif.regular, imguiData->fontSizes.large);
-    ImGui::TextUnformatted("A Sega Saturn emulator");
-    ImGui::PopFont();
-
-    if (ImGui::Button("Copy version")) {
-        SDL_SetClipboardText(Ymir_VERSION);
+    // ---- Top: icon, name, version ----
+    ImGui::Dummy(ImVec2(0, fontSize * 0.4f));
+    {
+        const float iconSize = 150.0f * scale;
+        centered(iconSize);
+        ImGui::Image(graphicsService.GetImGuiTextureID(m_context.images.ymirLogo.texture), ImVec2(iconSize, iconSize));
     }
+    ImGui::PushFont(imguiData->fonts.display, imguiData->fontSizes.display * 0.75f);
+    centered(ImGui::CalcTextSize("Visionmir").x);
+    ImGui::TextUnformatted("Visionmir");
+    ImGui::PopFont();
 
-    ImGui::NewLine();
-    ImGui::Text("Compiled with %s %s.", compiler::name, compiler::version::string.c_str());
-#ifdef Ymir_BUILD_TIMESTAMP
-    if (auto buildTimestamp = util::parse8601(Ymir_BUILD_TIMESTAMP)) {
-        auto localBuildTime = util::to_local_time(std::chrono::system_clock::time_point(*buildTimestamp));
-        ImGui::TextUnformatted(fmt::format("Built at {}", localBuildTime).c_str());
+    {
+        // Version pill + Copiar versão
+        const std::string pill = fmt::format(fmt::runtime(TR("versão {}")), Visionmir_VERSION);
+        ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.medium);
+        const ImVec2 pillText = ImGui::CalcTextSize(pill.c_str());
+        ImGui::PopFont();
+        const float padX = fontSize * 0.7f;
+        const float pillW = pillText.x + padX * 2.0f;
+        const float pillH = ImGui::GetFrameHeight();
+        const char *copyLabel = TR("Copiar versão");
+        const float copyW = ImGui::CalcTextSize(copyLabel).x + style.FramePadding.x * 2.0f;
+        centered(pillW + style.ItemSpacing.x + copyW);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImDrawList *dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(p, ImVec2(p.x + pillW, p.y + pillH), palette.accent, pillH * 0.5f);
+        ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.medium);
+        dl->AddText(ImVec2(p.x + padX, p.y + (pillH - pillText.y) * 0.5f), IM_COL32_WHITE, pill.c_str());
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(pillW, pillH));
+        ImGui::SameLine();
+        if (ImGui::Button(copyLabel)) {
+            SDL_SetClipboardText(fmt::format("Visionmir {} (Ymir {})", Visionmir_VERSION, Ymir_VERSION).c_str());
+        }
     }
-#endif
-    if constexpr (ymir::version::is_rolling_build) {
-        ImGui::TextUnformatted("Rolling release channel.");
-    } else if constexpr (ymir::version::is_stable_build) {
-        ImGui::TextUnformatted("Stable release channel.");
-    } else if constexpr (ymir::version::is_local_build) {
-        ImGui::TextUnformatted("Local development build.");
+    {
+        const char *tagline = TR("Um emulador de Sega Saturn com a cara do console");
+        centered(ImGui::CalcTextSize(tagline).x);
+        ImGui::TextDisabled("%s", tagline);
     }
+    ImGui::Dummy(ImVec2(0, fontSize * 0.5f));
 
+    // ---- Cards ----
+    const ImU32 cardBg = palette.light ? IM_COL32_WHITE : palette.panel;
+    const float gap = style.ItemSpacing.x;
+    const float cardW = std::floor((fullW - gap) * 0.5f);
+    const float cardH = fontSize * 7.2f;
+    auto beginCard = [&](const char *id, const char *title, float width, float height) {
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, cardBg);
+        ImGui::PushStyleColor(ImGuiCol_Border, palette.border);
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, fontSize * 0.8f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fontSize * 0.9f, fontSize * 0.7f));
+        ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
+                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.small);
+        ImGui::TextDisabled("%s", title);
+        ImGui::PopFont();
+    };
+    auto endCard = [&] {
+        ImGui::PopTextWrapPos();
+        ImGui::EndChild();
+        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor(2);
+    };
+    auto bigLine = [&](const std::string &text) {
+        ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+        ImGui::TextUnformatted(text.c_str());
+        ImGui::PopFont();
+    };
+
+    // Visionmir
+    beginCard("##card_visionmir", "VISIONMIR", cardW, cardH);
+    bigLine(fmt::format(fmt::runtime(TR("Versão {}")), Visionmir_VERSION));
+    ImGui::TextDisabled("%s", TR("Interface por Saddan_Nazik"));
+    ImGui::TextLinkOpenURL("github.com/saddannazik/Ymir", Visionmir_URL);
+    endCard();
+    ImGui::SameLine(0.0f, gap);
+
+    // The emulator: Ymir, with full credit to its creator
+    beginCard("##card_ymir", TR("EMULADOR"), cardW, cardH);
+    {
+        const float logo = fontSize * 2.6f;
+        if (m_context.images.ymirOriginalLogo.texture != gfx::kInvalidGUITextureHandle) {
+            ImGui::Image(graphicsService.GetImGuiTextureID(m_context.images.ymirOriginalLogo.texture),
+                         ImVec2(logo, logo));
+            ImGui::SameLine();
+        }
+        ImGui::BeginGroup();
+        bigLine("Ymir " Ymir_VERSION);
+        ImGui::TextDisabled("%s", TR("por StrikerX3 e colaboradores"));
+        ImGui::EndGroup();
+    }
+    ImGui::TextLinkOpenURL("github.com/ymir-emu/Ymir", "https://github.com/ymir-emu/Ymir");
+    ImGui::SameLine();
+    ImGui::TextDisabled("·");
+    ImGui::SameLine();
+    ImGui::TextLinkOpenURL("Discord", "https://discord.gg/NN3A7n5dzn");
+    ImGui::SameLine();
+    ImGui::TextDisabled("·");
+    ImGui::SameLine();
+    ImGui::TextLinkOpenURL("Patreon", "https://www.patreon.com/StrikerX3");
+    endCard();
+
+    // System
+    beginCard("##card_system", TR("SISTEMA"), cardW, cardH);
+    {
+        std::string instructions;
 #if defined(__x86_64__) || defined(_M_X64)
     #ifdef Ymir_AVX2
-    ImGui::Text("Using AVX2 instruction set.");
+        instructions = "AVX2";
     #else
-    ImGui::Text("Using SSE2 instruction set.");
+        instructions = "SSE2";
     #endif
 #elif defined(__aarch64__) || defined(__arm64__)
-    ImGui::Text("Using NEON instruction set.");
+        instructions = "NEON";
 #endif
-
-    const char *graphicsBackendName = gfx::GraphicsBackendName(graphicsService.GetGraphicsContextBackend());
-    ImGui::Text("Using %s graphics backend for GUI rendering.", graphicsBackendName);
-    const auto &vdp = m_context.saturn.GetVDP();
-    {
-        std::unique_lock lock{m_context.locks.renderer};
-        ImGui::Text("Using %s VDP1/VDP2 renderer.", vdp.GetRenderer().GetName().data());
+        ImGui::Text("%s %s%s%s", compiler::name, compiler::version::string.c_str(), instructions.empty() ? "" : " · ",
+                    instructions.c_str());
+        if constexpr (ymir::version::is_rolling_build) {
+            ImGui::TextUnformatted(TR("Canal rolling"));
+        } else if constexpr (ymir::version::is_stable_build) {
+            ImGui::TextUnformatted(TR("Canal estável"));
+        } else if constexpr (ymir::version::is_local_build) {
+            ImGui::TextUnformatted(TR("Compilação local"));
+        }
+#ifdef Ymir_BUILD_TIMESTAMP
+        if (auto buildTimestamp = util::parse8601(Ymir_BUILD_TIMESTAMP)) {
+            auto localBuildTime = util::to_local_time(std::chrono::system_clock::time_point(*buildTimestamp));
+            ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("Compilado em {}")), localBuildTime).c_str());
+        }
+#endif
+        ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("Gráficos da interface: {}")),
+                                           gfx::GraphicsBackendName(graphicsService.GetGraphicsContextBackend()))
+                                   .c_str());
+        {
+            const auto &vdp = m_context.saturn.GetVDP();
+            std::unique_lock lock{m_context.locks.renderer};
+            ImGui::TextUnformatted(
+                fmt::format(fmt::runtime(TR("Renderizador VDP1/VDP2: {}")), vdp.GetRenderer().GetName()).c_str());
+        }
+        ImGui::TextUnformatted(
+            fmt::format(fmt::runtime(TR("Áudio: {} · MIDI: {}")),
+                        AudioDriverToHumanReadableString(SDL_GetCurrentAudioDriver()),
+                        RtMidi::getApiDisplayName(midiService.GetInput()->getCurrentApi()))
+                .c_str());
     }
+    endCard();
+    ImGui::SameLine(0.0f, gap);
 
-    const char *audioDriver = SDL_GetCurrentAudioDriver();
-    ImGui::Text("Using %s audio driver.", AudioDriverToHumanReadableString(audioDriver));
-    ImGui::Text("Using %s MIDI API.", RtMidi::getApiDisplayName(midiService.GetInput()->getCurrentApi()).c_str());
+    // License
+    beginCard("##card_license", TR("LICENÇA"), cardW, cardH);
+    ImGui::TextUnformatted(TR("Software livre sob a"));
+    ImGui::SameLine();
+    ImGui::TextLinkOpenURL("GPL v3", "https://www.gnu.org/licenses/gpl-3.0.en.html");
+    ImGui::TextUnformatted(TR("O Visionmir é baseado no Ymir; todo o trabalho de emulação é do Ymir e dos seus "
+                              "colaboradores."));
+    endCard();
 
-    ImGui::NewLine();
-    ImGui::TextUnformatted("Licensed under ");
-    ImGui::SameLine(0, 0);
-    ImGui::TextLinkOpenURL("GPLv3", "https://www.gnu.org/licenses/gpl-3.0.en.html");
-
-    ImGui::TextUnformatted("The source code can be found at ");
-    ImGui::SameLine(0, 0);
-    ImGui::TextLinkOpenURL("https://github.com/ymir-emu/Ymir");
-
-    ImGui::NewLine();
-    ImGui::TextUnformatted("Join the official ");
-    ImGui::SameLine(0, 0);
-    ImGui::TextLinkOpenURL("Discord server", "https://discord.gg/NN3A7n5dzn");
-
-    ImGui::TextUnformatted("Consider supporting my work on ");
-    ImGui::SameLine(0, 0);
-    ImGui::TextLinkOpenURL("Patreon", "https://www.patreon.com/StrikerX3");
-
-    ImGui::PopTextWrapPos();
+    // Support the creator of Ymir
+    ImGui::Dummy(ImVec2(0, fontSize * 0.2f));
+    beginCard("##card_support", "", fullW, ImGui::GetFrameHeight() + fontSize * 1.6f);
+    {
+        const char *text = TR("Gostou do emulador? Apoie o criador do Ymir no");
+        const float w = ImGui::CalcTextSize(text).x + style.ItemSpacing.x + ImGui::CalcTextSize("Patreon").x;
+        ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - w) * 0.5f));
+        ImGui::TextUnformatted(text);
+        ImGui::SameLine();
+        ImGui::TextLinkOpenURL("Patreon", "https://www.patreon.com/StrikerX3");
+    }
+    endCard();
 }
 
 void AboutWindow::DrawDependenciesTab() {
