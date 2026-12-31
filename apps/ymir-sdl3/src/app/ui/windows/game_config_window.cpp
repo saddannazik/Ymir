@@ -325,10 +325,65 @@ void GameConfigWindow::DrawContents() {
         }
         ImGui::PopID();
     };
+    // One row with a thin bar (percent). "Padrão" checked = -1 (the general value, shown in gray).
+    auto sliderRow = [&](const char *id, const char *label, int &value, int defaultValue, int minV, int maxV) {
+        ImGui::PushID(id);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(label);
+        ImGui::SameLine(labelW);
+
+        const float valueW = ImGui::CalcTextSize("150%").x;
+        const float barW = comboW - valueW - style.ItemSpacing.x;
+        const float barH = ImGui::GetFrameHeight();
+        const ImVec2 pos = ImGui::GetCursorScreenPos();
+        ImGui::InvisibleButton("##bar", ImVec2(barW, barH));
+        const float radius = fontSize * 0.38f;
+        const float x0 = pos.x + radius;
+        const float x1 = pos.x + barW - radius;
+        if (ImGui::IsItemActive()) {
+            const float t = std::clamp((ImGui::GetIO().MousePos.x - x0) / std::max(1.0f, x1 - x0), 0.0f, 1.0f);
+            value = minV + static_cast<int>(t * static_cast<float>(maxV - minV) + 0.5f);
+        }
+        const int now = std::clamp(value >= 0 ? value : defaultValue, minV, maxV);
+        const bool pink = value >= 0;
+        const float t = static_cast<float>(now - minV) / static_cast<float>(std::max(1, maxV - minV));
+        const float cy = pos.y + barH * 0.5f;
+        const float knobX = x0 + (x1 - x0) * t;
+        const float thick = std::max(2.0f, fontSize * 0.18f);
+        auto *dl = ImGui::GetWindowDrawList();
+        const ImU32 trackCol = palette.light ? IM_COL32(0xE2, 0xE0, 0xD9, 255) : IM_COL32(0x40, 0x44, 0x52, 255);
+        const ImU32 grayCol = palette.light ? IM_COL32(0xB5, 0xB3, 0xAB, 255) : IM_COL32(0x80, 0x84, 0x90, 255);
+        const ImU32 fillCol = pink ? palette.accent : grayCol;
+        dl->AddRectFilled(ImVec2(x0, cy - thick * 0.5f), ImVec2(x1, cy + thick * 0.5f), trackCol, thick);
+        dl->AddRectFilled(ImVec2(x0, cy - thick * 0.5f), ImVec2(knobX, cy + thick * 0.5f), fillCol, thick);
+        dl->AddCircleFilled(ImVec2(knobX, cy), ImGui::IsItemHovered() || ImGui::IsItemActive() ? radius * 1.15f : radius,
+                            pink ? (ImGui::IsItemActive() ? palette.accentBright : palette.accent) : grayCol);
+
+        ImGui::SameLine();
+        const std::string text = fmt::format("{}%", now);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + valueW - ImGui::CalcTextSize(text.c_str()).x);
+        if (pink) {
+            ImGui::PushStyleColor(ImGuiCol_Text, palette.accent);
+        } else {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        }
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(text.c_str());
+        ImGui::PopStyleColor();
+
+        ImGui::SameLine();
+        bool useDefault = value < 0;
+        if (ImGui::Checkbox(TR("Padrão"), &useDefault)) {
+            value = useDefault ? -1 : now;
+        }
+        ImGui::PopID();
+    };
     auto section = [&](const char *id, const char *title, auto &&fn) {
         ImGui::PushStyleColor(ImGuiCol_ChildBg, palette.light ? IM_COL32_WHITE : palette.panel);
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, fontSize * 0.4f);
-        ImGui::BeginChild(id, ImVec2(labelW + comboW + style.WindowPadding.x * 2.0f + fontSize * 0.5f, 0.0f),
+        const float checkW = ImGui::GetFrameHeight() + style.ItemInnerSpacing.x + ImGui::CalcTextSize(TR("Padrão")).x +
+                             style.ItemSpacing.x;
+        ImGui::BeginChild(id, ImVec2(labelW + comboW + checkW + style.WindowPadding.x * 2.0f + fontSize * 0.5f, 0.0f),
                           ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
         ImGui::TextDisabled("%s", title);
         fn();
@@ -372,13 +427,6 @@ void GameConfigWindow::DrawContents() {
                     PType::MissionStick, PType::None}) {
         peripherals.emplace_back(static_cast<int>(t), PeripheralLabel(static_cast<int>(t)));
     }
-    auto percents = [](std::initializer_list<int> values) {
-        std::vector<std::pair<int, std::string>> out;
-        for (int v : values) {
-            out.emplace_back(v, fmt::format("{}%", v));
-        }
-        return out;
-    };
 
     ImGui::BeginGroup();
     section("##sec_controls", TR("CONTROLES"), [&] {
@@ -402,12 +450,11 @@ void GameConfigWindow::DrawContents() {
         row("filter", TR("Filtro"), m_edit.imageFilter, FilterLabel(filterDefault),
             {{0, FilterLabel(0)}, {1, FilterLabel(1)}, {2, FilterLabel(2)}, {3, FilterLabel(3)}});
         row("scan", "Scanlines", m_edit.scanlines, OnOff(scanDefault), {{0, OnOff(0)}, {1, OnOff(1)}});
-        row("scanint", TR("Força das scanlines"), m_edit.scanlinesIntensity,
-            fmt::format("{}%", static_cast<int>(scanIntDefault * 100.0f + 0.5f)), percents({30, 50, 70, 90}));
-        row("bright", TR("Brilho"), m_edit.brightness, fmt::format("{}%", static_cast<int>(brightDefault * 100.0f + 0.5f)),
-            percents({80, 90, 110, 120, 130}));
-        row("contrast", TR("Contraste"), m_edit.contrast,
-            fmt::format("{}%", static_cast<int>(contrastDefault * 100.0f + 0.5f)), percents({80, 90, 110, 120, 130}));
+        sliderRow("scanint", TR("Força das scanlines"), m_edit.scanlinesIntensity,
+                  static_cast<int>(scanIntDefault * 100.0f + 0.5f), 0, 100);
+        sliderRow("bright", TR("Brilho"), m_edit.brightness, static_cast<int>(brightDefault * 100.0f + 0.5f), 50, 150);
+        sliderRow("contrast", TR("Contraste"), m_edit.contrast, static_cast<int>(contrastDefault * 100.0f + 0.5f), 50,
+                  150);
     });
     section("##sec_adv", TR("AVANÇADO"), [&] {
         row("sh2", TR("Cache do SH-2"), m_edit.sh2Cache, OnOff(sh2Default), {{0, OnOff(0)}, {1, OnOff(1)}});
