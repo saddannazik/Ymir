@@ -1,0 +1,92 @@
+﻿VISIONMIR 1.0
+Emulador de Sega Saturn com a cara do console
+Interface por Saddan_Nazik, baseada no emulador Ymir (StrikerX3 e colaboradores)
+https://github.com/saddannazik/Ymir
+
+------------------------------------------------------------------------
+COMO COMEÇAR
+------------------------------------------------------------------------
+1. Extraia o ZIP inteiro numa pasta sua, por exemplo:
+     C:\Jogos\Visionmir
+   NÃO coloque em "C:\Arquivos de Programas" (ou "Program Files"): o
+   Windows não deixa o Visionmir gravar saves nessas pastas.
+
+2. Abra o Visionmir.exe.
+
+3. BIOS do Saturn: o Visionmir não vem com a BIOS (ela é da SEGA e não
+   pode ser distribuída). Coloque o arquivo da BIOS do SEU console na
+   pasta "BIOS", ao lado do Visionmir.exe (a pasta é criada na primeira
+   vez que você abre o programa). Também dá para escolher em
+   Configurações > BIOS (IPL).
+
+4. Jogos: na biblioteca, clique em "Pastas" > "Adicionar pasta" e
+   escolha a pasta onde estão os seus jogos (.cue/.bin, .chd, .iso, .ccd,
+   .mds). Use só cópias de jogos que você tem.
+
+------------------------------------------------------------------------
+SE O VISIONMIR NÃO ABRIR
+------------------------------------------------------------------------
+- Instale o "Microsoft Visual C++ Redistributable" (x64) mais recente:
+    https://aka.ms/vs/17/release/vc_redist.x64.exe
+- O Windows pode mostrar "O Windows protegeu o computador" (SmartScreen)
+  por ser um programa novo: clique em "Mais informações" > "Executar
+  assim mesmo".
+- Precisa de Windows 10 ou 11 de 64 bits e de um processador com AVX2
+  (a maioria dos PCs de 2013 para cá).
+
+------------------------------------------------------------------------
+ONDE FICAM OS SEUS ARQUIVOS
+------------------------------------------------------------------------
+Tudo fica dentro da pasta do Visionmir:
+  BIOS\         a BIOS do Saturn
+  Save\         saves, save states, cheats e configurações de cada jogo
+  Covers\       capas dos jogos (as suas e as baixadas)
+  Screenshots\  capturas de tela
+  System\       configurações do programa
+Para fazer backup, basta copiar a pasta inteira.
+
+------------------------------------------------------------------------
+USAR EM MAIS DE UM PC
+------------------------------------------------------------------------
+- Exportar perfil: em Configurações > Perfis, "Exportar perfil..." cria
+  um .zip com os saves do perfil. No outro PC, use "Importar perfil...".
+- Nuvem: em Configurações > Perfis, "Mover perfil..." leva o perfil para
+  uma pasta do Google Drive, OneDrive ou Dropbox. No outro PC, use
+  "Abrir perfil de uma pasta...". Não jogue com o mesmo perfil nos dois
+  PCs ao mesmo tempo.
+- No Google Drive para computador, a pasta precisa estar dentro do
+  "Meu Drive" (a opção de fazer backup de uma pasta do PC não leva os
+  arquivos para o outro computador).
+
+------------------------------------------------------------------------
+ACHOU UM ERRO?
+------------------------------------------------------------------------
+Abra um "Issue" em https://github.com/saddannazik/Ymir/issues
+(ou mande para quem te passou o Visionmir), com:
+  - o que você estava fazendo quando deu o erro;
+  - um print da tela;
+  - a versão (Ajuda > Sobre > "Copiar versão");
+  - se é Windows 10 ou 11.
+
+------------------------------------------------------------------------
+LICENÇA E CRÉDITOS
+------------------------------------------------------------------------
+O Visionmir é software livre, sob a licença GPL versão 3 (LICENSE.txt).
+Todo o trabalho de emulação é do Ymir e dos seus colaboradores:
+  https://github.com/ymir-emu/Ymir
+O código-fonte do Visionmir está em:
+  https://github.com/saddannazik/Ymir
+As licenças das fontes e bibliotecas usadas estão na pasta "licenses"
+e em NOTICE-VISIONMIR.md.
+
+========================================================================
+ENGLISH (short)
+========================================================================
+Visionmir is a Sega Saturn emulator with a console-style interface,
+based on the Ymir emulator. Extract the whole ZIP to a folder of your
+own (not "Program Files"), put your Saturn BIOS in the "BIOS" folder
+next to Visionmir.exe, open Visionmir.exe and add your games folder in
+the library ("Pastas"/"Folders" > add folder). If it doesn't start,
+install the latest Microsoft Visual C++ Redistributable (x64).
+Report bugs at https://github.com/saddannazik/Ymir/issues
+License: GPL v3. Emulation by Ymir: https://github.com/ymir-emu/Ymir
