@@ -1047,11 +1047,11 @@ void Settings::ResetToDefaults() {
     gui.favoriteSettingsTabs = {7, 6, 4}; // Controles, BIOS (IPL), Atalhos (values of ui::SettingsTab)
     gui.launchBox = true;
     gui.launchBoxMode = 0;
-    gui.launchBoxPosition = 0;
-    gui.launchBoxSeconds = 4;
+    gui.launchBoxPosition = 1; // Visionmir defaults: game box small, bottom right corner, 5 s
+    gui.launchBoxSeconds = 5;
     gui.profileBox = true;
     gui.profileBoxMode = 0;
-    gui.profileBoxPosition = 1;
+    gui.profileBoxPosition = 4; // profile box small, top center, 4 s
     gui.profileBoxSeconds = 4;
     gui.showPerformanceOnTitleBar = true;
     gui.showFrameRateOSD = false;
