@@ -45,6 +45,28 @@ void SetTitleBarColor(SDL_Window *window, bool useDefault, unsigned int captionR
 #endif
 }
 
+void SetTitleBarIcon(SDL_Window *window, bool transparent) {
+#if defined(_WIN32)
+    SDL_PropertiesID props = SDL_GetWindowProperties(window);
+    auto hwnd =
+        static_cast<HWND>(SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, INVALID_HANDLE_VALUE));
+    if (hwnd == nullptr || hwnd == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    // Icons from the executable's resources (res/ymir.rc): IDI_ICON1 = main, IDI_ICON2 = transparent
+    const int w = GetSystemMetrics(SM_CXSMICON);
+    const int h = GetSystemMetrics(SM_CYSMICON);
+    auto icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), transparent ? L"IDI_ICON2" : L"IDI_ICON1",
+                                              IMAGE_ICON, w, h, LR_DEFAULTCOLOR | LR_SHARED));
+    if (icon != nullptr) {
+        SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(icon));
+    }
+#else
+    (void)window;
+    (void)transparent;
+#endif
+}
+
 void SetFileHidden(std::filesystem::path path, bool hidden) {
 #if defined(_WIN32)
     DWORD attrs = GetFileAttributesW(path.wstring().c_str());

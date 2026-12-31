@@ -2338,6 +2338,13 @@ void App::RunEmulator() {
             case ui::theme::SaturnGray: util::os::SetTitleBarColor(screen.window, false, 0x2F7DE1, 0xFFFFFF); break;
             default: util::os::SetTitleBarColor(screen.window, true, 0, 0); break;
             }
+            // Title bar icon: the transparent Visionmir icon on the light bars (Padrão and Saturn Branco), the navy
+            // square on the dark ones (Saturn Preto and Saturn Cinza)
+            {
+                const int mode = ui::theme::CurrentMode();
+                util::os::SetTitleBarIcon(screen.window,
+                                          mode == ui::theme::Default || mode == ui::theme::SaturnWhite);
+            }
             titleBarColorApplied = true;
         }
 
