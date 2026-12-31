@@ -1,5 +1,7 @@
 #include "message_history_window.hpp"
 
+#include <algorithm>
+
 #include <app/imgui_data.hpp>
 
 #include <util/std_lib.hpp>
@@ -21,8 +23,10 @@ void MessageHistoryWindow::PrepareWindow() {
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSizeConstraints(ImVec2(400 * imguiData->displayScale, 300 * imguiData->displayScale),
-                                        ImVec2(vp->Size.x, vp->Size.y));
+    const ImVec2 maxSize = FitWorkArea(vp->WorkSize);
+    ImGui::SetNextWindowSizeConstraints(
+        ImVec2(std::min(400 * imguiData->displayScale, maxSize.x), std::min(300 * imguiData->displayScale, maxSize.y)),
+        maxSize);
 }
 
 void MessageHistoryWindow::DrawContents() {

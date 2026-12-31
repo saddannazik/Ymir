@@ -40,6 +40,10 @@ protected:
     // Draws the window's contents.
     virtual void DrawContents() = 0;
 
+    // Visionmir: a size no bigger than the area below the menu bar (with a small margin), so that the window's title
+    // bar and its close button always stay in view
+    static ImVec2 FitWorkArea(ImVec2 size);
+
 private:
     bool m_focusRequested = false;
 };

@@ -1,5 +1,7 @@
 #include "backup_ram_manager_window.hpp"
 
+#include <algorithm>
+
 #include <ymir/hw/cart/cart.hpp>
 #include <ymir/sys/memory.hpp>
 
@@ -24,8 +26,9 @@ BackupMemoryManagerWindow::BackupMemoryManagerWindow(SharedContext &context)
 
 void BackupMemoryManagerWindow::PrepareWindow() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
-    ImGui::SetNextWindowSizeConstraints(ImVec2(1175 * imguiData->displayScale, 340 * imguiData->displayScale),
-                                        ImVec2(1175 * imguiData->displayScale, 960 * imguiData->displayScale));
+    const ImVec2 maxSize = FitWorkArea(ImVec2(1175 * imguiData->displayScale, 960 * imguiData->displayScale));
+    ImGui::SetNextWindowSizeConstraints(
+        ImVec2(maxSize.x, std::min(340 * imguiData->displayScale, maxSize.y)), maxSize);
 }
 
 void BackupMemoryManagerWindow::DrawContents() {

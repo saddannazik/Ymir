@@ -1,5 +1,7 @@
 #include "about_window.hpp"
 
+#include <algorithm>
+
 #include <ymir/version.hpp>
 
 #include <util/std_lib.hpp>
@@ -239,10 +241,13 @@ void AboutWindow::PrepareWindow() {
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(660 * imguiData->displayScale, 800 * imguiData->displayScale),
+    // Visionmir: never bigger than the area below the menu bar (the close button stays in view)
+    ImGui::SetNextWindowSize(FitWorkArea(ImVec2(660 * imguiData->displayScale, 800 * imguiData->displayScale)),
                              ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSizeConstraints(ImVec2(480 * imguiData->displayScale, 320 * imguiData->displayScale),
-                                        ImVec2(1000 * imguiData->displayScale, 900 * imguiData->displayScale));
+    const ImVec2 maxSize = FitWorkArea(ImVec2(1000 * imguiData->displayScale, 900 * imguiData->displayScale));
+    ImGui::SetNextWindowSizeConstraints(
+        ImVec2(std::min(480 * imguiData->displayScale, maxSize.x), std::min(320 * imguiData->displayScale, maxSize.y)),
+        maxSize);
 }
 
 void AboutWindow::DrawContents() {
