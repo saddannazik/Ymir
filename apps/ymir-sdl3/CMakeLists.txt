@@ -630,6 +630,8 @@ cmrc_add_resource_library(ymir-sdl3-rc
     res/embed/input/gamecontrollerdb.txt
     res/embed/covers/saturn_covers.txt
     res/embed/images/ymir.png
+    res/embed/images/visionmir.png
+    res/embed/images/visionmir_alt.png
 )
 
 cmrk_copy_runtime_dlls(ymir-sdl3)

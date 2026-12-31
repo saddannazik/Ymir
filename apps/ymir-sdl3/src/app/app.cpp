@@ -1186,7 +1186,8 @@ void App::RunEmulator() {
     stbi_uc *ymirLogoImgData;
     {
         // Read PNG from embedded filesystem
-        cmrc::file ymirLogoFile = embedfs.open("images/ymir.png");
+        // Visionmir: its own icon as the logo (the About window); the alternative version is images/visionmir_alt.png
+        cmrc::file ymirLogoFile = embedfs.open("images/visionmir.png");
         int imgW, imgH, chans;
         ymirLogoImgData =
             stbi_load_from_memory((const stbi_uc *)ymirLogoFile.begin(), ymirLogoFile.size(), &imgW, &imgH, &chans, 4);
