@@ -17,7 +17,7 @@ $projeto = $PSScriptRoot
 $preset = 'Full-x86-64-AVX2-Clang-Release'
 $pastaBuild = Join-Path $projeto "out\build\$preset"
 $pastaExe = Join-Path $pastaBuild 'apps\ymir-sdl3'
-$exe = Join-Path $pastaExe 'ymir-sdl3.exe'
+$exe = Join-Path $pastaExe 'Visionmir.exe'
 
 function Etapa($msg) { Write-Host ""; Write-Host "==> $msg" -ForegroundColor Cyan }
 function Falha($msg) {
@@ -28,7 +28,7 @@ function Falha($msg) {
 }
 
 # 1. O emulador não pode estar aberto, senão o Windows não deixa substituir o .exe
-if (Get-Process -Name 'ymir-sdl3' -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'Visionmir', 'ymir-sdl3' -ErrorAction SilentlyContinue) {
     Falha "O emulador está aberto. Feche o Visionmir e rode de novo."
 }
 
@@ -53,6 +53,15 @@ if (-not (Test-Path (Join-Path $pastaBuild 'build.ninja'))) {
 Etapa "Compilando"
 cmake --build $pastaBuild --target ymir-sdl3
 if ($LASTEXITCODE -ne 0) { Falha "A compilação falhou. Veja as mensagens acima." }
+
+# O executável agora se chama Visionmir.exe: apaga o antigo (ymir-sdl3.exe) para não confundir
+foreach ($antigo in 'ymir-sdl3.exe', 'ymir-sdl3.pdb') {
+    $caminho = Join-Path $pastaExe $antigo
+    if (Test-Path $caminho) {
+        Remove-Item $caminho -ErrorAction SilentlyContinue
+        Write-Host "  Apagado o antigo: $antigo"
+    }
+}
 
 # Visionmir: programinha de teste de controles (controle-teste.exe, na mesma pasta do emulador)
 cmake --build $pastaBuild --target visionmir-controle

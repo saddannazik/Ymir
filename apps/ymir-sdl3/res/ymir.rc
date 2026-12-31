@@ -1,9 +1,11 @@
+#include "../src/app/visionmir_version.hpp"
+
 IDI_ICON1 ICON "visionmir.ico"
 IDI_ICON2 ICON "visionmir_alt.ico"
 
 1 VERSIONINFO
- FILEVERSION Ymir_VERSION_MAJOR,Ymir_VERSION_MINOR,Ymir_VERSION_PATCH,0
- PRODUCTVERSION Ymir_VERSION_MAJOR,Ymir_VERSION_MINOR,Ymir_VERSION_PATCH,0
+ FILEVERSION Visionmir_VERSION_MAJOR,Visionmir_VERSION_MINOR,Visionmir_VERSION_PATCH,0
+ PRODUCTVERSION Visionmir_VERSION_MAJOR,Visionmir_VERSION_MINOR,Visionmir_VERSION_PATCH,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -18,14 +20,14 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "StrikerX3\0"
-            VALUE "FileDescription", "Ymir - A Sega Saturn Emulator\0"
-            VALUE "FileVersion", Ymir_VERSION "\0"
-            VALUE "InternalName", "Ymir\0"
-            VALUE "LegalCopyright", "Copyright (C) 2024-2025 Ymir contributors\0"
-            VALUE "OriginalFilename", "ymir-sdl3.exe\0"
-            VALUE "ProductName", "Ymir\0"
-            VALUE "ProductVersion", Ymir_VERSION "\0"
+            VALUE "CompanyName", "Saddan_Nazik\0"
+            VALUE "FileDescription", "Visionmir - Sega Saturn emulator (based on Ymir)\0"
+            VALUE "FileVersion", Visionmir_VERSION "\0"
+            VALUE "InternalName", "Visionmir\0"
+            VALUE "LegalCopyright", "Visionmir (C) 2026 Saddan_Nazik. Based on Ymir (C) 2024-2026 Ymir contributors. GPLv3.\0"
+            VALUE "OriginalFilename", "Visionmir.exe\0"
+            VALUE "ProductName", "Visionmir\0"
+            VALUE "ProductVersion", Visionmir_VERSION " (Ymir " Ymir_VERSION ")\0"
         END
     END
     BLOCK "VarFileInfo"

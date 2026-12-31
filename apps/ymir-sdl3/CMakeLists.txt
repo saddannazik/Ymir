@@ -668,6 +668,8 @@ endif()
 ## Add icon
 if (WIN32)
     target_sources(ymir-sdl3 PRIVATE res/ymir.rc)
+    # Visionmir: the executable is Visionmir.exe (the CMake target keeps its name, ymir-sdl3)
+    set_target_properties(ymir-sdl3 PROPERTIES OUTPUT_NAME "Visionmir")
 endif ()
 
 ## Make it a Win32 executable (without a console window) on Windows
