@@ -2407,9 +2407,9 @@ void App::RunEmulator() {
             }
 
             if (settings.gui.showPerformanceOnTitleBar) {
-                fmt::format_to(bufWriter, " | Velocidade: ");
+                fmt::format_to(bufWriter, " | {}: ", TR("Velocidade"));
                 if (m_context.paused) {
-                    fmt::format_to(bufWriter, "pausado");
+                    fmt::format_to(bufWriter, "{}", TR("pausado"));
                 } else {
                     const double frameInterval = screen.frameInterval.count() * 0.000000001;
                     const double currSpeed = screen.lastVDP2Frames * frameInterval * 100.0;
@@ -2426,21 +2426,21 @@ void App::RunEmulator() {
 
                 fmt::format_to(bufWriter, " | VDP2: ");
                 if (m_context.paused) {
-                    fmt::format_to(bufWriter, "pausado");
+                    fmt::format_to(bufWriter, "{}", TR("pausado"));
                 } else {
                     fmt::format_to(bufWriter, "{} fps", screen.lastVDP2Frames);
                 }
 
                 fmt::format_to(bufWriter, " | VDP1: ");
                 if (m_context.paused) {
-                    fmt::format_to(bufWriter, "pausado");
+                    fmt::format_to(bufWriter, "{}", TR("pausado"));
                 } else {
-                    fmt::format_to(bufWriter, "{} fps, {} draws", screen.lastVDP1Frames, screen.lastVDP1DrawCalls);
+                    fmt::format_to(bufWriter, fmt::runtime(TR("{} fps, {} draws")), screen.lastVDP1Frames, screen.lastVDP1DrawCalls);
                 }
 
                 fmt::format_to(bufWriter, " | GUI: {:.0f} fps", io.Framerate);
             } else if (m_context.paused) {
-                fmt::format_to(bufWriter, " (pausado)");
+                fmt::format_to(bufWriter, " ({})", TR("pausado"));
             }
 
             std::string title = fmt::to_string(buf);

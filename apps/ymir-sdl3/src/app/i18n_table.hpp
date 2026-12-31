@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 869> kTable{{
+inline constexpr std::array<Entry, 873> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -882,6 +882,10 @@ inline constexpr std::array<Entry, 869> kTable{{
     {"não foi possível gravar o arquivo .zip", "couldn't write the .zip file", "no se pudo escribir el archivo .zip"},
     {"não foi possível abrir o arquivo", "couldn't open the file", "no se pudo abrir el archivo"},
     {"não foi possível gravar ", "couldn't write ", "no se pudo escribir "},
+    {"Favoritos", "Favorites", "Favoritos"},
+    {"Velocidade", "Speed", "Velocidad"},
+    {"pausado", "paused", "en pausa"},
+    {"{} fps, {} draws", "{} fps, {} draws", "{} fps, {} dibujos"},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

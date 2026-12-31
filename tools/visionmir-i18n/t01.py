@@ -891,6 +891,10 @@ T += [
 ('não foi possível gravar o arquivo .zip', "couldn't write the .zip file", 'no se pudo escribir el archivo .zip'),
 ('não foi possível abrir o arquivo', "couldn't open the file", 'no se pudo abrir el archivo'),
 ('não foi possível gravar ', "couldn't write ", 'no se pudo escribir '),
+('Favoritos', 'Favorites', 'Favoritos'),
+('Velocidade', 'Speed', 'Velocidad'),
+('pausado', 'paused', 'en pausa'),
+('{} fps, {} draws', '{} fps, {} draws', '{} fps, {} dibujos'),
 ]
 
 
