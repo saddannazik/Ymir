@@ -1,6 +1,7 @@
 #include "user_profiles.hpp"
 
 #include <app/i18n.hpp>
+#include <app/profile_archive.hpp>
 
 #include <app/events/emu_event_factory.hpp>
 #include <app/services/save_state_service.hpp>
@@ -269,6 +270,33 @@ bool OpenFromFolder(SharedContext &ctx, const fs::path &folder, std::string &nam
     }
     ctx.profile.SetExternalFolder(name, clean);
     SaveLocations(ctx);
+    return true;
+}
+
+bool Export(SharedContext &ctx, const std::string &name, const fs::path &zipPath, bool includeStates,
+            std::string &error) {
+    if (name.empty()) {
+        return false;
+    }
+    return profile_archive::Export(ctx.profile.GetUserProfileFolder(name), name, zipPath, includeStates, error);
+}
+
+bool Import(SharedContext &ctx, const fs::path &zipPath, const std::string &name, std::string &error) {
+    const char *problem = nullptr;
+    if (!CheckName(ctx, name, problem)) {
+        error = problem != nullptr ? problem : TR("Nome de perfil inválido.");
+        return false;
+    }
+    const fs::path folder = InternalFolder(ctx, name);
+    std::error_code ec{};
+    if (fs::exists(folder, ec)) {
+        error = TR("Já existe um perfil com esse nome.");
+        return false;
+    }
+    if (!profile_archive::Extract(zipPath, folder, error)) {
+        fs::remove_all(folder, ec);
+        return false;
+    }
     return true;
 }
 

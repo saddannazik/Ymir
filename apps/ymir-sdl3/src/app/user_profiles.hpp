@@ -62,6 +62,11 @@ namespace user_profiles {
     // Adds a profile that is in another folder (e.g. moved there on another PC). name gets the profile's name.
     bool OpenFromFolder(SharedContext &ctx, const std::filesystem::path &folder, std::string &name, std::string &error);
 
+    // Exportar/Importar perfil (.zip)
+    bool Export(SharedContext &ctx, const std::string &name, const std::filesystem::path &zipPath, bool includeStates,
+                std::string &error);
+    bool Import(SharedContext &ctx, const std::filesystem::path &zipPath, const std::string &name, std::string &error);
+
     // "Em uso" mark: while a profile is used, its folder has a small file with the PC's name and the time
     struct LockInfo {
         std::string pc;

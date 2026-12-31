@@ -11,6 +11,7 @@
 #include <fmt/format.h>
 
 #include <cstring>
+#include <fstream>
 
 namespace app::ui {
 
@@ -83,6 +84,45 @@ void ProfilesSettingsView::OnPhotoPicked(void *userdata, std::filesystem::path f
 
 void ProfilesSettingsView::OnPhotoPickError(void *, const char *, int) {}
 
+void ProfilesSettingsView::PickImportFile() {
+    m_context.EnqueueEvent(events::gui::OpenFile({
+        .dialogTitle = TR("Importar perfil"),
+        .defaultPath = {},
+        .filters = {{TR("Perfil do Visionmir (*.zip)"), "zip"}},
+        .userdata = this,
+        .callback = util::WrapSingleSelectionCallback<&ProfilesSettingsView::OnImportPicked,
+                                                      &util::NoopCancelFileDialogCallback,
+                                                      &ProfilesSettingsView::OnPhotoPickError>,
+    }));
+}
+
+void ProfilesSettingsView::PickExportFile() {
+    const std::string fileName = m_selected + " - perfil Visionmir.zip";
+    m_context.EnqueueEvent(events::gui::SaveFile({
+        .dialogTitle = TR("Exportar perfil"),
+        .defaultPath = std::filesystem::path{std::u8string{fileName.begin(), fileName.end()}},
+        .filters = {{TR("Perfil do Visionmir (*.zip)"), "zip"}},
+        .userdata = this,
+        .callback = util::WrapSingleSelectionCallback<&ProfilesSettingsView::OnExportPicked,
+                                                      &util::NoopCancelFileDialogCallback,
+                                                      &ProfilesSettingsView::OnPhotoPickError>,
+    }));
+}
+
+void ProfilesSettingsView::OnImportPicked(void *userdata, std::filesystem::path file, int) {
+    auto *self = static_cast<ProfilesSettingsView *>(userdata);
+    std::lock_guard lock{self->m_pickMutex};
+    self->m_pickedImport = std::move(file);
+    self->m_hasImportPick = true;
+}
+
+void ProfilesSettingsView::OnExportPicked(void *userdata, std::filesystem::path file, int) {
+    auto *self = static_cast<ProfilesSettingsView *>(userdata);
+    std::lock_guard lock{self->m_pickMutex};
+    self->m_pickedExport = std::move(file);
+    self->m_hasExportPick = true;
+}
+
 void ProfilesSettingsView::PickFolder(FolderPurpose purpose) {
     {
         std::lock_guard lock{m_pickMutex};
@@ -128,6 +168,45 @@ void ProfilesSettingsView::Display() {
                 m_avatars.Clear();
             } else {
                 m_photo = m_pickedPhoto;
+            }
+        }
+        // Visionmir: where to save the exported profile
+        if (m_hasExportPick) {
+            m_hasExportPick = false;
+            std::filesystem::path zip = m_pickedExport;
+            if (zip.extension().empty()) {
+                zip += ".zip";
+            }
+            std::string error;
+            if (user_profiles::Export(m_context, m_selected, zip, m_exportStates, error)) {
+                m_error.clear();
+                m_notice = fmt::format(fmt::runtime(TR("Perfil exportado para {}")), ToUTF8(zip.make_preferred()));
+            } else {
+                m_notice.clear();
+                m_error = error;
+            }
+        }
+        // Visionmir: .zip picked for "Importar perfil"
+        if (m_hasImportPick) {
+            m_hasImportPick = false;
+            std::string error;
+            m_notice.clear();
+            if (profile_archive::Read(m_pickedImport, m_importInfo, error)) {
+                m_importZip = m_pickedImport;
+                std::snprintf(m_name, sizeof(m_name), "%s", m_importInfo.rootName.c_str());
+                m_importPhoto.clear();
+                if (!m_importInfo.photo.empty()) {
+                    m_importPhoto = m_context.profile.GetPath(ProfilePath::PersistentState) / "import-avatar.png";
+                    std::ofstream out{m_importPhoto, std::ios::binary | std::ios::trunc};
+                    out.write(reinterpret_cast<const char *>(m_importInfo.photo.data()),
+                              static_cast<std::streamsize>(m_importInfo.photo.size()));
+                }
+                m_avatars.Clear();
+                m_error.clear();
+                m_dialog = Dialog::Import;
+                m_openDialog = true;
+            } else {
+                m_error = error;
             }
         }
         // Visionmir: a folder picked for "Mover perfil" or "Abrir perfil de uma pasta"
@@ -233,27 +312,14 @@ void ProfilesSettingsView::Display() {
     }
     ImGui::EndChild();
 
-    // ---- Buttons ---------------------------------------------------------------------------------------------------
-    ImGui::Spacing();
-    ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentHover);
-    if (ImGui::Button(fmt::format("{} {}", ICON_MS_ADD, TR("Novo perfil")).c_str())) {
-        m_dialog = Dialog::Create;
-        m_openDialog = true;
-        m_name[0] = '\0';
-        m_photo.clear();
-        m_error.clear();
-    }
-    ImGui::PopStyleColor(2);
-    ImGui::SameLine();
-    if (ImGui::Button(fmt::format("{} {}", ICON_MS_FOLDER_OPEN, TR("Abrir perfil de uma pasta...")).c_str())) {
-        PickFolder(FolderPurpose::OpenProfile);
-    }
-    ImGui::SetItemTooltip("%s", TR("Para usar um perfil que está numa pasta da nuvem (Google Drive, OneDrive, "
-                                   "Dropbox), por exemplo um perfil movido em outro PC."));
-
+    // ---- Buttons (Visionmir: selected profile on top, "Adicionar perfil" below) ------------------------------------
     const bool isPadrao = m_selected.empty();
-    ImGui::SameLine();
+    const ImVec4 sectionColor = kColMuted;
+    ImGui::Spacing();
+    ImGui::TextColored(sectionColor, "%s",
+                       fmt::format(fmt::runtime(TR("PERFIL SELECIONADO: {}")),
+                                   isPadrao ? std::string{TR("Padrão")} : m_selected)
+                           .c_str());
     ImGui::BeginDisabled(m_selected == current);
     if (ImGui::Button(TR("Usar este perfil"))) {
         user_profiles::RequestUse(m_context, m_selected);
@@ -277,7 +343,7 @@ void ProfilesSettingsView::Display() {
         user_profiles::SetPhoto(m_context, m_selected, {}, error);
         m_avatars.Clear();
     }
-    ImGui::SameLine();
+
     if (ImGui::Button(fmt::format("{} {}", ICON_MS_CLOUD, TR("Mover perfil...")).c_str())) {
         m_dialog = Dialog::Move;
         m_openDialog = true;
@@ -288,21 +354,74 @@ void ProfilesSettingsView::Display() {
     ImGui::SetItemTooltip("%s", TR("Leva o perfil para outra pasta, por exemplo do Google Drive, para usá-lo em "
                                    "mais de um PC."));
     ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Text, kColDanger);
-    if (ImGui::Button(TR("Apagar"))) {
-        m_dialog = Dialog::Remove;
+    if (ImGui::Button(fmt::format("{} {}", ICON_MS_UPLOAD, TR("Exportar perfil...")).c_str())) {
+        m_dialog = Dialog::Export;
         m_openDialog = true;
         m_error.clear();
+        m_exportStates = true;
+        user_profiles::FolderStats(m_context, m_selected, m_moveBytes, m_moveSaveStates);
+        m_exportStatesBytes = 0;
+        {
+            std::error_code ec{};
+            const auto states = m_context.profile.GetUserProfileFolder(m_selected) / "States";
+            for (auto it = std::filesystem::recursive_directory_iterator(states, ec);
+                 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+                if (it->is_regular_file(ec)) {
+                    m_exportStatesBytes += it->file_size(ec);
+                }
+            }
+        }
     }
-    ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("%s", TR("Cria um arquivo .zip com o perfil, para backup ou para levar a outro PC."));
+    {
+        const char *removeLabel = TR("Apagar");
+        const float w = ImGui::CalcTextSize(removeLabel).x + style.FramePadding.x * 2.0f;
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + style.ItemSpacing.x,
+                                 ImGui::GetWindowContentRegionMax().x - w));
+        ImGui::PushStyleColor(ImGuiCol_Text, kColDanger);
+        if (ImGui::Button(removeLabel)) {
+            m_dialog = Dialog::Remove;
+            m_openDialog = true;
+            m_error.clear();
+        }
+        ImGui::PopStyleColor();
+    }
     ImGui::EndDisabled();
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::TextColored(sectionColor, "%s", TR("ADICIONAR PERFIL"));
+    ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentHover);
+    if (ImGui::Button(fmt::format("{} {}", ICON_MS_ADD, TR("Novo perfil")).c_str())) {
+        m_dialog = Dialog::Create;
+        m_openDialog = true;
+        m_name[0] = '\0';
+        m_photo.clear();
+        m_error.clear();
+    }
+    ImGui::PopStyleColor(2);
+    ImGui::SameLine();
+    if (ImGui::Button(fmt::format("{} {}", ICON_MS_DOWNLOAD, TR("Importar perfil...")).c_str())) {
+        PickImportFile();
+    }
+    ImGui::SetItemTooltip("%s", TR("Adiciona um perfil a partir de um .zip exportado pelo Visionmir."));
+    ImGui::SameLine();
+    if (ImGui::Button(fmt::format("{} {}", ICON_MS_FOLDER_OPEN, TR("Abrir perfil de uma pasta...")).c_str())) {
+        PickFolder(FolderPurpose::OpenProfile);
+    }
+    ImGui::SetItemTooltip("%s", TR("Para usar um perfil que está numa pasta da nuvem (Google Drive, OneDrive, "
+                                   "Dropbox), por exemplo um perfil movido em outro PC."));
 
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextColored(kColMuted, "%s",
-                       TR("O perfil Padrão não pode ser apagado nem renomeado. Trocar de perfil fecha o jogo "
-                          "aberto. Clique duplo num perfil para usá-lo."));
+                       TR("O perfil Padrão não pode ser apagado, renomeado, movido nem exportado. Trocar de perfil "
+                          "fecha o jogo aberto. Clique duplo num perfil para usá-lo."));
     if (!m_error.empty() && m_dialog == Dialog::None) {
         ImGui::TextColored(kColDanger, "%s", TR(m_error.c_str()));
+    }
+    if (!m_notice.empty() && m_dialog == Dialog::None) {
+        ImGui::TextColored(ImVec4(0.25f, 0.81f, 0.56f, 1.0f), "%s", m_notice.c_str());
     }
     ImGui::PopTextWrapPos();
 
@@ -330,6 +449,16 @@ void ProfilesSettingsView::DrawDialog() {
 
     if (m_dialog == Dialog::Move) {
         DrawMoveDialog();
+        ImGui::EndPopup();
+        return;
+    }
+    if (m_dialog == Dialog::Export) {
+        DrawExportDialog();
+        ImGui::EndPopup();
+        return;
+    }
+    if (m_dialog == Dialog::Import) {
+        DrawImportDialog();
         ImGui::EndPopup();
         return;
     }
@@ -548,6 +677,139 @@ void ProfilesSettingsView::DrawMoveDialog() {
     if (ImGui::Button(TR("Mover"), ImVec2(bw, 0))) {
         std::string error;
         if (user_profiles::Move(m_context, m_selected, m_moveDestParent, error)) {
+            m_avatars.Clear();
+            close();
+        } else {
+            m_error = error;
+        }
+    }
+    ImGui::PopStyleColor(2);
+    ImGui::EndDisabled();
+}
+
+// Visionmir: "Exportar perfil"
+void ProfilesSettingsView::DrawExportDialog() {
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float fontSize = ImGui::GetFontSize();
+    const float wrapW = fontSize * 24.0f;
+    auto close = [&] {
+        m_dialog = Dialog::None;
+        ImGui::CloseCurrentPopup();
+    };
+    auto mb = [](uintmax_t bytes) { return static_cast<double>(bytes) / (1024.0 * 1024.0); };
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("Exportar perfil \"{}\"")), m_selected).c_str());
+    ImGui::PopFont();
+    ImGui::Spacing();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrapW);
+    ImGui::TextColored(kColMuted, "%s",
+                       TR("Cria um arquivo .zip com o perfil, para guardar de backup ou levar para outro PC "
+                          "(pendrive, e-mail...)."));
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    const float col = fontSize * 6.5f;
+    ImGui::TextColored(kColMuted, "%s", TR("Vai junto"));
+    ImGui::SameLine(col);
+    ImGui::TextUnformatted(TR("saves, cheats, config. dos jogos e foto"));
+    ImGui::TextColored(kColMuted, "%s", TR("Tamanho"));
+    ImGui::SameLine(col);
+    const uintmax_t withoutStates = m_moveBytes >= m_exportStatesBytes ? m_moveBytes - m_exportStatesBytes : 0;
+    ImGui::TextUnformatted(
+        fmt::format("{:.0f} MB", mb(m_exportStates ? m_moveBytes : withoutStates)).c_str());
+    ImGui::Checkbox(fmt::format(fmt::runtime(TR("Incluir save states ({} · +{:.0f} MB)")), m_moveSaveStates,
+                                mb(m_exportStatesBytes))
+                        .c_str(),
+                    &m_exportStates);
+    ImGui::TextDisabled("%s", fmt::format(fmt::runtime(TR("Arquivo: {} - perfil Visionmir.zip")), m_selected).c_str());
+    ImGui::Spacing();
+
+    const float bw = fontSize * 6.5f;
+    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - bw * 2 - ImGui::GetStyle().ItemSpacing.x);
+    if (ImGui::Button(TR("Cancelar"), ImVec2(bw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        close();
+        return;
+    }
+    ImGui::SameLine();
+    ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentHover);
+    if (ImGui::Button(TR("Exportar..."), ImVec2(bw, 0))) {
+        PickExportFile();
+        close();
+    }
+    ImGui::PopStyleColor(2);
+}
+
+// Visionmir: "Importar perfil"
+void ProfilesSettingsView::DrawImportDialog() {
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float fontSize = ImGui::GetFontSize();
+    auto close = [&] {
+        m_dialog = Dialog::None;
+        ImGui::CloseCurrentPopup();
+    };
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::TextUnformatted(TR("Importar perfil"));
+    ImGui::PopFont();
+    ImGui::Spacing();
+
+    const std::string typed = Trim(m_name);
+    const float avatar = std::floor(fontSize * 3.0f);
+    m_avatars.DrawFile(m_importPhoto, typed, avatar);
+    ImGui::SameLine(0.0f, fontSize * 0.8f);
+    ImGui::BeginGroup();
+    ImGui::Dummy(ImVec2(0.0f, (avatar - fontSize * 2.4f) * 0.5f));
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, 0.0f);
+    ImGui::TextUnformatted(ToUTF8(m_importZip.filename()).c_str());
+    ImGui::PopFont();
+    ImGui::TextColored(kColMuted, "%s",
+                       fmt::format(fmt::runtime(TR("{} save states · {:.0f} MB")), m_importInfo.saveStates,
+                                   static_cast<double>(m_importInfo.bytes) / (1024.0 * 1024.0))
+                           .c_str());
+    ImGui::EndGroup();
+    ImGui::Spacing();
+
+    ImGui::TextUnformatted(TR("Nome do perfil"));
+    ImGui::SetNextItemWidth(fontSize * 14.0f);
+    const bool enter = ImGui::InputText("##import_name", m_name, sizeof(m_name),
+                                        ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_EnterReturnsTrue,
+                                        LimitNameCallback, m_name);
+    const char *problem = nullptr;
+    const bool valid = user_profiles::CheckName(m_context, typed, problem);
+    if (!valid && problem != nullptr) {
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + fontSize * 24.0f);
+        if (std::strcmp(problem, TR("Já existe um perfil com esse nome.")) == 0) {
+            ImGui::TextColored(kColDanger, "%s",
+                               fmt::format(fmt::runtime(TR("Já existe um perfil com esse nome. Digite outro (ex.: {} 2).")),
+                                           typed)
+                                   .c_str());
+        } else {
+            ImGui::TextColored(kColDanger, "%s", TR(problem));
+        }
+        ImGui::PopTextWrapPos();
+    }
+    if (!m_error.empty()) {
+        ImGui::TextColored(kColDanger, "%s", m_error.c_str());
+    }
+    ImGui::Spacing();
+
+    const float bw = fontSize * 6.5f;
+    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - bw * 2 - ImGui::GetStyle().ItemSpacing.x);
+    if (ImGui::Button(TR("Cancelar"), ImVec2(bw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        close();
+        return;
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!valid);
+    ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentHover);
+    if (ImGui::Button(TR("Importar"), ImVec2(bw, 0)) || (enter && valid)) {
+        std::string error;
+        if (user_profiles::Import(m_context, m_importZip, typed, error)) {
+            m_selected = typed;
+            m_notice = fmt::format(fmt::runtime(TR("Perfil \"{}\" importado.")), typed);
+            m_error.clear();
             m_avatars.Clear();
             close();
         } else {

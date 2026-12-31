@@ -2,6 +2,8 @@
 
 #include "settings_view_base.hpp"
 
+#include <app/profile_archive.hpp>
+
 #include <app/ui/widgets/avatar_widgets.hpp>
 
 #include <filesystem>
@@ -24,7 +26,7 @@ private:
     bool m_selectedValid = false;
 
     // "Novo perfil" / "Renomear" dialog
-    enum class Dialog { None, Create, Rename, Remove, Move };
+    enum class Dialog { None, Create, Rename, Remove, Move, Export, Import };
     Dialog m_dialog = Dialog::None;
     bool m_openDialog = false;
     char m_name[64] = {};
@@ -43,6 +45,24 @@ private:
 
     void DrawDialog();
     void DrawMoveDialog();
+    void DrawExportDialog();
+    void DrawImportDialog();
+
+    // Visionmir: Exportar/Importar perfil
+    std::string m_notice; // e.g. "Perfil exportado para ..."
+    bool m_exportStates = true;
+    uintmax_t m_exportStatesBytes = 0;
+    std::filesystem::path m_pickedExport;
+    bool m_hasExportPick = false;
+    std::filesystem::path m_pickedImport;
+    bool m_hasImportPick = false;
+    std::filesystem::path m_importZip;
+    profile_archive::Info m_importInfo;
+    std::filesystem::path m_importPhoto; // photo of the .zip, written to a temporary file for the preview
+    void PickImportFile();
+    void PickExportFile();
+    static void OnImportPicked(void *userdata, std::filesystem::path file, int filter);
+    static void OnExportPicked(void *userdata, std::filesystem::path file, int filter);
 
     // Visionmir: folder picked for "Mover perfil" (destination) or "Abrir perfil de uma pasta"
     enum class FolderPurpose { MoveDestination, OpenProfile };
