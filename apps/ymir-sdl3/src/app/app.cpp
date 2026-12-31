@@ -78,6 +78,7 @@
 #include "app.hpp"
 
 #include <app/game_shortcut.hpp>
+#include <app/visionmir_version.hpp>
 
 #include <app/ui/theme.hpp>
 #include <app/i18n.hpp>
@@ -2369,7 +2370,7 @@ void App::RunEmulator() {
         {
             fmt::memory_buffer buf{};
             auto bufWriter = std::back_inserter(buf);
-            fmt::format_to(bufWriter, "Visionmir (Ymir " Ymir_VERSION ")");
+            fmt::format_to(bufWriter, "Visionmir ({})", fmt::format(fmt::runtime(TR("versão {}")), Visionmir_VERSION));
 
             if (settings.gui.showGameNameOnTitleBar) {
                 fmt::format_to(bufWriter, " - ");

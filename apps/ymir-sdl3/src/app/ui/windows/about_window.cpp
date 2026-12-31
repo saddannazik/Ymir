@@ -336,7 +336,8 @@ void AboutWindow::DrawAboutTab() {
     const ImU32 cardBg = palette.light ? IM_COL32_WHITE : palette.panel;
     const float gap = style.ItemSpacing.x;
     const float cardW = std::floor((fullW - gap) * 0.5f);
-    const float cardH = fontSize * 7.2f;
+    const float minCardH = fontSize * 6.0f;
+    float rowNeeded = 0.0f; // tallest content of the row being drawn
     auto beginCard = [&](const char *id, const char *title, float width, float height) {
         ImGui::PushStyleColor(ImGuiCol_ChildBg, cardBg);
         ImGui::PushStyleColor(ImGuiCol_Border, palette.border);
@@ -351,6 +352,7 @@ void AboutWindow::DrawAboutTab() {
     };
     auto endCard = [&] {
         ImGui::PopTextWrapPos();
+        rowNeeded = std::max(rowNeeded, ImGui::GetCursorPosY() + fontSize * 0.7f - style.ItemSpacing.y);
         ImGui::EndChild();
         ImGui::PopStyleVar(2);
         ImGui::PopStyleColor(2);
@@ -362,6 +364,8 @@ void AboutWindow::DrawAboutTab() {
     };
 
     // Visionmir
+    rowNeeded = 0.0f;
+    float cardH = std::max(minCardH, m_cardRowHeight[0]);
     beginCard("##card_visionmir", "VISIONMIR", cardW, cardH);
     bigLine(fmt::format(fmt::runtime(TR("Versão {}")), Visionmir_VERSION));
     ImGui::TextDisabled("%s", TR("Interface por Saddan_Nazik"));
@@ -393,8 +397,11 @@ void AboutWindow::DrawAboutTab() {
     ImGui::SameLine();
     ImGui::TextLinkOpenURL("Patreon", "https://www.patreon.com/StrikerX3");
     endCard();
+    m_cardRowHeight[0] = rowNeeded;
 
     // System
+    rowNeeded = 0.0f;
+    cardH = std::max(minCardH, m_cardRowHeight[1]);
     beginCard("##card_system", TR("SISTEMA"), cardW, cardH);
     {
         std::string instructions;
@@ -448,6 +455,7 @@ void AboutWindow::DrawAboutTab() {
     ImGui::TextUnformatted(TR("O Visionmir é baseado no Ymir; todo o trabalho de emulação é do Ymir e dos seus "
                               "colaboradores."));
     endCard();
+    m_cardRowHeight[1] = rowNeeded;
 
     // Support the creator of Ymir
     ImGui::Dummy(ImVec2(0, fontSize * 0.2f));
