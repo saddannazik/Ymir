@@ -83,6 +83,28 @@ void ProfilesSettingsView::OnPhotoPicked(void *userdata, std::filesystem::path f
 
 void ProfilesSettingsView::OnPhotoPickError(void *, const char *, int) {}
 
+void ProfilesSettingsView::PickFolder(FolderPurpose purpose) {
+    {
+        std::lock_guard lock{m_pickMutex};
+        m_folderPurpose = purpose;
+    }
+    FolderDialogParams params{};
+    params.dialogTitle = purpose == FolderPurpose::OpenProfile ? TR("Escolha a pasta do perfil")
+                                                               : TR("Escolha para onde mover o perfil");
+    params.userdata = this;
+    params.callback = util::WrapSingleSelectionCallback<&ProfilesSettingsView::OnFolderPicked,
+                                                        &util::NoopCancelFileDialogCallback,
+                                                        &ProfilesSettingsView::OnPhotoPickError>;
+    m_context.EnqueueEvent(events::gui::SelectFolder(std::move(params)));
+}
+
+void ProfilesSettingsView::OnFolderPicked(void *userdata, std::filesystem::path folder, int) {
+    auto *self = static_cast<ProfilesSettingsView *>(userdata);
+    std::lock_guard lock{self->m_pickMutex};
+    self->m_pickedFolder = std::move(folder);
+    self->m_hasFolderPick = true;
+}
+
 void ProfilesSettingsView::Display() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
     const float fontSize = ImGui::GetFontSize();
@@ -106,6 +128,23 @@ void ProfilesSettingsView::Display() {
                 m_avatars.Clear();
             } else {
                 m_photo = m_pickedPhoto;
+            }
+        }
+        // Visionmir: a folder picked for "Mover perfil" or "Abrir perfil de uma pasta"
+        if (m_hasFolderPick) {
+            m_hasFolderPick = false;
+            if (m_folderPurpose == FolderPurpose::MoveDestination) {
+                m_moveDestParent = m_pickedFolder;
+            } else {
+                std::string name;
+                std::string error;
+                if (user_profiles::OpenFromFolder(m_context, m_pickedFolder, name, error)) {
+                    m_selected = name;
+                    m_error.clear();
+                    m_avatars.Clear();
+                } else {
+                    m_error = error;
+                }
             }
         }
     }
@@ -138,7 +177,7 @@ void ProfilesSettingsView::Display() {
                                   ImVec2(0, rowHeight))) {
                 m_selected = name;
                 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                    user_profiles::Use(m_context, name);
+                    user_profiles::RequestUse(m_context, name);
                 }
             }
             const ImVec2 after = ImGui::GetCursorScreenPos();
@@ -150,21 +189,37 @@ void ProfilesSettingsView::Display() {
             ImGui::PushFont(imguiData->fonts.sansSerif.bold, 0.0f);
             ImGui::TextUnformatted(name.empty() ? TR("Padrão") : name.c_str());
             ImGui::PopFont();
+            const bool external = user_profiles::IsExternal(m_context, name);
             const std::string folder =
-                name.empty() ? std::string{TR("Pasta Save\\ · foto do Visionmir")}
-                             : fmt::format("Save\\Profiles\\{}\\", name);
+                name.empty()  ? std::string{TR("Pasta Save\\ · foto do Visionmir")}
+                : external ? ToUTF8(m_context.profile.GetUserProfileFolder(name).make_preferred())
+                              : fmt::format("Save\\Profiles\\{}\\", name);
             ImGui::TextColored(kColMuted, "%s", folder.c_str());
             ImGui::EndGroup();
+            float right = ImGui::GetWindowContentRegionMax().x + ImGui::GetWindowPos().x - style.ItemSpacing.x;
             if (name == current) {
                 const char *tag = TR("em uso");
                 const float tagW = ImGui::CalcTextSize(tag).x + fontSize;
-                const float right = ImGui::GetWindowContentRegionMax().x + ImGui::GetWindowPos().x - style.ItemSpacing.x;
                 const ImVec2 tagPos(right - tagW, rowPos.y + (rowHeight - fontSize * 1.4f) * 0.5f);
                 ImDrawList *dl = ImGui::GetWindowDrawList();
                 dl->AddRectFilled(tagPos, ImVec2(tagPos.x + tagW, tagPos.y + fontSize * 1.4f),
                                   IM_COL32(0x1B, 0x3A, 0x2C, 255), fontSize * 0.7f);
                 dl->AddText(ImVec2(tagPos.x + fontSize * 0.5f, tagPos.y + fontSize * 0.2f),
                             IM_COL32(0x3F, 0xCF, 0x8E, 255), tag);
+                right -= tagW + fontSize * 0.4f;
+            }
+            // Visionmir: profile kept outside the Visionmir folder (e.g. in the cloud)
+            if (external) {
+                const std::string tag = fmt::format("{} {}", ICON_MS_CLOUD, TR("fora da pasta do Visionmir"));
+                const float tagW = ImGui::CalcTextSize(tag.c_str()).x + fontSize;
+                const ImVec2 tagPos(right - tagW, rowPos.y + (rowHeight - fontSize * 1.4f) * 0.5f);
+                ImDrawList *dl = ImGui::GetWindowDrawList();
+                dl->AddRectFilled(tagPos, ImVec2(tagPos.x + tagW, tagPos.y + fontSize * 1.4f),
+                                  IM_COL32(0xE6, 0xEE, 0xFB, 255), fontSize * 0.7f);
+                dl->AddRect(tagPos, ImVec2(tagPos.x + tagW, tagPos.y + fontSize * 1.4f), IM_COL32(0xB9, 0xCC, 0xF2, 255),
+                            fontSize * 0.7f);
+                dl->AddText(ImVec2(tagPos.x + fontSize * 0.5f, tagPos.y + fontSize * 0.2f),
+                            IM_COL32(0x2F, 0x5F, 0xD0, 255), tag.c_str());
             }
             // Back below the row; the Dummy tells ImGui the list really goes down to here
             ImGui::SetCursorScreenPos(after);
@@ -190,12 +245,18 @@ void ProfilesSettingsView::Display() {
         m_error.clear();
     }
     ImGui::PopStyleColor(2);
+    ImGui::SameLine();
+    if (ImGui::Button(fmt::format("{} {}", ICON_MS_FOLDER_OPEN, TR("Abrir perfil de uma pasta...")).c_str())) {
+        PickFolder(FolderPurpose::OpenProfile);
+    }
+    ImGui::SetItemTooltip("%s", TR("Para usar um perfil que está numa pasta da nuvem (Google Drive, OneDrive, "
+                                   "Dropbox), por exemplo um perfil movido em outro PC."));
 
     const bool isPadrao = m_selected.empty();
     ImGui::SameLine();
     ImGui::BeginDisabled(m_selected == current);
     if (ImGui::Button(TR("Usar este perfil"))) {
-        user_profiles::Use(m_context, m_selected);
+        user_profiles::RequestUse(m_context, m_selected);
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -216,6 +277,16 @@ void ProfilesSettingsView::Display() {
         user_profiles::SetPhoto(m_context, m_selected, {}, error);
         m_avatars.Clear();
     }
+    ImGui::SameLine();
+    if (ImGui::Button(fmt::format("{} {}", ICON_MS_CLOUD, TR("Mover perfil...")).c_str())) {
+        m_dialog = Dialog::Move;
+        m_openDialog = true;
+        m_error.clear();
+        m_moveDestParent.clear();
+        user_profiles::FolderStats(m_context, m_selected, m_moveBytes, m_moveSaveStates);
+    }
+    ImGui::SetItemTooltip("%s", TR("Leva o perfil para outra pasta, por exemplo do Google Drive, para usá-lo em "
+                                   "mais de um PC."));
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Text, kColDanger);
     if (ImGui::Button(TR("Apagar"))) {
@@ -257,6 +328,12 @@ void ProfilesSettingsView::DrawDialog() {
         ImGui::CloseCurrentPopup();
     };
 
+    if (m_dialog == Dialog::Move) {
+        DrawMoveDialog();
+        ImGui::EndPopup();
+        return;
+    }
+
     if (m_dialog == Dialog::Remove) {
         ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
         ImGui::TextUnformatted(TR("Apagar perfil"));
@@ -266,6 +343,11 @@ void ProfilesSettingsView::DrawDialog() {
         ImGui::Text(TR("Apagar o perfil \"%s\"? Todos os saves dele (memória interna, cartucho e estados salvos) "
                        "serão apagados e não poderão ser recuperados."),
                     m_selected.c_str());
+        if (user_profiles::IsExternal(m_context, m_selected)) {
+            ImGui::TextColored(kColDanger, "%s",
+                               TR("Este perfil está fora da pasta do Visionmir: os arquivos também serão apagados de "
+                                  "lá (e da nuvem, se for uma pasta sincronizada)."));
+        }
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         const float bw = fontSize * 6.5f;
@@ -369,6 +451,111 @@ void ProfilesSettingsView::DrawDialog() {
     ImGui::PopStyleColor(2);
     ImGui::EndDisabled();
     ImGui::EndPopup();
+}
+
+// Visionmir: "Mover perfil" (to a cloud folder, or back to the Visionmir folder)
+void ProfilesSettingsView::DrawMoveDialog() {
+    const YmirImGuiData *imguiData = GetYmirImGuiData();
+    const float fontSize = ImGui::GetFontSize();
+    const float wrapW = fontSize * 26.0f;
+    auto close = [&] {
+        m_dialog = Dialog::None;
+        ImGui::CloseCurrentPopup();
+    };
+    const bool external = user_profiles::IsExternal(m_context, m_selected);
+
+    ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
+    ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("Mover perfil \"{}\"")), m_selected).c_str());
+    ImGui::PopFont();
+    ImGui::Spacing();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrapW);
+    ImGui::TextColored(kColMuted, "%s",
+                       TR("Escolha uma pasta do Google Drive, OneDrive ou Dropbox para usar este perfil em mais de um "
+                          "PC. Saves, save states, cheats, configurações de jogo e a foto vão juntos."));
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+
+    const float col = fontSize * 6.0f;
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextColored(kColMuted, "%s", TR("Agora em"));
+    ImGui::SameLine(col);
+    ImGui::TextUnformatted(external ? ToUTF8(m_context.profile.GetUserProfileFolder(m_selected).make_preferred()).c_str()
+                                    : fmt::format("Save\\Profiles\\{}\\", m_selected).c_str());
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextColored(kColMuted, "%s", TR("Mover para"));
+    ImGui::SameLine(col);
+    {
+        const std::string dest =
+            m_moveDestParent.empty()
+                ? std::string{TR("(escolha uma pasta)")}
+                : ToUTF8((m_moveDestParent / std::filesystem::path{std::u8string{m_selected.begin(), m_selected.end()}})
+                             .make_preferred());
+        const char *pickLabel = TR("Escolher pasta...");
+        const float pickW = ImGui::CalcTextSize(pickLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        const float boxW = wrapW - col - pickW - ImGui::GetStyle().ItemSpacing.x;
+        ImGui::PushStyleColor(ImGuiCol_Text, m_moveDestParent.empty() ? kColMuted : kColAccent);
+        ImGui::SetNextItemWidth(boxW);
+        std::string shown = dest;
+        ImGui::InputText("##dest", shown.data(), shown.size() + 1, ImGuiInputTextFlags_ReadOnly);
+        ImGui::PopStyleColor();
+        ImGui::SameLine();
+        if (ImGui::Button(pickLabel)) {
+            PickFolder(FolderPurpose::MoveDestination);
+        }
+    }
+
+    ImGui::TextColored(kColMuted, "%s", TR("Tamanho"));
+    ImGui::SameLine(col);
+    ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("{:.0f} MB ({} save states)")),
+                                       static_cast<double>(m_moveBytes) / (1024.0 * 1024.0), m_moveSaveStates)
+                               .c_str());
+    ImGui::Spacing();
+
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrapW);
+    ImGui::TextColored(ImVec4(0.85f, 0.62f, 0.10f, 1.0f), "%s",
+                       TR("Não jogue com este perfil em dois PCs ao mesmo tempo: um save pode apagar o outro."));
+    if (!m_error.empty()) {
+        ImGui::TextColored(kColDanger, "%s", m_error.c_str());
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+
+    if (external) {
+        ImGui::AlignTextToFramePadding();
+        if (ImGui::TextLink(TR("Voltar para a pasta do Visionmir"))) {
+            std::string error;
+            if (user_profiles::MoveBack(m_context, m_selected, error)) {
+                m_avatars.Clear();
+                close();
+                return;
+            }
+            m_error = error;
+        }
+        ImGui::SameLine();
+    }
+    const float bw = fontSize * 6.5f;
+    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(),
+                                  ImGui::GetWindowContentRegionMax().x - bw * 2 - ImGui::GetStyle().ItemSpacing.x));
+    if (ImGui::Button(TR("Cancelar"), ImVec2(bw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        close();
+        return;
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(m_moveDestParent.empty());
+    ImGui::PushStyleColor(ImGuiCol_Button, kColAccent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kColAccentHover);
+    if (ImGui::Button(TR("Mover"), ImVec2(bw, 0))) {
+        std::string error;
+        if (user_profiles::Move(m_context, m_selected, m_moveDestParent, error)) {
+            m_avatars.Clear();
+            close();
+        } else {
+            m_error = error;
+        }
+    }
+    ImGui::PopStyleColor(2);
+    ImGui::EndDisabled();
 }
 
 } // namespace app::ui

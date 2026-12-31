@@ -133,7 +133,25 @@ void Profile::SetUserProfile(std::string name) {
     m_userProfile = std::move(name);
 }
 
+void Profile::SetExternalFolder(const std::string &name, const std::filesystem::path &folder) {
+    if (folder.empty()) {
+        m_externalFolders.erase(name);
+    } else {
+        m_externalFolders[name] = folder;
+    }
+}
+
+std::filesystem::path Profile::GetExternalFolder(const std::string &name) const {
+    if (auto it = m_externalFolders.find(name); it != m_externalFolders.end()) {
+        return it->second;
+    }
+    return {};
+}
+
 std::filesystem::path Profile::GetUserProfileFolder(const std::string &name) const {
+    if (auto it = m_externalFolders.find(name); it != m_externalFolders.end()) {
+        return it->second;
+    }
     return m_profilePath / "Save" / "Profiles" / std::filesystem::path{std::u8string{name.begin(), name.end()}};
 }
 

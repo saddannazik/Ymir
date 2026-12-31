@@ -24,7 +24,7 @@ private:
     bool m_selectedValid = false;
 
     // "Novo perfil" / "Renomear" dialog
-    enum class Dialog { None, Create, Rename, Remove };
+    enum class Dialog { None, Create, Rename, Remove, Move };
     Dialog m_dialog = Dialog::None;
     bool m_openDialog = false;
     char m_name[64] = {};
@@ -42,6 +42,18 @@ private:
     static void OnPhotoPickError(void *userdata, const char *message, int filter);
 
     void DrawDialog();
+    void DrawMoveDialog();
+
+    // Visionmir: folder picked for "Mover perfil" (destination) or "Abrir perfil de uma pasta"
+    enum class FolderPurpose { MoveDestination, OpenProfile };
+    FolderPurpose m_folderPurpose = FolderPurpose::MoveDestination;
+    std::filesystem::path m_pickedFolder;
+    bool m_hasFolderPick = false;
+    std::filesystem::path m_moveDestParent;
+    uintmax_t m_moveBytes = 0;
+    int m_moveSaveStates = 0;
+    void PickFolder(FolderPurpose purpose);
+    static void OnFolderPicked(void *userdata, std::filesystem::path folder, int filter);
 };
 
 } // namespace app::ui

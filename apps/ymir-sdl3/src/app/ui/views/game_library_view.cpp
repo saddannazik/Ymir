@@ -1582,7 +1582,7 @@ void GameLibraryView::DrawHeader(int visibleCount) {
                 const ImVec2 pos = ImGui::GetCursorScreenPos();
                 const float h = fontSize * 1.8f;
                 if (ImGui::Selectable("##p", name == profileName, 0, ImVec2(fontSize * 12.0f, h))) {
-                    user_profiles::Use(m_context, name);
+                    user_profiles::RequestUse(m_context, name);
                 }
                 const ImVec2 next = ImGui::GetCursorScreenPos();
                 ImGui::SetCursorScreenPos(pos);
@@ -3404,6 +3404,68 @@ void GameLibraryView::DrawCoverPicker() {
         }
         ImGui::CloseCurrentPopup();
     }
+    ImGui::EndPopup();
+}
+
+// Visionmir: "Perfil aberto em outro PC"
+void GameLibraryView::DrawProfileLockAsk() {
+    auto &ask = m_context.profileLockAsk;
+    static constexpr const char *kPopupId = "##perfil_outro_pc";
+    if (ask.name.empty()) {
+        return;
+    }
+    if (!ImGui::IsPopupOpen(kPopupId)) {
+        ImGui::OpenPopup(kPopupId);
+    }
+    const float fontSize = ImGui::GetFontSize();
+    const auto &palette = theme::Current();
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal(kPopupId, nullptr,
+                                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+                                    ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize)) {
+        return;
+    }
+    const float wrapW = fontSize * 24.0f;
+    const float avatar = fontSize * 3.0f;
+    m_avatars.Draw(ask.name, avatar);
+    ImGui::SameLine(0.0f, fontSize * 0.8f);
+    ImGui::BeginGroup();
+    ImGui::Dummy(ImVec2(0.0f, (avatar - fontSize * 2.6f) * 0.5f));
+    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.15f);
+    ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("O perfil \"{}\" parece aberto em outro PC")), ask.name).c_str());
+    ImGui::PopFont();
+    ImGui::TextDisabled("%s", fmt::format(fmt::runtime(TR("{}, desde {}")), ask.pc, ask.since).c_str());
+    ImGui::EndGroup();
+    ImGui::Spacing();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrapW);
+    ImGui::TextUnformatted(TR("Se você jogar nos dois ao mesmo tempo, um save pode apagar o outro. Feche o Visionmir no "
+                              "outro PC e espere a nuvem terminar de sincronizar."));
+    ImGui::TextDisabled("%s", TR("Se o outro PC desligou sem fechar o Visionmir, pode abrir sem medo."));
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const char *padraoLabel = TR("Usar o perfil Padrão");
+    const char *openLabel = TR("Abrir mesmo assim");
+    const float buttonsW = ImGui::CalcTextSize(padraoLabel).x + ImGui::CalcTextSize(openLabel).x +
+                           style.FramePadding.x * 4.0f + style.ItemSpacing.x;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, wrapW - buttonsW));
+    if (ImGui::Button(padraoLabel)) {
+        ask = {};
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    ImGui::PushStyleColor(ImGuiCol_Button, palette.accent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, palette.accentBright);
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, palette.accent);
+    ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32_WHITE);
+    if (ImGui::Button(openLabel)) {
+        const std::string name = ask.name;
+        ask = {};
+        ImGui::CloseCurrentPopup();
+        user_profiles::Use(m_context, name);
+    }
+    ImGui::PopStyleColor(4);
     ImGui::EndPopup();
 }
 

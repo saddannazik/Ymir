@@ -60,6 +60,9 @@ public:
     /// @brief Visionmir: draws that box, if it's showing. Call once per frame, after the windows.
     void DrawLaunchSplash();
 
+    /// @brief Visionmir: "Perfil aberto em outro PC" (a profile that seems to be open on another PC). Every frame.
+    void DrawProfileLockAsk();
+
     /// @brief Visionmir: draws the game's cover (the same one the library shows) at the cursor, fitted inside `size`,
     /// and returns the game's name as shown in the library. Used by the Cheats window.
     std::string DrawGameCover(const std::filesystem::path &discPath, ImVec2 size);

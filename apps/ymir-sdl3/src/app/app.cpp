@@ -734,6 +734,8 @@ void App::RunEmulator() {
 
     m_updateCheckerService.Start(m_context, m_settings, [&] { m_windowManagerService.UpdateWindow().Open = true; });
     ScopeGuard sgStopUpdateCheckerThread{[&] { m_updateCheckerService.Stop(); }};
+    // Visionmir: removes the "em uso" mark of the profile when Visionmir closes
+    ScopeGuard sgReleaseProfileLock{[&] { user_profiles::ReleaseLock(m_context); }};
 
     ScopeGuard sgStopDiscordRPC{[&] { m_discordRPCService.Stop(); }};
 
@@ -3515,6 +3517,7 @@ void App::RunEmulator() {
             m_windowManagerService.DrawWindows();
             m_windowManagerService.DrawGenericModal();
             m_gameLibraryView.DrawLaunchSplash();
+            m_gameLibraryView.DrawProfileLockAsk(); // Visionmir: "Perfil aberto em outro PC"
 
             auto *viewport = ImGui::GetMainViewport();
 

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <filesystem>
+#include <map>
 #include <string>
 
 namespace app {
@@ -76,8 +77,15 @@ public:
         return m_userProfile;
     }
 
-    // Folder of a user profile: <profile>/Save/Profiles/<name>/
+    // Folder of a user profile: <profile>/Save/Profiles/<name>/, or the folder it was moved to (e.g. in the cloud)
     std::filesystem::path GetUserProfileFolder(const std::string &name) const;
+
+    // Visionmir: profiles kept outside the Visionmir folder (name -> folder); set by user_profiles
+    void SetExternalFolder(const std::string &name, const std::filesystem::path &folder);
+    std::filesystem::path GetExternalFolder(const std::string &name) const;
+    const std::map<std::string, std::filesystem::path> &GetExternalFolders() const {
+        return m_externalFolders;
+    }
 
     // Whether a path type belongs to the saves (separate for each user profile)
     static bool IsSavePath(ProfilePath profPath);
@@ -85,6 +93,7 @@ public:
 private:
     std::filesystem::path m_profilePath;
     std::string m_userProfile;
+    std::map<std::string, std::filesystem::path> m_externalFolders;
 
     std::array<std::filesystem::path, static_cast<size_t>(ProfilePath::_Count)> m_pathOverrides;
 };

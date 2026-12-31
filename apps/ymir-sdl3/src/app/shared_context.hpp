@@ -135,6 +135,14 @@ namespace grp {
 struct SharedContext {
     // Visionmir: set by the Home button; the app closes the game and shows the game library
     bool homeRequested = false;
+
+    // Visionmir: a profile that seems to be open on another PC, waiting for the user's answer ("Perfil aberto em
+    // outro PC"); empty name = nothing to ask
+    struct ProfileLockAsk {
+        std::string name;
+        std::string pc;
+        std::string since;
+    } profileLockAsk;
     // Visionmir: cheats of the game being played (only touched by the emulator thread; the GUI sends new lists with
     // RunFunction events)
     std::vector<cheats::Op> activeCheats;
