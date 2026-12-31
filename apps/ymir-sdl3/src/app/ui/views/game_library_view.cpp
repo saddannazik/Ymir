@@ -1689,6 +1689,15 @@ void GameLibraryView::DrawHeader(int visibleCount) {
                                        "Os jogos seguem a opção deles."));
     };
 
+    // Visionmir: F11 turns the library's full screen on and off, Esc leaves it (not while typing in the search box)
+    if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId) &&
+        (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || !ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow))) {
+        if (ImGui::IsKeyPressed(ImGuiKey_F11, false) ||
+            (m_libraryFullScreen && ImGui::IsKeyPressed(ImGuiKey_Escape, false))) {
+            m_fullScreenToggleRequested = true;
+        }
+    }
+
     if (leftEnd + gap * 2.0f + fullScreenW + rightWidth <= headerStartX + headerWidth) {
         // Everything fits on one line: the button in the middle of the free space, the right part at the right edge
         const float rightStart = headerStartX + headerWidth - rightWidth;

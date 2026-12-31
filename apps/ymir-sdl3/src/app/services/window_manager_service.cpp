@@ -68,9 +68,7 @@ void WindowManagerService::DrawWindows() {
     m_gameConfigWindow.Sync();
     m_gameConfigWindow.Display();
     m_aboutWindow.Display();
-#if Ymir_ENABLE_UPDATE_CHECKS
-    m_updateOnboardingWindow.Display();
-#endif
+    m_updateOnboardingWindow.Display(); // Visionmir: update checks are always available
     m_updateWindow.Display();
 }
 

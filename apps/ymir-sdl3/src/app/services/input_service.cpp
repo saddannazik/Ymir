@@ -44,7 +44,9 @@ InputService::InputService(SharedContext &context, Settings &settings, InputServ
                                            ImGui::SetNextFrameWantCaptureMouse(false);
                                        });
         inputContext.SetTriggerHandler(actions::general::ToggleFullScreen, [&](void *, const input::InputElement &) {
-            // Visionmir: in the library this is the library's own full screen (the app remembers it)
+            if (m_context.libraryVisible) {
+                return; // Visionmir: the library handles F11 itself (its own full screen)
+            }
             m_settings.video.fullScreen = !m_settings.video.fullScreen;
             m_settings.MakeDirty();
         });

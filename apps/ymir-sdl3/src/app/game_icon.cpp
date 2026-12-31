@@ -156,7 +156,8 @@ bool MakeGameIcon(const std::filesystem::path &coverPath, const std::filesystem:
 
     constexpr int kSize = 256;
     const float side = static_cast<float>(std::min(w, h));
-    Image icon = Resample(cover, (w - side) * 0.5f, (h - side) * 0.5f, side, side, kSize, kSize);
+    // Tall covers (US/European) are cut closer to the top, where the title usually is
+    Image icon = Resample(cover, (w - side) * 0.5f, (h - side) * 0.15f, side, side, kSize, kSize);
     {
         const float radius = kSize * 0.08f;
         for (int y = 0; y < kSize; ++y) {
@@ -180,7 +181,7 @@ bool MakeGameIcon(const std::filesystem::path &coverPath, const std::filesystem:
                                                 static_cast<int>(seal.size()), &sw, &sh, &sc, 4);
             if (sp && sw > 0 && sh > 0) {
                 const Image sealImg = FromRGBA8(sp, sw, sh);
-                const int sealSize = static_cast<int>(kSize * 0.40f);
+                const int sealSize = static_cast<int>(kSize * 0.32f);
                 const int border = std::max(3, kSize / 64);
                 const int margin = kSize / 40;
                 const int boxSize = sealSize + border * 2;

@@ -80,8 +80,14 @@ void UpdateCheckerService::ThreadLoop(SharedContext &context, Settings &settings
             context.updates.latestStable = result.updateInfo;
             devlog::info<grp::updater>("Visionmir latest version: {}", result.updateInfo.version.to_string());
         } else if (showMessages) {
-            context.DisplayMessage(
-                fmt::format(fmt::runtime(TR("Não foi possível procurar atualizações: {}")), result.errorMessage));
+            // Visionmir: a plain message instead of the technical one (which is in English)
+            devlog::info<grp::updater>("Update check failed: {}", result.errorMessage);
+            if (result.errorMessage.find("tag_name") != std::string::npos) {
+                context.DisplayMessage(TR("Ainda não há nenhuma versão do Visionmir publicada no GitHub."));
+            } else {
+                context.DisplayMessage(
+                    TR("Não foi possível procurar atualizações. Confira a internet e tente de novo mais tarde."));
+            }
         }
 
         if (result && result.updateInfo.version > currVersion) {

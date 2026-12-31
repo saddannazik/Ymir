@@ -895,6 +895,8 @@ T += [
 ('Velocidade', 'Speed', 'Velocidad'),
 ('pausado', 'paused', 'en pausa'),
 ('{} fps, {} draws', '{} fps, {} draws', '{} fps, {} dibujos'),
+('Ainda não há nenhuma versão do Visionmir publicada no GitHub.', "There's no Visionmir version published on GitHub yet.", 'Todavía no hay ninguna versión de Visionmir publicada en GitHub.'),
+('Não foi possível procurar atualizações. Confira a internet e tente de novo mais tarde.', "Couldn't check for updates. Check your Internet connection and try again later.", 'No se pudo buscar actualizaciones. Revisa tu conexión a internet e inténtalo más tarde.'),
 ]
 
 

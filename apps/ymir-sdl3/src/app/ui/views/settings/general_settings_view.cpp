@@ -172,9 +172,7 @@ void GeneralSettingsView::Display() {
     ImGui::PopFont();
 
     // Visionmir: only Visionmir's own releases on GitHub (no Ymir updates, no development builds)
-#if Ymir_ENABLE_UPDATE_CHECKS
     MakeDirty(ImGui::Checkbox(TR("Procurar atualizações ao abrir"), &settings.checkForUpdates));
-#endif
     if (ImGui::Button(TR("Procurar agora"))) {
         m_context.EnqueueEvent(events::gui::CheckForUpdates());
     }

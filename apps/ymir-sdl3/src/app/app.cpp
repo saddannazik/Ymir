@@ -710,18 +710,16 @@ void App::RunEmulator() {
     {
         const auto updatesPath = m_context.profile.GetPath(ProfilePath::PersistentState) / "updates";
 
-#if Ymir_ENABLE_UPDATE_CHECKS
-        // Check if user has opted in or out of automatic updates
+        // Check if user has opted in or out of automatic updates (Visionmir: always, whatever the build option)
         // Visionmir: asks again once, even for those who already answered in Ymir
         const auto onboardedPath = updatesPath / ".onboarded-visionmir";
         const bool onboarded = std::filesystem::is_regular_file(onboardedPath);
         if (!onboarded) {
             m_windowManagerService.UpdateOnboardingWindow().Open = true;
         }
-#endif
 
         // Start update checker thread and fire update check immediately if configured to do so
-        if (Ymir_ENABLE_UPDATE_CHECKS && settings.general.checkForUpdates) {
+        if (settings.general.checkForUpdates) {
             m_updateCheckerService.CheckForUpdates(false);
         } else {
             // Load cached results if available
@@ -1830,9 +1828,8 @@ void App::RunEmulator() {
                 // Handle ESC key press actions
                 if (evt.key.scancode == SDL_SCANCODE_ESCAPE && evt.key.down) {
                     // Leave full screen while not focused on ImGui windows
-                    // (Visionmir: in the library, also when it has the focus, unless typing in the search box)
-                    if ((!io.WantCaptureKeyboard || (m_showGameLibrary && !io.WantTextInput)) &&
-                        settings.video.fullScreen) {
+                    // (Visionmir: the library handles Esc itself, see GameLibraryView::Display)
+                    if (!io.WantCaptureKeyboard && !m_showGameLibrary && settings.video.fullScreen) {
                         settings.video.fullScreen = false;
                         settings.MakeDirty();
                     }
