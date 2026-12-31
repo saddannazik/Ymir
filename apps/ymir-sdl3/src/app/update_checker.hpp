@@ -11,6 +11,15 @@ namespace app {
 enum class ReleaseChannel { Stable, Rolling };
 enum class UpdateCheckMode { Offline, Online, OnlineNoCache };
 
+/// @brief Visionmir: a version as shown to the user ("1.1" instead of "1.1.0").
+inline std::string VisionmirVersionText(const semver::version<> &v) {
+    std::string text = std::to_string(v.major()) + "." + std::to_string(v.minor());
+    if (v.patch() != 0) {
+        text += "." + std::to_string(v.patch());
+    }
+    return text;
+}
+
 struct UpdateInfo {
     semver::version<> version;
     std::chrono::seconds timestamp;

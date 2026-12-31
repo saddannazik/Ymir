@@ -1,6 +1,7 @@
 #include "update_checker.hpp"
 
 #include <app/profile.hpp>
+#include <app/visionmir_version.hpp>
 #include <util/std_lib.hpp>
 
 #include <ymir/core/types.hpp>
@@ -9,6 +10,8 @@
 #include <nlohmann/json.hpp>
 #include <semver.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <optional>
 #include <regex>
@@ -71,6 +74,23 @@ static constexpr std::string_view GetAssetPrefix() {
     return "ymir-macos-arm64-";
     #endif
 #endif
+    return {};
+}
+
+// Visionmir: the release's ZIP (an asset whose name starts with "Visionmir" and ends with ".zip")
+static std::string FindVisionmirDownload(const nlohmann::json &release) {
+    auto lower = [](std::string s) {
+        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return s;
+    };
+    if (release.contains("assets") && release["assets"].is_array()) {
+        for (const auto &asset : release["assets"]) {
+            const std::string name = lower(asset.value("name", std::string{}));
+            if (name.starts_with("visionmir") && name.ends_with(".zip") && asset.value("state", std::string{}) == "uploaded") {
+                return asset.value("browser_download_url", std::string{});
+            }
+        }
+    }
     return {};
 }
 
@@ -157,8 +177,8 @@ UpdateResult UpdateChecker::Check(ReleaseChannel channel, std::filesystem::path 
     std::filesystem::path updateFileName;
     switch (channel) {
     case ReleaseChannel::Stable:
-        url = "https://api.github.com/repos/ymir-emu/Ymir/releases/latest";
-        updateFileName = "stable.json";
+        url = Visionmir_RELEASES_API; // Visionmir: only Visionmir's own releases
+        updateFileName = "visionmir.json";
         break;
     case ReleaseChannel::Rolling:
         url = "https://api.github.com/repos/ymir-emu/Ymir/releases";
@@ -231,17 +251,24 @@ UpdateResult UpdateChecker::Check(ReleaseChannel channel, std::filesystem::path 
                     "Could not retrieve latest stable version information: \"tag_name\" not found in response");
             }
             auto value = res["tag_name"].get<std::string>();
-            if (value.starts_with("v")) {
+            if (value.starts_with("v") || value.starts_with("V")) {
                 value = value.substr(1);
+            }
+            // Visionmir: tags like "1.1" become "1.1.0"
+            if (std::count(value.begin(), value.end(), '.') == 1) {
+                value += ".0";
             }
 
             if (!semver::parse(value, info.version)) {
                 return UpdateResult::Failed(fmt::format("Could not parse {} as semantic version", value));
             }
 
-            // Find matching download
-            info.downloadURL = FindDownload(res);
+            // Find matching download (Visionmir: the ZIP, or the release page if there's none)
             info.releaseNotesURL = res.at("html_url");
+            info.downloadURL = FindVisionmirDownload(res);
+            if (info.downloadURL.empty()) {
+                info.downloadURL = info.releaseNotesURL;
+            }
         } else { // channel == ReleaseChannel::Rolling
             // Builds don't all finish at the same time.
             constexpr size_t kPageSize = 10;

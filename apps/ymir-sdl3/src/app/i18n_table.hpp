@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 778> kTable{{
+inline constexpr std::array<Entry, 796> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -791,6 +791,24 @@ inline constexpr std::array<Entry, 778> kTable{{
     {"personalizado", "custom", "personalizado"},
     {"Só o que estiver diferente de \"Usar o padrão\" muda neste jogo. O resto segue as Configurações.", "Only what differs from \"Use default\" changes for this game. Everything else follows the Settings.", "Solo lo que no sea \"Usar el predeterminado\" cambia en este juego. Lo demás sigue la Configuración."},
     {"Com o jogo aberto, Cartucho, Região e Cache do SH-2 pedem um reset para valer. As outras mudam na hora.", "With the game running, Cartridge, Region and SH-2 cache need a reset to take effect. The others change right away.", "Con el juego abierto, Cartucho, Región y Caché del SH-2 necesitan un reinicio. Las demás cambian al instante."},
+    {"Procurando atualizações...", "Checking for updates...", "Buscando actualizaciones..."},
+    {"Não foi possível procurar atualizações: {}", "Couldn't check for updates: {}", "No se pudo buscar actualizaciones: {}"},
+    {"Versão {} do Visionmir disponível", "Visionmir version {} available", "Versión {} de Visionmir disponible"},
+    {"Atualização disponível", "Update available", "Actualización disponible"},
+    {"Nova versão do Visionmir", "New Visionmir version", "Nueva versión de Visionmir"},
+    {"Saiu uma versão nova no GitHub.", "A new version is out on GitHub.", "Salió una versión nueva en GitHub."},
+    {"Sua versão", "Your version", "Tu versión"},
+    {"Nova versão", "New version", "Nueva versión"},
+    {"Ver novidades", "What's new", "Ver novedades"},
+    {"O Visionmir pode verificar, ao abrir, se saiu uma versão nova.", "Visionmir can check for a new version when it starts.", "Visionmir puede comprobar al abrirse si salió una versión nueva."},
+    {"Precisa de internet e acessa só a página do Visionmir no github.com.", "Needs the Internet and only reaches the Visionmir page on github.com.", "Necesita internet y solo accede a la página de Visionmir en github.com."},
+    {"Dá para mudar depois em Configurações → Geral.", "You can change this later in Settings → General.", "Puedes cambiarlo después en Configuración → General."},
+    {"Decidir depois", "Decide later", "Decidir después"},
+    {"Confirmar", "Confirm", "Confirmar"},
+    {"Atualizações do Visionmir", "Visionmir updates", "Actualizaciones de Visionmir"},
+    {"Última versão:", "Latest version:", "Última versión:"},
+    {"Novidades", "What's new", "Novedades"},
+    {"Atualização para a versão {} disponível.", "Update to version {} available.", "Actualización a la versión {} disponible."},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

@@ -712,7 +712,8 @@ void App::RunEmulator() {
 
 #if Ymir_ENABLE_UPDATE_CHECKS
         // Check if user has opted in or out of automatic updates
-        const auto onboardedPath = updatesPath / ".onboarded";
+        // Visionmir: asks again once, even for those who already answered in Ymir
+        const auto onboardedPath = updatesPath / ".onboarded-visionmir";
         const bool onboarded = std::filesystem::is_regular_file(onboardedPath);
         if (!onboarded) {
             m_windowManagerService.UpdateOnboardingWindow().Open = true;
@@ -727,10 +728,6 @@ void App::RunEmulator() {
             if (auto result =
                     m_context.updateChecker.Check(ReleaseChannel::Stable, updatesPath, UpdateCheckMode::Offline)) {
                 m_context.updates.latestStable = result.updateInfo;
-            }
-            if (auto result =
-                    m_context.updateChecker.Check(ReleaseChannel::Rolling, updatesPath, UpdateCheckMode::Offline)) {
-                m_context.updates.latestRolling = result.updateInfo;
             }
         }
     }

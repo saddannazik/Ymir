@@ -1,5 +1,11 @@
 #include "general_settings_view.hpp"
 
+#include <fmt/format.h>
+
+#include <app/update_checker.hpp>
+
+#include <app/ui/theme.hpp>
+
 #include <app/i18n.hpp>
 #include <app/events/emu_event_factory.hpp>
 #include <app/events/gui_event_factory.hpp>
@@ -162,66 +168,48 @@ void GeneralSettingsView::Display() {
     // -----------------------------------------------------------------------------------------------------------------
 
     ImGui::PushFont(imguiData->fonts.sansSerif.bold, imguiData->fontSizes.large);
-    ImGui::SeparatorText(TR("Atualizações do Ymir"));
+    ImGui::SeparatorText(TR("Atualizações do Visionmir"));
     ImGui::PopFont();
 
+    // Visionmir: only Visionmir's own releases on GitHub (no Ymir updates, no development builds)
 #if Ymir_ENABLE_UPDATE_CHECKS
     MakeDirty(ImGui::Checkbox(TR("Procurar atualizações ao abrir"), &settings.checkForUpdates));
 #endif
-    MakeDirty(ImGui::Checkbox(TR("Incluir versões de desenvolvimento"), &settings.includeRollingBuilds));
-    widgets::ExplanationTooltip(TR("Ligado, também avisa quando houver novas versões de desenvolvimento do Ymir."));
     if (ImGui::Button(TR("Procurar agora"))) {
         m_context.EnqueueEvent(events::gui::CheckForUpdates());
     }
-    ImGui::TextUnformatted(TR("Versões mais recentes:"));
-    if (ImGui::BeginTable("updates", 3, ImGuiTableFlags_SizingFixedFit)) {
+    ImGui::SameLine();
+    {
         std::unique_lock lock{m_context.locks.updates};
-        auto version = [&](const char *name, const std::optional<UpdateInfo> &ver) {
-            ImGui::PushID(name);
-
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::Text(TR("%s"), name);
-
-            ImGui::TableNextColumn();
-            if (ver) {
-                if (m_context.updates.inProgress) {
-                    ImGui::TextUnformatted(TR("Procurando..."));
-                } else {
-                    ImGui::Text(TR("%s"), ver->version.to_string().c_str());
-                }
-                ImGui::TableNextColumn();
-                if (!ver->releaseNotesURL.empty()) {
-                    if (ImGui::SmallButton(TR("Notas da versão"))) {
-                        SDL_OpenURL(ver->releaseNotesURL.c_str());
-                    }
-                }
-                if (!ver->downloadURL.empty()) {
-                    if (!ver->releaseNotesURL.empty()) {
-                        ImGui::SameLine();
-                    }
-                    if (ImGui::SmallButton(TR("Baixar"))) {
-                        SDL_OpenURL(ver->downloadURL.c_str());
-                    }
-                }
-            } else {
-                ImGui::TextUnformatted(TR("Não verificado"));
+        const auto &latest = m_context.updates.latestStable;
+        ImGui::AlignTextToFramePadding();
+        if (m_context.updates.inProgress) {
+            ImGui::TextDisabled("%s", TR("Procurando..."));
+        } else if (latest) {
+            ImGui::TextDisabled("%s", TR("Última versão:"));
+            ImGui::SameLine();
+            ImGui::TextUnformatted(VisionmirVersionText(latest->version).c_str());
+            if (!latest->releaseNotesURL.empty()) {
+                ImGui::SameLine();
+                ImGui::TextLinkOpenURL(TR("Novidades"), latest->releaseNotesURL.c_str());
             }
-
-            ImGui::PopID();
-        };
-        version(TR("Estável"), m_context.updates.latestStable);
-        version("Desenvolvimento", m_context.updates.latestRolling);
-
-        ImGui::EndTable();
+            if (!latest->downloadURL.empty()) {
+                ImGui::SameLine();
+                ImGui::TextLinkOpenURL(TR("Baixar"), latest->downloadURL.c_str());
+            }
+        } else {
+            ImGui::TextDisabled("%s", TR("Não verificado"));
+        }
     }
     {
         std::unique_lock lock{m_context.locks.targetUpdate};
         if (m_context.targetUpdate) {
-            ImGui::Text(TR("Atualização para v%s (canal %s) disponível."),
-                        m_context.targetUpdate->info.version.to_string().c_str(),
-                        (m_context.targetUpdate->channel == ReleaseChannel::Stable ? "stable" : "rolling"));
-        } else {
+            ImGui::PushStyleColor(ImGuiCol_Text, theme::Current().accent);
+            ImGui::TextUnformatted(fmt::format(fmt::runtime(TR("Atualização para a versão {} disponível.")),
+                                               VisionmirVersionText(m_context.targetUpdate->info.version))
+                                       .c_str());
+            ImGui::PopStyleColor();
+        } else if (m_context.updates.latestStable && !m_context.updates.inProgress) {
             ImGui::TextUnformatted(TR("Você já está usando a versão mais recente."));
         }
     }

@@ -10,7 +10,10 @@
 
 #include <util/os_features.hpp>
 
-#include <ymir/version.hpp>
+#include <app/i18n.hpp>
+#include <app/ui/theme.hpp>
+
+#include <fmt/format.h>
 
 #include <fstream>
 
@@ -19,12 +22,14 @@ namespace app::ui {
 UpdateOnboardingWindow::UpdateOnboardingWindow(SharedContext &context)
     : WindowBase(context) {
 
-    m_windowConfig.name = "Automatic update checks";
+    m_windowConfig.name = "Procurar atualizações";
     m_windowConfig.flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse;
     m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
+    m_checkForUpdates = true;
 }
 
 void UpdateOnboardingWindow::PrepareWindow() {
+    m_windowConfig.name = fmt::format("{}###update_onboarding_window", TR("Procurar atualizações"));
     auto *vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
@@ -32,43 +37,49 @@ void UpdateOnboardingWindow::PrepareWindow() {
 
 void UpdateOnboardingWindow::DrawContents() {
     const YmirImGuiData *imguiData = GetYmirImGuiData();
-    ImGui::PushTextWrapPos(450.0f * imguiData->displayScale);
+    const float wrapW = 420.0f * imguiData->displayScale;
+    ImGui::PushTextWrapPos(wrapW);
 
-    ImGui::TextUnformatted("Ymir can check for new versions automatically on startup.");
-    ImGui::TextUnformatted("This requires an Internet connection and will reach github.com to check for new versions.");
-    ImGui::TextUnformatted("Please make your choices below:");
-    ImGui::Checkbox("Check for updates on startup", &m_checkForUpdates);
-    widgets::ExplanationTooltip(
-        "Ymir will check for updates whenever it is launched, and notify you if a new version is available.\n"
-        "Upon accepting, Ymir will immediately check for updates if this option is enabled.");
-    ImGui::Checkbox("Update to rolling builds", &m_includeRollingBuilds);
-    widgets::ExplanationTooltip(
-        "Whenever Ymir checks for updates, it will also consider rolling builds.\n"
-        "Rolling builds include the latest features and bug fixes, but are work-in-progress and may contain bugs");
+    ImGui::TextUnformatted(TR("O Visionmir pode verificar, ao abrir, se saiu uma versão nova."));
+    ImGui::TextDisabled("%s", TR("Precisa de internet e acessa só a página do Visionmir no github.com."));
+    ImGui::Spacing();
+    ImGui::Checkbox(TR("Procurar atualizações ao abrir"), &m_checkForUpdates);
+    ImGui::TextDisabled("%s", TR("Dá para mudar depois em Configurações → Geral."));
+    ImGui::Spacing();
 
-    ImGui::NewLine();
-    ImGui::TextUnformatted("Choose Accept to apply these settings or Decide later to close this window now.\n"
-                           "If you choose to decide later, this popup will appear again on next startup.");
-
-    ImGui::Separator();
-    if (ImGui::Button("Accept")) {
+    const auto &palette = theme::Current();
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const char *laterLabel = TR("Decidir depois");
+    const char *okLabel = TR("Confirmar");
+    const float buttonsW = ImGui::CalcTextSize(laterLabel).x + ImGui::CalcTextSize(okLabel).x +
+                           style.FramePadding.x * 4.0f + style.ItemSpacing.x;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, wrapW - buttonsW - style.WindowPadding.x));
+    if (ImGui::Button(laterLabel)) {
+        Open = false;
+    }
+    ImGui::SameLine();
+    ImGui::PushStyleColor(ImGuiCol_Button, palette.accent);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, palette.accentBright);
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, palette.accent);
+    ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32_WHITE);
+    const bool confirm = ImGui::Button(okLabel);
+    ImGui::PopStyleColor(4);
+    if (confirm) {
         const auto updatesPath = m_context.profile.GetPath(ProfilePath::PersistentState) / "updates";
-        const auto onboardedPath = updatesPath / ".onboarded";
-        std::filesystem::create_directories(updatesPath);
+        const auto onboardedPath = updatesPath / ".onboarded-visionmir";
+        std::error_code ec{};
+        std::filesystem::create_directories(updatesPath, ec);
         std::ofstream{onboardedPath};
 
         util::os::SetFileHidden(onboardedPath, true);
 
         auto &settings = m_context.serviceLocator.GetRequired<Settings>();
         settings.general.checkForUpdates = m_checkForUpdates;
-        settings.general.includeRollingBuilds = m_includeRollingBuilds;
+        settings.general.includeRollingBuilds = false;
+        settings.MakeDirty();
         if (m_checkForUpdates) {
             m_context.EnqueueEvent(events::gui::CheckForUpdates());
         }
-        Open = false;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Decide later")) {
         Open = false;
     }
 
