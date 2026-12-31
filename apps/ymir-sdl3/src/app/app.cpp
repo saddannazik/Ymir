@@ -2486,19 +2486,44 @@ void App::RunEmulator() {
         // shown, the window can be as small as the emulator allows (e.g. fitted to the game's image)
         // (the width follows what the library's top bar needs, which changes with the language, the profile name and
         // the "Tela cheia" button)
+        // Visionmir: to avoid the window shaking, a new minimum is applied only after it stays the same for a few
+        // frames, while no mouse button is held (e.g. not while dragging the window's edge), and small changes are
+        // ignored; going between the library and a game applies right away
         {
             static int lastMinW = -1;
             static int lastMinH = -1;
+            static bool lastLibrary = false;
+            static int candidateW = -1;
+            static int stableFrames = 0;
             int minW = 0;
             int minH = 0;
             if (m_showGameLibrary) {
                 const float scale = m_imguiData.displayScale;
-                minW = std::max((int)(1040.0f * scale), (int)std::ceil(m_gameLibraryView.MinWindowWidth()));
+                const int measured = (int)std::ceil(m_gameLibraryView.MinWindowWidth() / 8.0f) * 8;
+                minW = std::max((int)(1040.0f * scale), measured);
                 minH = (int)(640.0f * scale);
             }
-            if (minW != lastMinW || minH != lastMinH) {
+            bool apply = false;
+            if (m_showGameLibrary != lastLibrary || lastMinW < 0) {
+                apply = true;
+            } else if (m_showGameLibrary && std::abs(minW - lastMinW) > 8) {
+                if (minW != candidateW) {
+                    candidateW = minW;
+                    stableFrames = 0;
+                } else if (++stableFrames >= 15) {
+                    float mx = 0.0f, my = 0.0f;
+                    apply = SDL_GetGlobalMouseState(&mx, &my) == 0;
+                }
+            } else {
+                candidateW = -1;
+                stableFrames = 0;
+            }
+            if (apply && (minW != lastMinW || minH != lastMinH || m_showGameLibrary != lastLibrary)) {
                 lastMinW = minW;
                 lastMinH = minH;
+                lastLibrary = m_showGameLibrary;
+                candidateW = -1;
+                stableFrames = 0;
                 SDL_SetWindowMinimumSize(screen.window, minW, minH);
             }
         }
