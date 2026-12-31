@@ -55,13 +55,13 @@ namespace {
     }
 
     // Pink button in the Saturn Branco mode, accent-colored in the others
-    bool AccentButton(const char *label) {
+    bool AccentButton(const char *label, ImVec2 size = ImVec2(0.0f, 0.0f)) {
         const auto &p = theme::Current();
         ImGui::PushStyleColor(ImGuiCol_Button, p.accent);
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, p.accentBright);
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, p.accent);
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
-        const bool clicked = ImGui::Button(label);
+        const bool clicked = ImGui::Button(label, size);
         ImGui::PopStyleColor(4);
         return clicked;
     }
@@ -93,6 +93,7 @@ void CheatsWindow::OpenFor(const std::filesystem::path &discPath) {
     }
     m_target = discPath;
     m_data = cheats::Load(FileFor(discPath));
+    m_saved = m_data;
     m_selected = -1;
     Open = true;
     RequestFocus();
@@ -133,6 +134,32 @@ void CheatsWindow::SaveTarget() {
     }
 }
 
+int CheatsWindow::CountChanges(std::vector<char> *changedRows) const {
+    int changes = m_data.enabled != m_saved.enabled ? 1 : 0;
+    if (changedRows) {
+        changedRows->assign(m_data.list.size(), 0);
+    }
+    for (size_t i = 0; i < m_data.list.size(); ++i) {
+        const auto &cheat = m_data.list[i];
+        const auto it = std::find_if(m_saved.list.begin(), m_saved.list.end(),
+                                     [&](const cheats::Cheat &c) { return c.codes == cheat.codes; });
+        const bool changed = it == m_saved.list.end() || it->name != cheat.name || it->enabled != cheat.enabled;
+        if (changed) {
+            ++changes;
+            if (changedRows) {
+                (*changedRows)[i] = 1;
+            }
+        }
+    }
+    for (const auto &old : m_saved.list) {
+        if (std::none_of(m_data.list.begin(), m_data.list.end(),
+                         [&](const cheats::Cheat &c) { return c.codes == old.codes; })) {
+            ++changes; // removed
+        }
+    }
+    return changes;
+}
+
 void CheatsWindow::PrepareWindow() {
     m_windowConfig.name = fmt::format("{}###cheats_window", TR("Cheats"));
 }
@@ -165,19 +192,28 @@ void CheatsWindow::DrawContents() {
         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.15f);
         ImGui::TextUnformatted(title.c_str());
         ImGui::PopFont();
-        ImGui::TextDisabled("%s", TR("Códigos no formato Action Replay (Pro Action Replay do Saturn)"));
+        {
+            int on = 0;
+            for (const auto &cheat : m_data.list) {
+                on += cheat.enabled ? 1 : 0;
+            }
+            ImGui::TextDisabled("%s", fmt::format(fmt::runtime(TR("{} cheats · {} ligados")), m_data.list.size(), on).c_str());
+            ImGui::SetItemTooltip("%s", TR("Códigos no formato Action Replay (Pro Action Replay do Saturn)"));
+        }
         ImGui::EndGroup();
     }
     ImGui::Spacing();
 
     if (ImGui::Checkbox(TR("Ativar cheats neste jogo"), &m_data.enabled)) {
-        SaveTarget();
+        // (saved on OK)
     }
 
     // ---- List ----
     int openEditFor = -2;
     const float rowH = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y;
     const float listH = rowH * 8.0f + ImGui::GetStyle().WindowPadding.y * 2.0f;
+    std::vector<char> changedRows;
+    const int changes = CountChanges(&changedRows);
     if (ImGui::BeginChild("##cheat_list", ImVec2(width, listH), ImGuiChildFlags_Borders)) {
         if (m_data.list.empty()) {
             ImGui::TextDisabled("%s", TR("Nenhum cheat ainda. Clique em Adicionar para colocar um código."));
@@ -187,12 +223,13 @@ void CheatsWindow::DrawContents() {
             auto &cheat = m_data.list[i];
             ImGui::PushID(i);
             if (ImGui::Checkbox("##on", &cheat.enabled)) {
-                SaveTarget();
+                // (saved on OK)
             }
             ImGui::SameLine();
             const std::string preview = CodePreview(cheat.codes);
             const float previewW = ImGui::CalcTextSize(preview.c_str()).x;
             const ImVec2 rowPos = ImGui::GetCursorScreenPos();
+            const bool rowChanged = i < static_cast<int>(changedRows.size()) && changedRows[i] != 0;
             if (ImGui::Selectable(cheat.name.c_str(), m_selected == i, ImGuiSelectableFlags_AllowDoubleClick,
                                   ImVec2(0.0f, ImGui::GetFrameHeight()))) {
                 m_selected = i;
@@ -205,6 +242,14 @@ void CheatsWindow::DrawContents() {
                 ImVec2(right - previewW - fontSize * 0.4f,
                        rowPos.y + (ImGui::GetFrameHeight() - ImGui::GetTextLineHeight()) * 0.5f),
                 ImGui::GetColorU32(ImGuiCol_TextDisabled), preview.c_str());
+            // Visionmir: "• mudado" after the name of a cheat with changes not saved yet
+            if (rowChanged) {
+                const char *mark = TR("• mudado");
+                ImGui::GetWindowDrawList()->AddText(
+                    ImVec2(rowPos.x + ImGui::CalcTextSize(cheat.name.c_str()).x + fontSize * 0.6f,
+                           rowPos.y + (ImGui::GetFrameHeight() - ImGui::GetTextLineHeight()) * 0.5f),
+                    palette.accent, mark);
+            }
             ImGui::PopID();
         }
         ImGui::EndDisabled();
@@ -229,7 +274,7 @@ void CheatsWindow::DrawContents() {
     if (ImGui::Button(TR("Remover"))) {
         m_data.list.erase(m_data.list.begin() + m_selected);
         m_selected = -1;
-        SaveTarget();
+        // (saved on OK)
     }
     ImGui::EndDisabled();
     {
@@ -249,9 +294,42 @@ void CheatsWindow::DrawContents() {
         }
     }
 
-    ImGui::TextDisabled("%s", TR("Marcar/desmarcar vale na hora, com o jogo rodando. Os cheats ficam salvos por jogo."));
     if (m_running.empty() || m_running != m_target) {
         ImGui::TextDisabled("%s", TR("Este jogo não está aberto: os cheats valem quando ele for aberto."));
+    }
+
+    // ---- Footer: changes not saved, Cancelar, OK ----
+    {
+        const ImGuiStyle &style = ImGui::GetStyle();
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+        ImGui::AlignTextToFramePadding();
+        if (changes > 0) {
+            ImGui::PushStyleColor(ImGuiCol_Text, palette.accent);
+            ImGui::TextUnformatted(changes == 1
+                                       ? TR("1 mudança não salva")
+                                       : fmt::format(fmt::runtime(TR("{} mudanças não salvas")), changes).c_str());
+            ImGui::PopStyleColor();
+        } else {
+            ImGui::Dummy(ImVec2(0.0f, ImGui::GetFrameHeight()));
+        }
+        const char *cancelLabel = TR("Cancelar");
+        const char *okLabel = "OK";
+        const float okW = std::max(ImGui::CalcTextSize(okLabel).x + style.FramePadding.x * 2.0f, fontSize * 5.0f);
+        const float cancelW = ImGui::CalcTextSize(cancelLabel).x + style.FramePadding.x * 2.0f;
+        ImGui::SameLine(width - okW - cancelW - style.ItemSpacing.x + style.WindowPadding.x);
+        if (ImGui::Button(cancelLabel)) {
+            m_data = m_saved; // discards the changes
+            m_selected = -1;
+            Open = false;
+        }
+        ImGui::SameLine();
+        if (AccentButton(okLabel, ImVec2(okW, 0.0f))) {
+            SaveTarget();
+            m_saved = m_data;
+            Open = false;
+        }
     }
 
     if (openEditFor != -2) {
@@ -566,7 +644,7 @@ void CheatsWindow::DrawOnline() {
             }
         }
         m_selected = -1;
-        SaveTarget();
+        // (saved on OK)
         ImGui::CloseCurrentPopup();
     }
     ImGui::EndDisabled();
@@ -653,7 +731,7 @@ void CheatsWindow::DrawEditor() {
             m_data.list.push_back(std::move(cheat));
             m_selected = static_cast<int>(m_data.list.size()) - 1;
         }
-        SaveTarget();
+        // (saved on OK)
         ImGui::CloseCurrentPopup();
     }
     ImGui::EndDisabled();

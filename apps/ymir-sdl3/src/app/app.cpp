@@ -1828,7 +1828,9 @@ void App::RunEmulator() {
                 // Handle ESC key press actions
                 if (evt.key.scancode == SDL_SCANCODE_ESCAPE && evt.key.down) {
                     // Leave full screen while not focused on ImGui windows
-                    if (!io.WantCaptureKeyboard && settings.video.fullScreen) {
+                    // (Visionmir: in the library, also when it has the focus, unless typing in the search box)
+                    if ((!io.WantCaptureKeyboard || (m_showGameLibrary && !io.WantTextInput)) &&
+                        settings.video.fullScreen) {
                         settings.video.fullScreen = false;
                         settings.MakeDirty();
                     }
@@ -2480,17 +2482,22 @@ void App::RunEmulator() {
 
         // Visionmir: the game library needs a minimum window size so the top bar and the covers fit; while a game is
         // shown, the window can be as small as the emulator allows (e.g. fitted to the game's image)
+        // (the width follows what the library's top bar needs, which changes with the language, the profile name and
+        // the "Tela cheia" button)
         {
-            static int lastMinState = -1;
-            const int minState = m_showGameLibrary ? 1 : 0;
-            if (minState != lastMinState) {
-                lastMinState = minState;
+            static int lastMinW = -1;
+            static int lastMinH = -1;
+            int minW = 0;
+            int minH = 0;
+            if (m_showGameLibrary) {
                 const float scale = m_imguiData.displayScale;
-                if (m_showGameLibrary) {
-                    SDL_SetWindowMinimumSize(screen.window, (int)(1040.0f * scale), (int)(640.0f * scale));
-                } else {
-                    SDL_SetWindowMinimumSize(screen.window, 0, 0);
-                }
+                minW = std::max((int)(1040.0f * scale), (int)std::ceil(m_gameLibraryView.MinWindowWidth()));
+                minH = (int)(640.0f * scale);
+            }
+            if (minW != lastMinW || minH != lastMinH) {
+                lastMinW = minW;
+                lastMinH = minH;
+                SDL_SetWindowMinimumSize(screen.window, minW, minH);
             }
         }
 
@@ -3415,10 +3422,29 @@ void App::RunEmulator() {
                     }
                 }
 
-                // Visionmir: full screen is only for games; the library is always in a window
+                // Visionmir: the library has its own full screen choice, separate from the games
                 m_context.libraryVisible = m_showGameLibrary;
-                if (m_showGameLibrary && settings.video.fullScreen.Get()) {
-                    settings.video.fullScreen = false;
+                {
+                    static bool wasLibrary = false;
+                    static bool lastLibraryFullScreen = false;
+                    if (m_showGameLibrary) {
+                        if (!wasLibrary) {
+                            // Back to the library: the way it was left
+                            settings.video.fullScreen = m_gameLibraryView.LibraryFullScreen();
+                        } else if (m_gameLibraryView.ConsumeFullScreenToggle()) {
+                            // "Tela cheia" button
+                            settings.video.fullScreen = !m_gameLibraryView.LibraryFullScreen();
+                            m_gameLibraryView.SetLibraryFullScreen(settings.video.fullScreen.Get());
+                        } else if (settings.video.fullScreen.Get() != lastLibraryFullScreen) {
+                            // Changed by F11, Esc or a double click: remember it as the library's choice
+                            m_gameLibraryView.SetLibraryFullScreen(settings.video.fullScreen.Get());
+                        }
+                        lastLibraryFullScreen = settings.video.fullScreen.Get();
+                    } else if (wasLibrary) {
+                        // Leaving the library for a game: the game's own choice ("Sempre abrir em tela cheia")
+                        settings.video.fullScreen = settings.video.alwaysFullScreenOnGame;
+                    }
+                    wasLibrary = m_showGameLibrary;
                 }
 
                 // Pause while the library is open; resume when it closes, if the library was what paused it.

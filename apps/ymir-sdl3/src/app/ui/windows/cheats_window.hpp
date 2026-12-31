@@ -48,7 +48,10 @@ private:
     void RunOnlineSearch();
 
     std::filesystem::path m_target; // Game shown in the window
-    cheats::GameCheats m_data;      // Its cheats
+    cheats::GameCheats m_data;      // Its cheats (with the changes not saved yet)
+    cheats::GameCheats m_saved;     // Its cheats as saved (Visionmir: changes only count after OK)
+
+    int CountChanges(std::vector<char> *changedRows) const;
 
     std::filesystem::path m_running;     // Game being played
     cheats::GameCheats m_runningData;    // Its cheats (what the emulator uses)

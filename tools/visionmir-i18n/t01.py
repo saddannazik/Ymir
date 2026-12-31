@@ -818,6 +818,12 @@ T += [
 ('Última versão:', 'Latest version:', 'Última versión:'),
 ('Novidades', "What's new", 'Novedades'),
 ('Atualização para a versão {} disponível.', 'Update to version {} available.', 'Actualización a la versión {} disponible.'),
+('{} cheats · {} ligados', '{} cheats · {} on', '{} trucos · {} activados'),
+('• mudado', '• changed', '• cambiado'),
+('1 mudança não salva', '1 unsaved change', '1 cambio sin guardar'),
+('{} mudanças não salvas', '{} unsaved changes', '{} cambios sin guardar'),
+('Sair da tela cheia', 'Exit full screen', 'Salir de pantalla completa'),
+('Tela cheia só da biblioteca (F11 liga e desliga, Esc sai).\\nOs jogos seguem a opção deles.', 'Full screen for the library only (F11 toggles, Esc exits).\\nGames follow their own option.', 'Pantalla completa solo de la biblioteca (F11 activa y desactiva, Esc sale).\\nLos juegos siguen su propia opción.'),
 ]
 
 

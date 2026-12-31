@@ -39,6 +39,18 @@ public:
         return m_showOnStartup;
     }
 
+    /// @brief Visionmir: whether the library is shown in full screen (separate from the games).
+    bool LibraryFullScreen() const {
+        return m_libraryFullScreen;
+    }
+    void SetLibraryFullScreen(bool fullScreen);
+    /// @brief Visionmir: returns true once after the "Tela cheia" button was clicked.
+    bool ConsumeFullScreenToggle();
+    /// @brief Visionmir: the narrowest window in which the top bar fits on one line (measured every frame).
+    float MinWindowWidth() const {
+        return m_minWindowWidth;
+    }
+
     /// @brief Returns true once after a game was launched from the library, so that the caller can hide it.
     bool ConsumeLaunchRequest();
 
@@ -174,6 +186,9 @@ private:
     void DrawFooter(int count);
     float CoverAspect(const Game &game) const; // width / height of the game's cover in the current format
     bool m_showOnStartup = true;
+    bool m_libraryFullScreen = false;
+    bool m_fullScreenToggleRequested = false;
+    float m_minWindowWidth = 0.0f;
 
     void SaveConfig() const;
     std::filesystem::path ConfigPath() const;

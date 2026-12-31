@@ -377,6 +377,8 @@ void GameLibraryView::Load() {
             m_gridSize = std::clamp((float)std::atof(value.c_str()), 0.0f, 1.0f);
         } else if (key == "show_on_startup") {
             m_showOnStartup = value != "0";
+        } else if (key == "full_screen") {
+            m_libraryFullScreen = value == "1";
         } else if (key == "name") {
             // "name=<game path>|<name shown in the library>"
             const size_t bar = value.find('|');
@@ -389,6 +391,17 @@ void GameLibraryView::Load() {
     Scan();
 }
 
+void GameLibraryView::SetLibraryFullScreen(bool fullScreen) {
+    if (m_libraryFullScreen != fullScreen) {
+        m_libraryFullScreen = fullScreen;
+        SaveConfig();
+    }
+}
+
+bool GameLibraryView::ConsumeFullScreenToggle() {
+    return std::exchange(m_fullScreenToggleRequested, false);
+}
+
 void GameLibraryView::SaveConfig() const {
     std::error_code ec;
     fs::create_directories(ConfigPath().parent_path(), ec);
@@ -397,6 +410,7 @@ void GameLibraryView::SaveConfig() const {
     out << "# Visionmir game library\n";
     out << "view=" << (m_gridView ? "grid" : "list") << "\n";
     out << "show_on_startup=" << (m_showOnStartup ? "1" : "0") << "\n";
+    out << "full_screen=" << (m_libraryFullScreen ? "1" : "0") << "\n";
     out << "cover_format=" << static_cast<int>(m_coverFormat) << "\n";
     out << "grid_size=" << m_gridSize << "\n";
     for (const auto &folder : m_folders) {
@@ -1634,18 +1648,55 @@ void GameLibraryView::DrawHeader(int visibleCount) {
     const float foldersWidth = ImGui::CalcTextSize(foldersLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
     // Where the left part (profile and tabs) ends, in window coordinates
     const float leftEnd = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetScrollX();
+
+    // Visionmir: "Tela cheia" button in the middle of the bar
+    const std::string fullScreenText =
+        m_libraryFullScreen ? fmt::format("{} {}###lib_fullscreen", ICON_MS_FULLSCREEN_EXIT, TR("Sair da tela cheia"))
+                            : fmt::format("{} {}###lib_fullscreen", ICON_MS_FULLSCREEN, TR("Tela cheia"));
+    const float fullScreenW = ImGui::CalcTextSize(fullScreenText.c_str(), nullptr, true).x + fontSize * 1.6f;
+    const float gap = fontSize * 1.5f;
+
     // The search box shrinks a little when the window is narrow
     const float fixedRight = foldersWidth + buttonWidth * 4 + spacing * 5;
+    const float minSearchW = fontSize * 9.0f;
     float searchW = searchWidth;
-    const float roomOnLine = headerStartX + headerWidth - leftEnd - fontSize * 1.5f;
+    const float roomOnLine = headerStartX + headerWidth - leftEnd - gap * 2.0f - fullScreenW;
     if (roomOnLine < fixedRight + searchW) {
         searchW = std::max(fontSize * 7.0f, roomOnLine - fixedRight);
     }
     const float rightWidth = searchW + fixedRight;
-    if (leftEnd + fontSize * 1.5f + rightWidth <= headerStartX + headerWidth) {
-        // Everything fits on one line: the right part goes to the right edge
-        ImGui::SameLine(headerStartX + headerWidth - rightWidth);
+    // Visionmir: the narrowest window where everything fits on one line (used as the window's minimum size)
+    m_minWindowWidth = leftEnd + gap * 2.0f + fullScreenW + minSearchW + fixedRight + headerStartX + fontSize;
+
+    auto fullScreenButton = [&] {
+        const bool active = m_libraryFullScreen;
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, avatarSize * 0.5f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(fontSize * 0.8f, ImGui::GetStyle().FramePadding.y));
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4(kColAccentBright));
+        }
+        if (ImGui::Button(fullScreenText.c_str(), ImVec2(fullScreenW, 0.0f))) {
+            m_fullScreenToggleRequested = true;
+        }
+        if (active) {
+            ImGui::PopStyleColor(2);
+        }
+        ImGui::PopStyleVar(2);
+        ImGui::SetItemTooltip("%s", TR("Tela cheia só da biblioteca (F11 liga e desliga, Esc sai).\n"
+                                       "Os jogos seguem a opção deles."));
+    };
+
+    if (leftEnd + gap * 2.0f + fullScreenW + rightWidth <= headerStartX + headerWidth) {
+        // Everything fits on one line: the button in the middle of the free space, the right part at the right edge
+        const float rightStart = headerStartX + headerWidth - rightWidth;
+        const float midX = std::max(leftEnd + gap, (leftEnd + rightStart - fullScreenW) * 0.5f);
+        ImGui::SameLine(midX);
+        fullScreenButton();
+        ImGui::SameLine(rightStart);
     } else {
+        ImGui::SameLine(0.0f, gap);
+        fullScreenButton();
         // Narrow window: the right part goes to a second line, aligned to the right (or to the left if even that
         // doesn't fit)
         ImGui::SetCursorPosX(std::max(headerStartX, headerStartX + headerWidth - rightWidth));
