@@ -16,6 +16,8 @@ add_executable(ymir-sdl3
     src/app/cheats.hpp
     src/app/cheats_online.cpp
     src/app/game_config.cpp
+    src/app/game_files.cpp
+    src/app/game_files.hpp
     src/app/game_icon.cpp
     src/app/profile_archive.cpp
     src/app/profile_archive.hpp

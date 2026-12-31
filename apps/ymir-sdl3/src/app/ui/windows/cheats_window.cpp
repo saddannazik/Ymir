@@ -1,5 +1,7 @@
 #include "cheats_window.hpp"
 
+#include <app/game_files.hpp>
+
 #include <app/events/emu_event_factory.hpp>
 #include <app/i18n.hpp>
 #include <app/imgui_data.hpp>
@@ -83,8 +85,8 @@ CheatsWindow::~CheatsWindow() {
 }
 
 std::filesystem::path CheatsWindow::FileFor(const std::filesystem::path &discPath) const {
-    return m_context.profile.GetPath(ProfilePath::BackupMemory) / "Cheats" /
-           (services::SaveStatesFolderName(discPath) + ".txt");
+    // Visionmir: found by the disc code too, when the game file has another name (e.g. on another PC)
+    return game_files::Find(m_context.profile.GetPath(ProfilePath::BackupMemory) / "Cheats", discPath);
 }
 
 void CheatsWindow::OpenFor(const std::filesystem::path &discPath) {

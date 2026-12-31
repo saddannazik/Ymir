@@ -9,6 +9,7 @@
 #include <app/events/gui_event_factory.hpp>
 #include <app/imgui_data.hpp>
 #include <app/services/graphics_service.hpp>
+#include <app/game_files.hpp>
 #include <app/game_icon.hpp>
 #include <app/services/save_state_service.hpp>
 #include <app/i18n.hpp>
@@ -2003,8 +2004,8 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
 
     {
         // Visionmir: a mark when the game has its own settings
-        const auto configFile = m_context.profile.GetPath(ProfilePath::BackupMemory) / "Config" /
-                                (services::SaveStatesFolderName(game.path) + ".txt");
+        const auto configFile = game_files::Find(m_context.profile.GetPath(ProfilePath::BackupMemory) / "Config",
+                                                 game.path);
         std::error_code ec{};
         const bool hasConfig = std::filesystem::is_regular_file(configFile, ec);
         if (ImGui::MenuItem(label(ICON_MS_SETTINGS, TR("Configurar jogo...")).c_str(),

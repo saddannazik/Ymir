@@ -1,5 +1,7 @@
 #include "game_config_window.hpp"
 
+#include <app/game_files.hpp>
+
 #include <app/events/emu_event_factory.hpp>
 #include <app/i18n.hpp>
 #include <app/services/save_state_service.hpp>
@@ -82,8 +84,8 @@ GameConfigWindow::GameConfigWindow(SharedContext &context)
 }
 
 std::filesystem::path GameConfigWindow::FileFor(const std::filesystem::path &discPath) const {
-    return m_context.profile.GetPath(ProfilePath::BackupMemory) / "Config" /
-           (services::SaveStatesFolderName(discPath) + ".txt");
+    // Visionmir: found by the disc code too, when the game file has another name (e.g. on another PC)
+    return game_files::Find(m_context.profile.GetPath(ProfilePath::BackupMemory) / "Config", discPath);
 }
 
 void GameConfigWindow::OpenFor(const std::filesystem::path &discPath) {
