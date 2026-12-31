@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 751> kTable{{
+inline constexpr std::array<Entry, 778> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -764,6 +764,33 @@ inline constexpr std::array<Entry, 751> kTable{{
     {"Porta 2 (até 7 jogadores)", "Port 2 (up to 7 players)", "Puerto 2 (hasta 7 jugadores)"},
     {"Modo (analógico/digital)", "Mode (analog/digital)", "Modo (analógico/digital)"},
     {"Analógico (alavanca 3D)", "Analog (3D stick)", "Analógico (palanca 3D)"},
+    {"Configurar jogo", "Game settings", "Configurar juego"},
+    {"Ligado", "On", "Activado"},
+    {"CONTROLES", "CONTROLLERS", "MANDOS"},
+    {"CARTUCHO", "CARTRIDGE", "CARTUCHO"},
+    {"IMAGEM", "IMAGE", "IMAGEN"},
+    {"AVANÇADO", "ADVANCED", "AVANZADO"},
+    {"Jogador 1", "Player 1", "Jugador 1"},
+    {"Jogador 2", "Player 2", "Jugador 2"},
+    {"RAM de 1 MB", "1 MB RAM", "RAM de 1 MB"},
+    {"RAM de 4 MB", "4 MB RAM", "RAM de 4 MB"},
+    {"Memória de backup", "Backup memory", "Memoria de respaldo"},
+    {"Região preferida", "Preferred region", "Región preferida"},
+    {"Automática", "Automatic", "Automática"},
+    {"Fixa", "Fixed", "Fija"},
+    {"Ásia", "Asia", "Asia"},
+    {"Filtro", "Filter", "Filtro"},
+    {"Força das scanlines", "Scanline strength", "Intensidad de scanlines"},
+    {"Cache do SH-2", "SH-2 cache", "Caché del SH-2"},
+    {"Velocidade do CD", "CD speed", "Velocidad del CD"},
+    {"Controle Saturn", "Saturn Pad", "Mando Saturn"},
+    {"Controle 3D", "3D Control Pad", "Mando 3D"},
+    {"Usar o padrão ({})", "Use default ({})", "Usar el predeterminado ({})"},
+    {"Voltar tudo ao padrão", "Reset all to default", "Restablecer todo"},
+    {"Não foi possível salvar a configuração do jogo.", "Couldn't save the game settings.", "No se pudo guardar la configuración del juego."},
+    {"personalizado", "custom", "personalizado"},
+    {"Só o que estiver diferente de \"Usar o padrão\" muda neste jogo. O resto segue as Configurações.", "Only what differs from \"Use default\" changes for this game. Everything else follows the Settings.", "Solo lo que no sea \"Usar el predeterminado\" cambia en este juego. Lo demás sigue la Configuración."},
+    {"Com o jogo aberto, Cartucho, Região e Cache do SH-2 pedem um reset para valer. As outras mudam na hora.", "With the game running, Cartridge, Region and SH-2 cache need a reset to take effect. The others change right away.", "Con el juego abierto, Cartucho, Región y Caché del SH-2 necesitan un reinicio. Las demás cambian al instante."},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

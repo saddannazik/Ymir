@@ -29,7 +29,9 @@
 #include <fmt/std.h>
 #include <toml++/toml.hpp>
 
+#include <array>
 #include <chrono>
+#include <optional>
 #include <filesystem>
 #include <sstream>
 #include <string>
@@ -120,6 +122,26 @@ struct Settings {
 
     SettingsLoadResult Load(const std::filesystem::path &path);
     SettingsSaveResult Save();
+
+    // Visionmir: values the settings had before a game's own settings ("Configurar jogo") were applied. While a
+    // game with its own settings is running, Save() writes these instead of the game's values, so they never
+    // replace the general settings in the file. Empty fields weren't changed by the game.
+    struct GameOverrideOriginals {
+        std::array<std::optional<ymir::peripheral::PeripheralType>, 7> portTypes{};
+        std::optional<int> multitap;
+        std::optional<int> cartridgeType; // Cartridge::Type
+        std::optional<int> dramCapacity;  // Cartridge::DRAM::Capacity
+        std::optional<bool> autodetectRegion;
+        std::optional<std::vector<ymir::core::config::sys::Region>> preferredRegionOrder;
+        std::optional<int> imageFilter;
+        std::optional<bool> scanlinesEnabled;
+        std::optional<float> scanlinesIntensity;
+        std::optional<float> brightness;
+        std::optional<float> contrast;
+        std::optional<bool> emulateSH2Cache;
+        std::optional<uint8> cdReadSpeed;
+    };
+    std::optional<GameOverrideOriginals> gameOverrideOriginals;
 
     // Auto-saves if the settings have been dirty for a while
     void CheckDirty();

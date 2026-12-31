@@ -72,6 +72,7 @@ struct GUIEvent {
 
         OpenBackupMemoryManager,
         OpenCheats,               // Visionmir: opens the cheats of a game; uses std::filesystem::path (disc image)
+        OpenGameConfig,           // Visionmir: opens the settings of a game; uses std::filesystem::path (disc image)
         OpenSettings,             // Opens a specific Settings tab; uses ui::SettingsTab
         OpenSH2DebuggerWindow,    // Opens an SH-2 debugger window; uses OpenSH2DebuggerWindowParams
         OpenSH2BreakpointsWindow, // Opens an SH-2 breakpoints window; uses bool (true=MSH2, false=SSH2)

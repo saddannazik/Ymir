@@ -6,6 +6,7 @@
 #include <app/ui/windows/about_window.hpp>
 #include <app/ui/windows/backup_ram_manager_window.hpp>
 #include <app/ui/windows/cheats_window.hpp>
+#include <app/ui/windows/game_config_window.hpp>
 #include <app/ui/windows/message_history_window.hpp>
 #include <app/ui/windows/peripheral_config_window.hpp>
 #include <app/ui/windows/settings_window.hpp>
@@ -104,6 +105,9 @@ public:
     ui::PeripheralConfigWindow &PeripheralConfigWindow() {
         return m_periphConfigWindow;
     }
+    ui::GameConfigWindow &GameConfigWindow() {
+        return m_gameConfigWindow;
+    }
     ui::CheatsWindow &CheatsWindow() {
         return m_cheatsWindow;
     }
@@ -158,6 +162,7 @@ private:
     ui::PeripheralConfigWindow m_periphConfigWindow;
     ui::MessageHistoryWindow m_messageHistoryWindow;
     ui::CheatsWindow m_cheatsWindow;
+    ui::GameConfigWindow m_gameConfigWindow;
     ui::AboutWindow m_aboutWindow;
     ui::UpdateOnboardingWindow m_updateOnboardingWindow;
     ui::UpdateWindow m_updateWindow;

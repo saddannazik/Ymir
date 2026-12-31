@@ -15,6 +15,8 @@ add_executable(ymir-sdl3
     src/app/cheats.cpp
     src/app/cheats.hpp
     src/app/cheats_online.cpp
+    src/app/game_config.cpp
+    src/app/game_config.hpp
     src/app/cheats_online.hpp
     src/app/cover_db.cpp
     src/app/cover_db.hpp
@@ -323,6 +325,8 @@ add_executable(ymir-sdl3
     src/app/ui/windows/message_history_window.cpp
     src/app/ui/windows/message_history_window.hpp
     src/app/ui/windows/cheats_window.cpp
+    src/app/ui/windows/game_config_window.cpp
+    src/app/ui/windows/game_config_window.hpp
     src/app/ui/windows/cheats_window.hpp
     src/app/ui/windows/peripheral_config_window.cpp
     src/app/ui/windows/peripheral_config_window.hpp

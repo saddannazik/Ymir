@@ -2293,6 +2293,63 @@ SettingsSaveResult Settings::Save() {
     }};
     // clang-format on
 
+    // Visionmir: while a game's own settings are applied, write the general values (from before the game) instead
+    if (gameOverrideOriginals) {
+        const auto &o = *gameOverrideOriginals;
+        auto set = [&](const char *section, const char *key, auto &&value) {
+            if (auto *sec = tbl[section].as_table()) {
+                sec->insert_or_assign(key, value);
+            }
+        };
+        auto setIn = [&](const char *section, const char *sub, const char *key, auto &&value) {
+            if (auto *sec = tbl[section][sub].as_table()) {
+                sec->insert_or_assign(key, value);
+            }
+        };
+        static constexpr const char *kPorts[] = {"Port1", "Port2", "Port3", "Port4", "Port5", "Port6", "Port7"};
+        for (size_t i = 0; i < o.portTypes.size(); ++i) {
+            if (o.portTypes[i]) {
+                setIn("Input", kPorts[i], "PeripheralType", ToTOML(*o.portTypes[i]));
+            }
+        }
+        if (o.multitap) {
+            set("Input", "Multitap", *o.multitap);
+        }
+        if (o.cartridgeType) {
+            set("Cartridge", "Type", ToTOML(static_cast<Cartridge::Type>(*o.cartridgeType)));
+        }
+        if (o.dramCapacity) {
+            setIn("Cartridge", "DRAM", "Capacity", ToTOML(static_cast<Cartridge::DRAM::Capacity>(*o.dramCapacity)));
+        }
+        if (o.autodetectRegion) {
+            set("System", "AutoDetectRegion", *o.autodetectRegion);
+        }
+        if (o.preferredRegionOrder) {
+            set("System", "PreferredRegionOrder", ToTOML(*o.preferredRegionOrder));
+        }
+        if (o.emulateSH2Cache) {
+            set("System", "EmulateSH2Cache", *o.emulateSH2Cache);
+        }
+        if (o.imageFilter) {
+            setIn("Video", "ImageFilters", "Filter", *o.imageFilter);
+        }
+        if (o.brightness) {
+            setIn("Video", "ImageFilters", "Brightness", *o.brightness);
+        }
+        if (o.contrast) {
+            setIn("Video", "ImageFilters", "Contrast", *o.contrast);
+        }
+        if (o.scanlinesEnabled) {
+            setIn("Video", "Scanlines", "Enabled", *o.scanlinesEnabled);
+        }
+        if (o.scanlinesIntensity) {
+            setIn("Video", "Scanlines", "Intensity", *o.scanlinesIntensity);
+        }
+        if (o.cdReadSpeed) {
+            set("CDBlock", "ReadSpeed", *o.cdReadSpeed);
+        }
+    }
+
     std::ofstream out{path, std::ios::binary | std::ios::trunc};
     out << tbl;
     if (!out) {

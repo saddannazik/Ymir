@@ -637,6 +637,9 @@ int App::Run(const CommandLineOptions &options) {
     m_windowManagerService.CheatsWindow().drawCover = [this](const std::filesystem::path &path, ImVec2 size) {
         return m_gameLibraryView.DrawGameCover(path, size);
     };
+    m_windowManagerService.GameConfigWindow().drawCover = [this](const std::filesystem::path &path, ImVec2 size) {
+        return m_gameLibraryView.DrawGameCover(path, size);
+    };
     {
         std::unique_lock lock{m_context.locks.disc};
         m_libraryLastDiscPath = m_context.state.loadedDiscImagePath;
@@ -2090,6 +2093,9 @@ void App::RunEmulator() {
             case EvtType::OpenCheats:
                 m_windowManagerService.CheatsWindow().OpenFor(std::get<std::filesystem::path>(evt.value));
                 break;
+            case EvtType::OpenGameConfig:
+                m_windowManagerService.GameConfigWindow().OpenFor(std::get<std::filesystem::path>(evt.value));
+                break;
             case EvtType::OpenSH2DebuggerWindow: //
             {
                 const auto &params = std::get<OpenSH2DebuggerWindowParams>(evt.value);
@@ -2730,6 +2736,12 @@ void App::RunEmulator() {
                     if (ImGui::MenuItem(fmt::format("{}  {}", ICON_MS_CODE, TR("Cheats...")).c_str(), nullptr, false,
                                         !m_showGameLibrary && !m_context.state.loadedDiscImagePath.empty())) {
                         m_windowManagerService.CheatsWindow().OpenFor(m_context.state.loadedDiscImagePath);
+                    }
+                    // Visionmir: settings of the game being played
+                    if (ImGui::MenuItem(fmt::format("{}  {}", ICON_MS_SETTINGS, TR("Configurar jogo...")).c_str(),
+                                        nullptr, false,
+                                        !m_showGameLibrary && !m_context.state.loadedDiscImagePath.empty())) {
+                        m_windowManagerService.GameConfigWindow().OpenFor(m_context.state.loadedDiscImagePath);
                     }
                     ImGui::EndMenu();
                 }

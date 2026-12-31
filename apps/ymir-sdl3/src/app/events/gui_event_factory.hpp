@@ -51,6 +51,10 @@ inline GUIEvent OpenCheats(std::filesystem::path discPath) {
     return {.type = GUIEvent::Type::OpenCheats, .value = std::move(discPath)};
 }
 
+inline GUIEvent OpenGameConfig(std::filesystem::path discPath) {
+    return {.type = GUIEvent::Type::OpenGameConfig, .value = std::move(discPath)};
+}
+
 inline GUIEvent OpenSettings(ui::SettingsTab tab) {
     return {.type = GUIEvent::Type::OpenSettings, .value = tab};
 }

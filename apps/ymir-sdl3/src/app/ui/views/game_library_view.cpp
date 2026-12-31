@@ -1939,7 +1939,17 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
 #endif
     ImGui::Separator();
 
-    ImGui::MenuItem(label(ICON_MS_SETTINGS, TR("Configurar jogo...")).c_str(), TR("em breve"), false, false);
+    {
+        // Visionmir: a mark when the game has its own settings
+        const auto configFile = m_context.profile.GetPath(ProfilePath::BackupMemory) / "Config" /
+                                (services::SaveStatesFolderName(game.path) + ".txt");
+        std::error_code ec{};
+        const bool hasConfig = std::filesystem::is_regular_file(configFile, ec);
+        if (ImGui::MenuItem(label(ICON_MS_SETTINGS, TR("Configurar jogo...")).c_str(),
+                            hasConfig ? TR("personalizado") : nullptr)) {
+            m_context.EnqueueEvent(events::gui::OpenGameConfig(game.path));
+        }
+    }
 
     ImGui::EndPopup();
 }
