@@ -24,7 +24,7 @@ InputSettingsView::InputSettingsView(SharedContext &context)
 
 void InputSettingsView::Display() {
     // Visionmir: the buttons of each player are set in the Controles window; this page keeps the general options
-    if (ImGui::Button(ICON_MS_SPORTS_ESPORTS "  Abrir a janela Controles")) {
+    if (ImGui::Button(fmt::format("{}  {}", ICON_MS_SPORTS_ESPORTS, TR("Abrir a janela Controles")).c_str())) {
         m_context.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(0, 0));
     }
     ImGui::SameLine();
@@ -58,7 +58,7 @@ void InputSettingsView::DisplayOptions() {
     ImGui::TextUnformatted(TR("Modo de captura:"));
     ImGui::SameLine();
     mouseCaptureModeRadio("Cursor do sistema", Settings::Input::Mouse::CaptureMode::SystemCursor,
-                          "Liga o cursor do mouse a uma única Virtua Gun.\n"
+                          TR("Liga o cursor do mouse a uma única Virtua Gun.\n"
                           "\n"
                           "É o modo mais confortável: basta apontar o cursor para a tela e clicar para atirar. "
                           "O cursor continua funcionando nos menus.\n"
@@ -67,11 +67,11 @@ void InputSettingsView::DisplayOptions() {
                           "Neste modo o mouse só controla uma pistola.\n"
                           "\n"
                           "Funciona só com a Virtua Gun. Se houver um Shuttle Mouse conectado, "
-                          "esta escolha é ignorada e vale o modo Mouse físico.");
+                          "esta escolha é ignorada e vale o modo Mouse físico."));
     ImGui::SameLine();
     mouseCaptureModeRadio(
-        "Mouse físico", Settings::Input::Mouse::CaptureMode::PhysicalMouse,
-        "Liga um mouse físico a uma Virtua Gun.\n"
+        TR("Mouse físico"), Settings::Input::Mouse::CaptureMode::PhysicalMouse,
+        TR("Liga um mouse físico a uma Virtua Gun.\n"
         "\n"
         "Permite usar vários mouses ao mesmo tempo, um por controle.\n"
         "\n"
@@ -83,11 +83,11 @@ void InputSettingsView::DisplayOptions() {
         "e recuperar o cursor.\n"
         "O cursor também volta se o Visionmir perder o foco ou se alguma janela abrir, como as configurações pelo "
         "atalho "
-        "ou uma parada do depurador.");
+        "ou uma parada do depurador."));
 
     MakeDirty(ImGui::Checkbox(TR("Prender o cursor dentro da janela"), &settings.mouse.lockToDisplay));
-    widgets::ExplanationTooltip("Ligado, no modo Cursor do sistema, o cursor não sai da área da janela."
-                                "",
+    widgets::ExplanationTooltip(TR("Ligado, no modo Cursor do sistema, o cursor não sai da área da janela."
+                                ""),
                                 imguiData->displayScale);
 
     // TODO: preferred device capture order
@@ -129,8 +129,8 @@ void InputSettingsView::DisplayOptions() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::TextUnformatted(TR("Zona morta do analógico esquerdo"));
-            widgets::ExplanationTooltip("Ajusta a zona morta do analógico esquerdo.\n"
-                                        "Fora dela, o movimento vai de 0 a 1 de forma linear.",
+            widgets::ExplanationTooltip(TR("Ajusta a zona morta do analógico esquerdo.\n"
+                                        "Fora dela, o movimento vai de 0 a 1 de forma linear."),
                                         imguiData->displayScale);
         }
         if (ImGui::TableNextColumn()) {
@@ -145,8 +145,8 @@ void InputSettingsView::DisplayOptions() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::TextUnformatted(TR("Zona morta do analógico direito"));
-            widgets::ExplanationTooltip("Ajusta a zona morta do analógico direito.\n"
-                                        "Fora dela, o movimento vai de 0 a 1 de forma linear.",
+            widgets::ExplanationTooltip(TR("Ajusta a zona morta do analógico direito.\n"
+                                        "Fora dela, o movimento vai de 0 a 1 de forma linear."),
                                         imguiData->displayScale);
         }
         if (ImGui::TableNextColumn()) {
@@ -161,7 +161,7 @@ void InputSettingsView::DisplayOptions() {
         ImGui::TableNextRow();
         if (ImGui::TableNextColumn()) {
             ImGui::TextUnformatted(TR("Sensibilidade do analógico como botão"));
-            widgets::ExplanationTooltip("Define o quanto é preciso empurrar o analógico para valer como um botão.",
+            widgets::ExplanationTooltip(TR("Define o quanto é preciso empurrar o analógico para valer como um botão."),
                                         imguiData->displayScale);
         }
         if (ImGui::TableNextColumn()) {
@@ -369,10 +369,10 @@ void InputSettingsView::DisplayOptions() {
         ImGui::Text(TR("Controle %u"), id + 1);
         ImGui::PopFont();
         ImGui::PushID(id);
-        drawStick("Analógico esquerdo", lsx, lsy, settings.gamepad.lsDeadzone,
+        drawStick(TR("Analógico esquerdo"), lsx, lsy, settings.gamepad.lsDeadzone,
                   settings.gamepad.analogToDigitalSensitivity);
         ImGui::SameLine();
-        drawStick("Analógico direito", rsx, rsy, settings.gamepad.rsDeadzone,
+        drawStick(TR("Analógico direito"), rsx, rsy, settings.gamepad.rsDeadzone,
                   settings.gamepad.analogToDigitalSensitivity);
         ImGui::SameLine();
         drawTrigger("LT", lt, settings.gamepad.analogToDigitalSensitivity);

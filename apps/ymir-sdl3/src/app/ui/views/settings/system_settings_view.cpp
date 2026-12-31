@@ -65,7 +65,7 @@ void SystemSettingsView::Display() {
         if (ImGui::TableNextColumn()) {
             ImGui::AlignTextToFramePadding();
             ImGui::TextUnformatted(TR("Região"));
-            widgets::ExplanationTooltip("Mudar esta opção causa um reset completo");
+            widgets::ExplanationTooltip(TR("Mudar esta opção causa um reset completo"));
         }
         if (ImGui::TableNextColumn()) {
             ui::widgets::RegionSelector(m_context);
@@ -79,13 +79,13 @@ void SystemSettingsView::Display() {
         settings.autodetectRegion = autodetectRegion;
     }
     widgets::ExplanationTooltip(
-        "Ao carregar um jogo, o emulador troca a região do sistema para uma das regiões aceitas pelo jogo. "
+        TR("Ao carregar um jogo, o emulador troca a região do sistema para uma das regiões aceitas pelo jogo. "
         "Na lista abaixo você escolhe a ordem de preferência. Se o jogo não aceitar nenhuma delas, "
-        "o emulador usa a primeira região indicada no disco.");
+        "o emulador usa a primeira região indicada no disco."));
 
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(TR("Ordem de preferência das regiões:"));
-    widgets::ExplanationTooltip("Arraste os itens para reordenar");
+    widgets::ExplanationTooltip(TR("Arraste os itens para reordenar"));
 
     std::vector<core::config::sys::Region> prefRgnOrder{};
     {
@@ -152,9 +152,9 @@ void SystemSettingsView::Display() {
 
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(TR("Modo:"));
-    widgets::ExplanationTooltip("- PC: usa o relógio do seu computador.\n"
+    widgets::ExplanationTooltip(TR("- PC: usa o relógio do seu computador.\n"
                                 "- Virtual: um relógio próprio que acompanha a velocidade da emulação.\n\n"
-                                "Para um comportamento sempre igual, use o relógio virtual com um horário fixo no reset.");
+                                "Para um comportamento sempre igual, use o relógio virtual com um horário fixo no reset."));
     ImGui::SameLine();
     if (MakeDirty(ImGui::RadioButton(TR("PC##rtc"), settings.rtc.mode == core::config::rtc::Mode::Host))) {
         settings.rtc.mode = core::config::rtc::Mode::Host;
@@ -191,7 +191,7 @@ void SystemSettingsView::Display() {
     } else if (settings.rtc.mode == core::config::rtc::Mode::Virtual) {
         // TODO: request emulator to update date/time so that it is updated in real time
         widgets::ExplanationTooltip(
-            "Às vezes isto para de atualizar, porque o relógio virtual só anda quando o jogo o consulta.");
+            TR("Às vezes isto para de atualizar, porque o relógio virtual só anda quando o jogo o consulta."));
 
         if (ImGui::Button(TR("Usar a hora do PC##curr_time"))) {
             rtc.SetDateTime(util::datetime::host());
@@ -215,17 +215,17 @@ void SystemSettingsView::Display() {
 
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(TR("No reset completo:"));
-        widgets::ExplanationTooltip("Define o que o relógio virtual faz num reset completo.");
+        widgets::ExplanationTooltip(TR("Define o que o relógio virtual faz num reset completo."));
 
         hardResetOption("Manter a hora atual", HardResetStrategy::Preserve,
-                        "O relógio continua contando de onde estava antes do reset.\n"
-                        "A data e a hora ficam salvas entre uma execução e outra.");
+                        TR("O relógio continua contando de onde estava antes do reset.\n"
+                        "A data e a hora ficam salvas entre uma execução e outra."));
 
-        hardResetOption("Sincronizar com o PC", HardResetStrategy::SyncToHost,
-                        "O relógio volta para a hora atual do computador.");
+        hardResetOption(TR("Sincronizar com o PC"), HardResetStrategy::SyncToHost,
+                        TR("O relógio volta para a hora atual do computador."));
 
-        hardResetOption("Voltar ao ponto inicial", HardResetStrategy::ResetToFixedTime,
-                        "O relógio volta para o ponto inicial definido.");
+        hardResetOption(TR("Voltar ao ponto inicial"), HardResetStrategy::ResetToFixedTime,
+                        TR("O relógio volta para o ponto inicial definido."));
 
         ImGui::Indent();
         {
@@ -251,7 +251,7 @@ void SystemSettingsView::Display() {
         m_context.EnqueueEvent(events::emu::LoadInternalBackupMemory());
     }
     widgets::ExplanationTooltip(
-        fmt::format("Ligado, cada jogo ganha a sua própria memória interna de backup, guardada em {}",
+        fmt::format(fmt::runtime(TR("Ligado, cada jogo ganha a sua própria memória interna de backup, guardada em {}")),
                     m_context.profile.GetPath(ProfilePath::InternalBackups) / "Games")
             .c_str());
 
@@ -270,11 +270,11 @@ void SystemSettingsView::Display() {
     ImGui::SameLine();
     if (ImGui::Button("...##bup_image_path")) {
         m_context.EnqueueEvent(events::gui::OpenFile({
-            .dialogTitle = "Carregar imagem de memória de backup",
+            .dialogTitle = TR("Carregar imagem de memória de backup"),
             .defaultPath = settings.internalBackupRAMImagePath.empty()
                                ? m_context.profile.GetPath(ProfilePath::InternalBackups) / "bup-int.bin"
                                : settings.internalBackupRAMImagePath,
-            .filters = {{"Imagens de memória de backup (*.bin, *.sav)", "bin;sav"}, {"Todos os arquivos (*.*)", "*"}},
+            .filters = {{TR("Imagens de memória de backup (*.bin, *.sav)"), "bin;sav"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,
             .callback = util::WrapSingleSelectionCallback<&SystemSettingsView::ProcessLoadBackupImage,
                                                           &util::NoopCancelFileDialogCallback,
@@ -337,25 +337,25 @@ void SystemSettingsView::LoadBackupImage(std::filesystem::path file) {
                 MakeDirty();
             } else {
                 m_context.EnqueueEvent(
-                    events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: tamanho inválido")));
+                    events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: tamanho inválido")))));
             }
             break;
         case bup::BackupMemoryImageLoadResult::FilesystemError:
             if (error) {
                 m_context.EnqueueEvent(
-                    events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: {}", error.message())));
+                    events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: {}")), error.message())));
             } else {
                 m_context.EnqueueEvent(events::gui::ShowError(
-                    fmt::format("Não foi possível carregar a memória de backup: erro de arquivo")));
+                    fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: erro de arquivo")))));
             }
             break;
         case bup::BackupMemoryImageLoadResult::InvalidSize:
             m_context.EnqueueEvent(
-                events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: tamanho inválido")));
+                events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: tamanho inválido")))));
             break;
         default:
             m_context.EnqueueEvent(
-                events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: erro inesperado")));
+                events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: erro inesperado")))));
             break;
         }
     } else {
@@ -368,7 +368,7 @@ void SystemSettingsView::LoadBackupImage(std::filesystem::path file) {
 }
 
 void SystemSettingsView::ShowLoadBackupImageError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: {}")), message)));
 }
 
 } // namespace app::ui

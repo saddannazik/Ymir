@@ -30,7 +30,7 @@ namespace app::ui {
 
 static const char *GetCartTypeName(Settings::Cartridge::Type type) {
     switch (type) {
-    case Settings::Cartridge::Type::None: return "Nenhum";
+    case Settings::Cartridge::Type::None: return TR("Nenhum");
     case Settings::Cartridge::Type::BackupRAM: return "RAM de backup";
     case Settings::Cartridge::Type::DRAM: return "DRAM";
     case Settings::Cartridge::Type::ROM: return "ROM";
@@ -70,14 +70,14 @@ void CartridgeSettingsView::Display() {
 
     MakeDirty(ImGui::Checkbox(TR("Trocar sozinho para o cartucho recomendado"), &settings.autoLoadGameCarts));
     widgets::ExplanationTooltip(
-        fmt::format("Alguns jogos precisam de cartuchos específicos para funcionar:\n"
+        fmt::format(fmt::runtime(TR("Alguns jogos precisam de cartuchos específicos para funcionar:\n"
                     "- The King of Fighters '95 e Ultraman precisam dos seus cartuchos de ROM\n"
                     "- Outros jogos precisam de um cartucho de DRAM para iniciar\n"
                     "\n"
                     "Com esta opção ligada, o cartucho certo é colocado sozinho quando um desses jogos é carregado.\n"
                     ""
                     "\n"
-                    "Para os cartuchos de ROM, coloque os arquivos necessários em {}.",
+                    "Para os cartuchos de ROM, coloque os arquivos necessários em {}.")),
                     m_context.profile.GetPath(ProfilePath::ROMCartImages))
             .c_str());
 
@@ -202,7 +202,7 @@ void CartridgeSettingsView::DrawBackupRAMSettings() {
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(TR("Capacidade:"));
     widgets::ExplanationTooltip(
-        "Ajusta sozinho se você carregar uma imagem existente pelo seletor abaixo.");
+        TR("Ajusta sozinho se você carregar uma imagem existente pelo seletor abaixo."));
     ImGui::SameLine();
     if (ImGui::BeginCombo("##bup_capacity", BupCapacityLongName(settings.capacity), ImGuiComboFlags_WidthFitPreview)) {
         for (auto cap : {BUPCap::_4Mbit, BUPCap::_8Mbit, BUPCap::_16Mbit, BUPCap::_32Mbit}) {
@@ -228,11 +228,11 @@ void CartridgeSettingsView::DrawBackupRAMSettings() {
     ImGui::SameLine();
     if (ImGui::Button("...##bup_image_path")) {
         m_context.EnqueueEvent(events::gui::SaveFile({
-            .dialogTitle = "Carregar imagem de memória de backup",
+            .dialogTitle = TR("Carregar imagem de memória de backup"),
             .defaultPath = settings.imagePath.empty()
                                ? m_context.profile.GetPath(ProfilePath::CartridgeBackups) / "bup-ext.bin"
                                : settings.imagePath,
-            .filters = {{"Imagens de memória de backup (*.bin, *.sav)", "bin;sav"}, {"Todos os arquivos (*.*)", "*"}},
+            .filters = {{TR("Imagens de memória de backup (*.bin, *.sav)"), "bin;sav"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,
             .callback = util::WrapSingleSelectionCallback<&CartridgeSettingsView::ProcessLoadBackupImage,
                                                           &util::NoopCancelFileDialogCallback,
@@ -289,7 +289,7 @@ void CartridgeSettingsView::DrawROMSettings() {
     ImGui::SameLine();
     if (ImGui::Button("...##rom_image_path")) {
         m_context.EnqueueEvent(events::gui::OpenFile({
-            .dialogTitle = "Carregar ROM de cartucho",
+            .dialogTitle = TR("Carregar ROM de cartucho"),
             .defaultPath =
                 settings.imagePath.empty() ? m_context.profile.GetPath(ProfilePath::ROMCartImages) : settings.imagePath,
             .filters = {{"ROMs de cartucho (*.bin, *.ic1)", "bin;ic1"}, {"Todos os arquivos (*.*)", "*"}},
@@ -334,19 +334,19 @@ void CartridgeSettingsView::LoadBackupImage(std::filesystem::path file) {
         case bup::BackupMemoryImageLoadResult::FilesystemError:
             if (error) {
                 m_context.EnqueueEvent(
-                    events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: {}", error.message())));
+                    events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: {}")), error.message())));
             } else {
                 m_context.EnqueueEvent(events::gui::ShowError(
-                    fmt::format("Não foi possível carregar a memória de backup: erro de arquivo")));
+                    fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: erro de arquivo")))));
             }
             break;
         case bup::BackupMemoryImageLoadResult::InvalidSize:
             m_context.EnqueueEvent(
-                events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: tamanho inválido")));
+                events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: tamanho inválido")))));
             break;
         default:
             m_context.EnqueueEvent(
-                events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: erro inesperado")));
+                events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: erro inesperado")))));
             break;
         }
     } else {
@@ -359,7 +359,7 @@ void CartridgeSettingsView::LoadBackupImage(std::filesystem::path file) {
         bupMem.CreateFrom(file, false, error, CapacityToBupSize(settings.capacity));
         if (error) {
             m_context.EnqueueEvent(
-                events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: {}", error.message())));
+                events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: {}")), error.message())));
         } else {
             settings.imagePath = file;
             m_context.EnqueueEvent(events::emu::InsertCartridgeFromSettings());
@@ -369,7 +369,7 @@ void CartridgeSettingsView::LoadBackupImage(std::filesystem::path file) {
 }
 
 void CartridgeSettingsView::ShowLoadBackupImageError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a memória de backup: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a memória de backup: {}")), message)));
 }
 
 void CartridgeSettingsView::ProcessLoadROMImage(void *userdata, std::filesystem::path file, int filter) {
@@ -389,7 +389,7 @@ void CartridgeSettingsView::LoadROMImage(std::filesystem::path file) {
     // Check that the file exists
     if (!std::filesystem::is_regular_file(file)) {
         m_context.EnqueueEvent(
-            events::gui::ShowError(fmt::format("Não foi possível carregar a ROM de cartucho: {} não é um arquivo", file)));
+            events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a ROM de cartucho: {} não é um arquivo")), file)));
         return;
     }
 
@@ -397,14 +397,14 @@ void CartridgeSettingsView::LoadROMImage(std::filesystem::path file) {
     const auto size = std::filesystem::file_size(file);
     if (size == 0) {
         m_context.EnqueueEvent(
-            events::gui::ShowError("Não foi possível carregar a ROM de cartucho: o arquivo está vazio ou não pôde ser lido."));
+            events::gui::ShowError(TR("Não foi possível carregar a ROM de cartucho: o arquivo está vazio ou não pôde ser lido.")));
         return;
     }
 
     // Check that the image is not larger than the ROM cartridge capacity
     if (size > cart::kROMCartSize) {
         m_context.EnqueueEvent(events::gui::ShowError(fmt::format(
-            "Não foi possível carregar a ROM de cartucho: arquivo grande demais ({} > {} bytes)", size, cart::kROMCartSize)));
+            fmt::runtime(TR("Não foi possível carregar a ROM de cartucho: arquivo grande demais ({} > {} bytes)")), size, cart::kROMCartSize)));
         return;
     }
 
@@ -417,7 +417,7 @@ void CartridgeSettingsView::LoadROMImage(std::filesystem::path file) {
 }
 
 void CartridgeSettingsView::ShowLoadROMImageError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a ROM de cartucho: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a ROM de cartucho: {}")), message)));
 }
 
 } // namespace app::ui

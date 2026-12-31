@@ -1,3 +1,13 @@
+# Visionmir
+
+**Visionmir** is a Sega Saturn emulator interface built on top of **[Ymir](https://github.com/ymir-emu/Ymir)**, by
+StrikerX3 and the Ymir contributors. All of the emulation work belongs to Ymir. See
+[NOTICE-VISIONMIR.md](NOTICE-VISIONMIR.md) for credits, license (GPLv3) and what Visionmir changes.
+
+The original Ymir README follows.
+
+---
+
 # Ymir
 
 [![Stable release](https://github.com/ymir-emu/Ymir/actions/workflows/stable-release.yaml/badge.svg)](https://github.com/ymir-emu/Ymir/actions/workflows/stable-release.yaml) [![Rolling release](https://github.com/ymir-emu/Ymir/actions/workflows/rolling-release.yaml/badge.svg)](https://github.com/ymir-emu/Ymir/actions/workflows/rolling-release.yaml) <a href="https://discord.gg/NN3A7n5dzn">![Discord Shield](https://discord.com/api/guilds/1368676375627694341/widget.png?style=shield)</a> <a href="https://patreon.com/StrikerX3">![Patreon Shield](https://img.shields.io/badge/Patreon-F96854?style=flat&logo=patreon&logoColor=white)</a>

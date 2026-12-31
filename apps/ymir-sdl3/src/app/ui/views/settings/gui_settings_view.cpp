@@ -114,7 +114,7 @@ void GUISettingsView::Display() {
     MakeDirty(ImGui::Checkbox(TR("Mostrar o nome do jogo na barra de título"), &guiSettings.showGameNameOnTitleBar));
     MakeDirty(
         ImGui::Checkbox(TR("Mostrar desempenho na barra de título"), &guiSettings.showPerformanceOnTitleBar));
-    widgets::ExplanationTooltip("Mostra a velocidade da emulação e as taxas de quadros do VDP2, VDP1 e da interface na barra de título");
+    widgets::ExplanationTooltip(TR("Mostra a velocidade da emulação e as taxas de quadros do VDP2, VDP1 e da interface na barra de título"));
 
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -173,8 +173,8 @@ void GUISettingsView::Display() {
     ImGui::PopFont();
 
     MakeDirty(ImGui::Checkbox(TR("Lembrar posição e tamanho da janela"), &guiSettings.rememberWindowGeometry));
-    widgets::ExplanationTooltip("Ligado, a posição e o tamanho da janela são restaurados na próxima vez que o programa abrir."
-                                "");
+    widgets::ExplanationTooltip(TR("Ligado, a posição e o tamanho da janela são restaurados na próxima vez que o programa abrir."
+                                ""));
 
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -184,14 +184,14 @@ void GUISettingsView::Display() {
 
     MakeDirty(ImGui::Checkbox(TR("Mostrar mensagens"), &guiSettings.showMessages));
     widgets::ExplanationTooltip(
-        "Ligado, as mensagens de aviso aparecem no canto superior esquerdo da janela.");
+        TR("Ligado, as mensagens de aviso aparecem no canto superior esquerdo da janela."));
 
     const bool isPAL = settings.system.videoStandard.Get() == ymir::core::config::sys::VideoStandard::PAL;
 
     MakeDirty(ImGui::Checkbox(TR("Mostrar taxa de quadros"), &guiSettings.showFrameRateOSD));
     widgets::ExplanationTooltip(
         fmt::format(
-            "Mostra um pequeno quadro com as taxas de quadros do VDP2, VDP1 e da interface, e a velocidade da emulação.\n"
+            fmt::runtime(TR("Mostra um pequeno quadro com as taxas de quadros do VDP2, VDP1 e da interface, e a velocidade da emulação.\n"
             "\n"
             "- A taxa do VDP2 indica a velocidade geral do emulador. Se ficar abaixo de 60 ou 50 fps (NTSC ou PAL) "
             "com a velocidade em 100%, o PC não está dando conta. (O padrão de vídeo atual "
@@ -201,7 +201,7 @@ void GUISettingsView::Display() {
             "- A taxa da interface indica a rapidez com que a tela é atualizada. Deve ser igual à do monitor "
             "ou à taxa esperada do VDP2. Com a sincronização de vídeo ligada, a interface acompanha o emulador para "
             "deixar a imagem fluida em PCs capazes com monitores de taxa variável.\n"
-            "- A velocidade indica a velocidade desejada da emulação (ajustável). 100% é a velocidade real.",
+            "- A velocidade indica a velocidade desejada da emulação (ajustável). 100% é a velocidade real.")),
             (isPAL ? "PAL" : "NTSC"), (isPAL ? ymir::sys::kPALFrameRate : ymir::sys::kNTSCFrameRate))
             .c_str());
     ImGui::Indent();
@@ -222,9 +222,9 @@ void GUISettingsView::Display() {
     MakeDirty(
         ImGui::Checkbox(TR("Mostrar indicador de velocidade alterada"), &guiSettings.showSpeedIndicatorForAllSpeeds));
     widgets::ExplanationTooltip(
-        "Ligado, o indicador aparece sempre que a velocidade for diferente de 100%.\n"
+        TR("Ligado, o indicador aparece sempre que a velocidade for diferente de 100%.\n"
         "Desligado, só aparece no modo turbo.\n"
-        "O indicador sempre aparece com o jogo pausado ou voltando no tempo.");
+        "O indicador sempre aparece com o jogo pausado ou voltando no tempo."));
 
     // -----------------------------------------------------------------------------------------------------------------
     // Visionmir: box with the cover and the name of the game when it's opened
@@ -312,9 +312,9 @@ void GUISettingsView::Display() {
         ImGui::Unindent();
     };
 
-    drawBox("game_box", gameBox, profileBox, "Mostrar caixa",
-            "Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto", "Tempo da barra de carregamento",
-            "Esta posição já está sendo usada pela caixa do perfil.\nMude a posição da caixa do perfil antes.");
+    drawBox("game_box", gameBox, profileBox, TR("Mostrar caixa"),
+            TR("Mostra a capa e o nome do jogo por alguns segundos quando ele é aberto"), "Tempo da barra de carregamento",
+            TR("Esta posição já está sendo usada pela caixa do perfil.\nMude a posição da caixa do perfil antes."));
 
     // -----------------------------------------------------------------------------------------------------------------
     // Visionmir: box with the profile in use, shown with the game box
@@ -323,9 +323,9 @@ void GUISettingsView::Display() {
     ImGui::SeparatorText(TR("Mostrar perfil"));
     ImGui::PopFont();
 
-    drawBox("profile_box", profileBox, gameBox, "Mostrar caixa do perfil",
-            "Mostra a foto e o nome do perfil em uso por alguns segundos quando um jogo é aberto", "Tempo",
-            "Esta posição já está sendo usada pela caixa do jogo.\nMude a posição da caixa do jogo antes.");
+    drawBox("profile_box", profileBox, gameBox, TR("Mostrar caixa do perfil"),
+            TR("Mostra a foto e o nome do perfil em uso por alguns segundos quando um jogo é aberto"), "Tempo",
+            TR("Esta posição já está sendo usada pela caixa do jogo.\nMude a posição da caixa do jogo antes."));
 
     // If both boxes ended up at the same place (e.g. one was just turned on), the profile box moves
     if (guiSettings.launchBox && guiSettings.profileBox) {

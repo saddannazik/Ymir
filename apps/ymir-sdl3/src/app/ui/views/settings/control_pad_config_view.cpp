@@ -558,7 +558,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             ImGui::Button(fmt::format("—##kb_only_{}", bind.action.id).c_str(), ImVec2(cellWidth, 0));
             ImGui::PopStyleVar();
             ImGui::EndDisabled();
-            ImGui::SetItemTooltip("Só para controle. Escolha um controle em Dispositivo.");
+            ImGui::SetItemTooltip(TR("Só para controle. Escolha um controle em Dispositivo."));
         } else {
             const bool conflict = m_conflictBinds.contains(&bind);
             if (highlighted) {
@@ -576,8 +576,9 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
                 m_nextHoveredBind = &bind;
             }
             if (conflict) {
-                ImGui::SetItemTooltip(ICON_MS_WARNING " Este botão também é usado por um espelho do modo Pro.\n"
-                                                      "Com o modo Pro ativado, vale o espelho.");
+                ImGui::SetItemTooltip("%s %s", ICON_MS_WARNING,
+                                      TR("Este botão também é usado por outra função do modo Pro.\n"
+                                         "Com o modo Pro ativado, vale a função do modo Pro."));
             }
             if (highlighted || conflict) {
                 ImGui::PopStyleVar();
@@ -630,11 +631,11 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         cell("Baixo", B(PadKey::Down));
     });
     ImGui::Dummy(ImVec2(0, gap * 0.5f));
-    box("Analógico", sideWidth, [&] {
+    box(TR("Analógico"), sideWidth, [&] {
         if (analogPad) {
             // The 3D pad: its analog stick, and the D-pad as analog input
             cell("Stick", B(PadKey::Stick), true);
-            ImGui::SetItemTooltip("A alavanca 3D do controle.");
+            ImGui::SetItemTooltip(TR("A alavanca 3D do controle."));
             ImGui::SameLine(0.0f, gap);
             cell("Direcional", B(PadKey::DPad), true);
         } else {
@@ -649,23 +650,22 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             if (!pro->usable) {
                 ImGui::BeginDisabled();
             }
-            if (ImGui::Checkbox("Usar Pro Controller", &pro->cfg.enabled)) {
+            if (ImGui::Checkbox(TR("Usar Pro Controller"), &pro->cfg.enabled)) {
                 MakeDirty();
                 m_context.EnqueueEvent(events::gui::RebindInputs());
             }
             if (!pro->usable) {
                 ImGui::EndDisabled();
-                ImGui::SetItemTooltip("Escolha um controle em Dispositivo para usar o modo Pro.");
+                ImGui::SetItemTooltip(TR("Escolha um controle em Dispositivo para usar o modo Pro."));
             } else {
-                ImGui::SetItemTooltip("Para controles modernos: com esta caixa marcada, os botões " ICON_MS_SKIP_PREVIOUS
-                                      " " ICON_MS_SKIP_NEXT " e " ICON_MS_ARROW_LEFT
-                                      " fazem o que estiver escolhido nas listas.\nL e R funcionam como os outros botões.");
+                ImGui::SetItemTooltip("%s", TR("Para controles modernos: com esta caixa marcada, os botões Home e Select "
+                                               "fazem o que estiver escolhido nas listas."));
             }
             // One short line saying what the box does
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + innerWidth);
             ImGui::PushStyleColor(ImGuiCol_Text, kColLabel);
-            ImGui::TextUnformatted(pro->cfg.enabled ? "Os espelhos (" ICON_MS_SKIP_PREVIOUS " " ICON_MS_SKIP_NEXT ") valem no jogo."
-                                                    : "O controle funciona no modo normal.");
+            ImGui::TextUnformatted(pro->cfg.enabled ? TR("Home e Select usam as funções escolhidas.")
+                                                    : TR("O controle funciona no modo normal."));
             ImGui::PopStyleColor();
             ImGui::PopTextWrapPos();
         });
@@ -703,11 +703,12 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             ImGui::EndCombo();
         }
         ImGui::PopStyleVar();
-        ImGui::SetItemTooltip("Com o modo Pro ativado, este botão faz o mesmo que o botão escolhido do\n"
-                              "Saturn. \"Deslig.\" deixa ele sem função.");
+        ImGui::SetItemTooltip(TR("Com o modo Pro ativado, este botão faz o mesmo que o botão escolhido do\n"
+                              "Saturn. \"Deslig.\" deixa ele sem função."));
         if (!conflicts.empty()) {
             ImGui::PushTextWrapPos(cx + cellWidth);
-            ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 1.0f), ICON_MS_WARNING " também está no %s", conflicts.c_str());
+            ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 1.0f), "%s %s", ICON_MS_WARNING,
+                               fmt::format(fmt::runtime(TR("também está no {}")), conflicts).c_str());
             ImGui::PopTextWrapPos();
         }
         ImGui::EndGroup();
@@ -744,7 +745,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             const float middleWidth = cellWidth * 2.0f + gap + boxPadding * 2.0f;
             ImGui::Dummy(ImVec2(0, fontSize * 0.25f));
             centerIn(x, centerWidth, middleWidth);
-            box("Botões do meio", middleWidth, [&] {
+            box(TR("Botões do meio"), middleWidth, [&] {
                 // ◀ Home   ○ Select
                 //     Start
                 const float bx = ImGui::GetCursorPosX();
@@ -807,13 +808,13 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
             if (analogPad) {
                 ImGui::SameLine(0.0f, gap);
                 cell("Modo (A/D)", B(PadKey::Mode));
-                ImGui::SetItemTooltip("Faz o papel da chave seletora do controle: alterna entre o modo digital\n"
-                                      "(direcional) e o analógico (alavanca 3D), para jogos que não leem o analógico.");
+                ImGui::SetItemTooltip(TR("Faz o papel da chave seletora do controle: alterna entre o modo digital\n"
+                                      "(direcional) e o analógico (alavanca 3D), para jogos que não leem o analógico."));
             }
             if (home != nullptr) {
                 ImGui::SameLine(0.0f, gap);
                 cell("Home", *home, false, &m_homeCaptureTag);
-                ImGui::SetItemTooltip("Fecha o jogo e volta para a lista de jogos.");
+                ImGui::SetItemTooltip(TR("Fecha o jogo e volta para a lista de jogos."));
             }
         }
         // Visionmir: Padrão and Limpar under Start/Home (not on the Pro page: they go in the right column there)
@@ -829,7 +830,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     // ---- Right column: face buttons as on the controller, X Y Z over A B C -----------------------------------------
     ImGui::SameLine(0.0f, gap);
     ImGui::BeginGroup();
-    box("Botões", faceSideWidth, [&] {
+    box(TR("Botões"), faceSideWidth, [&] {
         const float x = ImGui::GetCursorPosX();
         const float rightX = x + faceInnerWidth - cellWidth;
         centerIn(x, faceInnerWidth, cellWidth);
@@ -850,7 +851,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
     if (kind == PadKind::ProPad && pro != nullptr) {
         // Both sticks of the modern controller, moving live, with the dead zone in the middle
         ImGui::Dummy(ImVec2(0, gap * 0.5f));
-        box("Analógicos", faceSideWidth, [&] {
+        box(TR("Analógicos"), faceSideWidth, [&] {
             const float sx = ImGui::GetCursorPosX();
             const float stickSize = std::floor(std::min(fontSize * 5.5f, (faceInnerWidth - gap) * 0.5f));
             centerIn(sx, faceInnerWidth, stickSize * 2.0f + gap);
@@ -870,7 +871,7 @@ void ControlPadConfigView::Display(const PadBinds &pb, PadKind kind, int color, 
         ImGui::Dummy(ImVec2(0, gap));
         const float x = ImGui::GetCursorPosX();
         centerIn(x, faceSideWidth, boxSize);
-        DrawStickBox("Analógico esq.", device, false, boxSize, &pb);
+        DrawStickBox(TR("Analógico esq."), device, false, boxSize, &pb);
     }
     if (m_buttonsExtra) {
         // Pro page: Padrão and Limpar under the Analógicos box
@@ -955,7 +956,7 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
     if (m_picture.failed || graphics == nullptr) {
         ImGui::BeginGroup();
         ImGui::Dummy(ImVec2(width, ImGui::GetFontSize() * 2.0f));
-        ImGui::TextDisabled("(imagem do controle indisponível)");
+        ImGui::TextDisabled(TR("(imagem do controle indisponível)"));
         ImGui::EndGroup();
         return;
     }
@@ -1000,9 +1001,9 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
             m_nextHoveredBind = &bind;
             std::string current = input::ToHumanString(bind.elements[slot]);
             if (current.empty()) {
-                current = "não definido";
+                current = TR("não definido");
             }
-            ImGui::SetTooltip("%s: %s\nClique para mapear, botão direito para apagar", spot.name, current.c_str());
+            ImGui::SetTooltip(TR("%s: %s\nClique para mapear, botão direito para apagar"), TR(spot.name), current.c_str());
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 m_inputCaptureWidget.BeginCapture(bind, slot, inputCtx);
             } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
@@ -1043,9 +1044,9 @@ void ControlPadConfigView::DrawPicture(const PadBinds &pb, PadKind kind, int col
             m_nextHoveredBind = &bind;
             std::string current = input::ToHumanString(bind.elements[slot]);
             if (current.empty()) {
-                current = "não definido";
+                current = TR("não definido");
             }
-            ImGui::SetTooltip("%s: %s\nClique para mapear, botão direito para apagar", name, current.c_str());
+            ImGui::SetTooltip(TR("%s: %s\nClique para mapear, botão direito para apagar"), name, current.c_str());
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 m_inputCaptureWidget.BeginCapture(bind, slot, inputCtx);
             } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {

@@ -29,7 +29,7 @@ SettingsWindow::SettingsWindow(SharedContext &context)
     , m_tweaksSettingsView(context) {
 
     // The part after ### keeps the window ID, so the saved position and size still apply
-    m_windowConfig.name = "Configurações###Settings";
+    m_windowConfig.name = TR("Configurações###Settings");
     m_windowConfig.fixedCentered = true; // Visionmir: fixed in the center
 }
 

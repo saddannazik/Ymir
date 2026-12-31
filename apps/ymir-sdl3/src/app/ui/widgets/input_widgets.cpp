@@ -1,5 +1,7 @@
 #include "input_widgets.hpp"
 
+#include <app/i18n.hpp>
+
 #include <app/events/gui_event_factory.hpp>
 
 #include <app/imgui_data.hpp>
@@ -84,28 +86,28 @@ void InputCaptureWidget::DrawCapturePopup() {
         case Trigger: [[fallthrough]];
         case RepeatableTrigger: [[fallthrough]];
         case Button:
-            ImGui::TextUnformatted("Aperte uma tecla ou um botão do controle.\n\n"
-                                   "Aperte Esc ou clique em Cancelar para desistir.");
+            ImGui::TextUnformatted(TR("Aperte uma tecla ou um botão do controle.\n\n"
+                                   "Aperte Esc ou clique em Cancelar para desistir."));
             break;
         case ComboTrigger:
-            ImGui::TextUnformatted("Aperte uma combinação de teclas com pelo menos uma tecla modificadora (Ctrl, Alt ou Shift).\n\n"
-                                   "Aperte Esc ou clique em Cancelar para desistir.");
+            ImGui::TextUnformatted(TR("Aperte uma combinação de teclas com pelo menos uma tecla modificadora (Ctrl, Alt ou Shift).\n\n"
+                                   "Aperte Esc ou clique em Cancelar para desistir."));
             break;
         case AbsoluteMonopolarAxis1D:
-            ImGui::TextUnformatted("Mova um eixo de um sentido só, como um gatilho analógico.\n\n"
-                                   "Aperte Esc ou clique em Cancelar para desistir.");
+            ImGui::TextUnformatted(TR("Mova um eixo de um sentido só, como um gatilho analógico.\n\n"
+                                   "Aperte Esc ou clique em Cancelar para desistir."));
             break;
         case AbsoluteBipolarAxis1D: [[fallthrough]];
         case RelativeBipolarAxis1D:
-            ImGui::TextUnformatted("Mova um eixo de dois sentidos, como um volante analógico ou uma direção de um analógico.\n\n"
+            ImGui::TextUnformatted(TR("Mova um eixo de dois sentidos, como um volante analógico ou uma direção de um analógico.\n\n"
                                    ""
-                                   "Aperte Esc ou clique em Cancelar para desistir.");
+                                   "Aperte Esc ou clique em Cancelar para desistir."));
             break;
         case AbsoluteBipolarAxis2D: [[fallthrough]];
         case RelativeBipolarAxis2D:
             ImGui::TextUnformatted(
-                "Mova um analógico ou um direcional.\n\n"
-                "Aperte Esc ou clique em Cancelar para desistir.");
+                TR("Mova um analógico ou um direcional.\n\n"
+                "Aperte Esc ou clique em Cancelar para desistir."));
             break;
         }
 

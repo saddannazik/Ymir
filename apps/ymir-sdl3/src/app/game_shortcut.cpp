@@ -1,5 +1,7 @@
 #include "game_shortcut.hpp"
 
+#include <app/i18n.hpp>
+
 #ifdef _WIN32
 
     #ifndef WIN32_LEAN_AND_MEAN
@@ -30,7 +32,7 @@ bool CreateGameShortcut(const fs::path &gamePath, const std::string &title, std:
 
     PWSTR desktop = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &desktop))) {
-        error = "Área de Trabalho não encontrada";
+        error = TR("Área de Trabalho não encontrada");
         if (uninit) {
             CoUninitialize();
         }
@@ -69,7 +71,7 @@ bool CreateGameShortcut(const fs::path &gamePath, const std::string &title, std:
         link->Release();
     }
     if (!ok) {
-        error = "o Windows recusou criar o arquivo";
+        error = TR("o Windows recusou criar o arquivo");
     }
     if (uninit) {
         CoUninitialize();

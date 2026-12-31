@@ -1,5 +1,7 @@
 #include "user_profiles.hpp"
 
+#include <app/i18n.hpp>
+
 #include <app/events/emu_event_factory.hpp>
 #include <app/services/save_state_service.hpp>
 #include <app/settings.hpp>
@@ -39,14 +41,14 @@ namespace {
         std::string ext = ToUTF8(photo.extension());
         std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
         if (std::find(kPhotoExtensions.begin(), kPhotoExtensions.end(), ext) == kPhotoExtensions.end()) {
-            error = "A foto precisa ser PNG ou JPG.";
+            error = TR("A foto precisa ser PNG ou JPG.");
             return false;
         }
         std::error_code ec{};
         RemoveOldPhotos(folder);
         fs::copy_file(photo, folder / fs::path{"avatar"}.concat(ext), fs::copy_options::overwrite_existing, ec);
         if (ec) {
-            error = "Não foi possível copiar a foto: " + ec.message();
+            error = TR("Não foi possível copiar a foto: ") + ec.message();
             return false;
         }
         return true;
@@ -122,12 +124,12 @@ bool CheckName(SharedContext &ctx, std::string_view name, const char *&error, st
         return false;
     }
     if (CountChars(trimmed) > kMaxNameLength) {
-        error = "O nome pode ter até 12 caracteres.";
+        error = TR("O nome pode ter até 12 caracteres.");
         return false;
     }
     if (trimmed.find_first_of("\\/:*?\"<>|") != std::string_view::npos || trimmed == "." || trimmed == ".." ||
         trimmed.back() == '.') {
-        error = "O nome não pode ter \\ / : * ? \" < > |";
+        error = TR("O nome não pode ter \\ / : * ? \" < > |");
         return false;
     }
     if (trimmed == ignore) {
@@ -138,7 +140,7 @@ bool CheckName(SharedContext &ctx, std::string_view name, const char *&error, st
         std::transform(a.begin(), a.end(), a.begin(), [](unsigned char c) { return (char)std::tolower(c); });
         std::transform(b.begin(), b.end(), b.begin(), [](unsigned char c) { return (char)std::tolower(c); });
         if (a == b) {
-            error = "Já existe um perfil com esse nome.";
+            error = TR("Já existe um perfil com esse nome.");
             return false;
         }
     }
@@ -150,7 +152,7 @@ bool Create(SharedContext &ctx, const std::string &name, const fs::path &photo, 
     std::error_code ec{};
     fs::create_directories(folder, ec);
     if (ec) {
-        error = "Não foi possível criar a pasta do perfil: " + ec.message();
+        error = TR("Não foi possível criar a pasta do perfil: ") + ec.message();
         return false;
     }
     return CopyPhoto(folder, photo, error);
@@ -167,7 +169,7 @@ bool Rename(SharedContext &ctx, const std::string &from, const std::string &to, 
     std::error_code ec{};
     fs::rename(ctx.profile.GetUserProfileFolder(from), ctx.profile.GetUserProfileFolder(to), ec);
     if (ec) {
-        error = "Não foi possível renomear o perfil: " + ec.message();
+        error = TR("Não foi possível renomear o perfil: ") + ec.message();
         if (inUse) {
             Use(ctx, from);
         }
@@ -198,7 +200,7 @@ bool Remove(SharedContext &ctx, const std::string &name, std::string &error) {
     std::error_code ec{};
     fs::remove_all(ctx.profile.GetUserProfileFolder(name), ec);
     if (ec) {
-        error = "Não foi possível apagar o perfil: " + ec.message();
+        error = TR("Não foi possível apagar o perfil: ") + ec.message();
         return false;
     }
     return true;

@@ -68,21 +68,21 @@ void GeneralSettingsView::Display() {
     if (MakeDirty(ImGui::Checkbox(TR("Aumentar a prioridade do programa"), &settings.boostProcessPriority))) {
         m_context.EnqueueEvent(events::gui::SetProcessPriority(settings.boostProcessPriority));
     }
-    widgets::ExplanationTooltip("Aumenta a prioridade do programa no Windows, o que pode reduzir travadinhas.");
+    widgets::ExplanationTooltip(TR("Aumenta a prioridade do programa no Windows, o que pode reduzir travadinhas."));
 
     if (MakeDirty(ImGui::Checkbox(TR("Aumentar a prioridade da emulação"), &settings.boostEmuThreadPriority))) {
         m_context.EnqueueEvent(events::emu::SetThreadPriority(settings.boostEmuThreadPriority));
     }
-    widgets::ExplanationTooltip("Aumenta a prioridade da parte que roda a emulação, o que pode reduzir oscilações.");
+    widgets::ExplanationTooltip(TR("Aumenta a prioridade da parte que roda a emulação, o que pode reduzir oscilações."));
 
     MakeDirty(ImGui::Checkbox(TR("Carregar o disco inteiro na memória"), &settings.preloadDiscImagesToRAM));
     widgets::ExplanationTooltip(
-        "Copia a imagem de disco inteira para a memória RAM.\n"
-        "Pode reduzir travadinhas se os jogos estiverem num disco lento ou na rede.");
+        TR("Copia a imagem de disco inteira para a memória RAM.\n"
+        "Pode reduzir travadinhas se os jogos estiverem num disco lento ou na rede."));
 
     MakeDirty(ImGui::Checkbox(TR("Lembrar o último disco carregado"), &settings.rememberLastLoadedDisc));
     widgets::ExplanationTooltip(
-        "Ligado, o Visionmir carrega sozinho o último jogo ao abrir, sem mostrar a biblioteca.");
+        TR("Ligado, o Visionmir carrega sozinho o último jogo ao abrir, sem mostrar a biblioteca."));
 
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -92,10 +92,10 @@ void GeneralSettingsView::Display() {
 
     ImGui::TextUnformatted(TR("Velocidade da emulação"));
     widgets::ExplanationTooltip(
-        "Você pode ajustar e alternar entre a velocidade principal e a alternativa a qualquer momento.\n"
+        TR("Você pode ajustar e alternar entre a velocidade principal e a alternativa a qualquer momento.\n"
         "A principal é a velocidade normal de jogo; a alternativa serve como câmera lenta ou avanço rápido limitado, mas use como preferir.\n"
         ""
-        "Os valores padrão são 100% e 50%.");
+        "Os valores padrão são 100% e 50%."));
 
     if (ImGui::BeginTable("emu_speed", 3, ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableNextRow();
@@ -147,17 +147,17 @@ void GeneralSettingsView::Display() {
 
     MakeDirty(ImGui::Checkbox(TR("Pausar quando a janela perder o foco"), &settings.pauseWhenUnfocused));
     widgets::ExplanationTooltip(
-        "O jogo pausa quando você clica fora da janela e continua quando volta para ela.\n"
-        "Pausas feitas por você continuam pausadas.");
+        TR("O jogo pausa quando você clica fora da janela e continua quando volta para ela.\n"
+        "Pausas feitas por você continuam pausadas."));
 
     MakeDirty(ImGui::Checkbox(TR("Despausar ao carregar um disco"), &settings.unpauseOnDiscLoad));
-    widgets::ExplanationTooltip("O jogo começa a rodar assim que um disco é carregado.");
+    widgets::ExplanationTooltip(TR("O jogo começa a rodar assim que um disco é carregado."));
 
     MakeDirty(ImGui::Checkbox(TR("Abrir com a emulação pausada"), &settings.startPaused));
-    widgets::ExplanationTooltip("O Visionmir abre com a emulação pausada.");
+    widgets::ExplanationTooltip(TR("O Visionmir abre com a emulação pausada."));
 
     MakeDirty(ImGui::Checkbox(TR("Mostrar o jogo no Discord"), &settings.enableDiscordPresence));
-    widgets::ExplanationTooltip("Mostra o jogo atual no seu perfil do Discord enquanto o Visionmir estiver aberto.");
+    widgets::ExplanationTooltip(TR("Mostra o jogo atual no seu perfil do Discord enquanto o Visionmir estiver aberto."));
 
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -169,7 +169,7 @@ void GeneralSettingsView::Display() {
     MakeDirty(ImGui::Checkbox(TR("Procurar atualizações ao abrir"), &settings.checkForUpdates));
 #endif
     MakeDirty(ImGui::Checkbox(TR("Incluir versões de desenvolvimento"), &settings.includeRollingBuilds));
-    widgets::ExplanationTooltip("Ligado, também avisa quando houver novas versões de desenvolvimento do Ymir.");
+    widgets::ExplanationTooltip(TR("Ligado, também avisa quando houver novas versões de desenvolvimento do Ymir."));
     if (ImGui::Button(TR("Procurar agora"))) {
         m_context.EnqueueEvent(events::gui::CheckForUpdates());
     }
@@ -210,7 +210,7 @@ void GeneralSettingsView::Display() {
 
             ImGui::PopID();
         };
-        version("Estável", m_context.updates.latestStable);
+        version(TR("Estável"), m_context.updates.latestStable);
         version("Desenvolvimento", m_context.updates.latestRolling);
 
         ImGui::EndTable();
@@ -234,9 +234,9 @@ void GeneralSettingsView::Display() {
 
     MakeDirty(
         ImGui::SliderInt(TR("Escala das capturas"), &settings.screenshotScale, 1, 4, "%u", ImGuiSliderFlags_AlwaysClamp));
-    widgets::ExplanationTooltip("Define o tamanho em que as capturas de tela são salvas.\n"
+    widgets::ExplanationTooltip(TR("Define o tamanho em que as capturas de tela são salvas.\n"
                                 "As capturas não distorcem a proporção e são ampliadas pixel a pixel, para preservar a imagem original do Saturn."
-                                "");
+                                ""));
 
     const std::filesystem::path screenshotsPath = m_context.profile.GetPath(ProfilePath::Screenshots);
     ImGui::TextUnformatted(TR("As capturas são salvas em "));
@@ -254,8 +254,8 @@ void GeneralSettingsView::Display() {
     if (MakeDirty(ImGui::Checkbox(TR("Permitir voltar no tempo"), &settings.enableRewindBuffer))) {
         m_context.EnqueueEvent(events::gui::EnableRewindBuffer(settings.enableRewindBuffer));
     }
-    widgets::ExplanationTooltip("Permite voltar alguns momentos no jogo.\n"
-                                "Usa mais memória e reduz um pouco o desempenho.");
+    widgets::ExplanationTooltip(TR("Permite voltar alguns momentos no jogo.\n"
+                                "Usa mais memória e reduz um pouco o desempenho."));
 
     // TODO: rewind buffer size
 
@@ -263,9 +263,9 @@ void GeneralSettingsView::Display() {
                                    ImGuiSliderFlags_AlwaysClamp))) {
         m_context.rewindBuffer.LZ4Accel = 1 << (16 - settings.rewindCompressionLevel);
     }
-    widgets::ExplanationTooltip("Equilibra compressão e velocidade.\n"
+    widgets::ExplanationTooltip(TR("Equilibra compressão e velocidade.\n"
                                 "Valores altos comprimem mais e usam menos memória.\n"
-                                "Valores baixos comprimem mais rápido e melhoram o desempenho.");
+                                "Valores baixos comprimem mais rápido e melhoram o desempenho."));
 
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -332,15 +332,15 @@ void GeneralSettingsView::Display() {
         drawRow("Imagens de BIOS (IPL)", ProfilePath::IPLROMImages);
         drawRow("Imagens de ROM do drive de CD", ProfilePath::CDBlockROMImages);
         drawRow("Imagens de ROM de cartucho", ProfilePath::ROMCartImages);
-        drawRow("Capas dos jogos", ProfilePath::Covers);
-        drawRow("Saves (pasta principal)", ProfilePath::BackupMemory);
-        drawRow("Memória interna do Saturn", ProfilePath::InternalBackups);
+        drawRow(TR("Capas dos jogos"), ProfilePath::Covers);
+        drawRow(TR("Saves (pasta principal)"), ProfilePath::BackupMemory);
+        drawRow(TR("Memória interna do Saturn"), ProfilePath::InternalBackups);
         drawRow("Cartucho de RAM de backup", ProfilePath::CartridgeBackups);
         drawRow("Estados salvos", ProfilePath::SaveStates);
         drawRow("Saves exportados", ProfilePath::ExportedBackups);
         drawRow("Dados do programa", ProfilePath::PersistentState);
-        drawRow("Despejos de memória", ProfilePath::Dumps);
-        drawRow("Capturas de tela", ProfilePath::Screenshots);
+        drawRow(TR("Despejos de memória"), ProfilePath::Dumps);
+        drawRow(TR("Capturas de tela"), ProfilePath::Screenshots);
 
         ImGui::EndTable();
     }
@@ -362,7 +362,7 @@ void GeneralSettingsView::SelectPathOverride(std::filesystem::path file) {
 }
 
 void GeneralSettingsView::ShowPathOverrideSelectionError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível abrir a pasta: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível abrir a pasta: {}")), message)));
 }
 
 } // namespace app::ui

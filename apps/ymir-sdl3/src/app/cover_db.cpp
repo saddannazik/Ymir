@@ -1,5 +1,7 @@
 #include "cover_db.hpp"
 
+#include <app/i18n.hpp>
+
 #include <app/cheats_online.hpp>
 
 #include <cmrc/cmrc.hpp>
@@ -88,13 +90,13 @@ namespace {
             return false;
         }
         if (status != 200) {
-            error = status == 404 ? "capa não encontrada no acervo" : "HTTP " + std::to_string(status);
+            error = status == 404 ? TR("capa não encontrada no acervo") : "HTTP " + std::to_string(status);
             return false;
         }
         // PNG signature
         if (data.size() < 8 || static_cast<unsigned char>(data[0]) != 0x89 || data[1] != 'P' || data[2] != 'N' ||
             data[3] != 'G') {
-            error = "o arquivo baixado não é uma imagem PNG";
+            error = TR("o arquivo baixado não é uma imagem PNG");
             return false;
         }
         return true;

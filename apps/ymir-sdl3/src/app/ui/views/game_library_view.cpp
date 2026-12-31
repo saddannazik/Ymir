@@ -1195,7 +1195,7 @@ void GameLibraryView::DrawGameSplash() {
 
 void GameLibraryView::OpenAddFolderDialog() {
     FolderDialogParams params{};
-    params.dialogTitle = "Selecione a pasta com os jogos";
+    params.dialogTitle = TR("Selecione a pasta com os jogos");
     params.defaultPath = m_folders.empty() ? fs::path{} : m_folders.back();
     params.userdata = this;
     params.callback =
@@ -1214,7 +1214,7 @@ void GameLibraryView::OnFolderCancelled(void *, int) {}
 
 void GameLibraryView::OnFolderError(void *userdata, const char *message, int) {
     auto *self = static_cast<GameLibraryView *>(userdata);
-    self->m_context.DisplayMessage(fmt::format("Não foi possível abrir a seleção de pasta: {}", message));
+    self->m_context.DisplayMessage(fmt::format(fmt::runtime(TR("Não foi possível abrir a seleção de pasta: {}")), message));
 }
 
 void GameLibraryView::AddFolder(const fs::path &folder) {
@@ -1373,7 +1373,7 @@ void GameLibraryView::Display() {
             if (visible.empty()) {
                 ImGui::Spacing();
                 ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kColTextMuted),
-                                   "Nenhum jogo corresponde a este filtro ou busca.");
+                                   TR("Nenhum jogo corresponde a este filtro ou busca."));
             } else if (m_gridView) {
                 DrawGrid(visible);
             } else {
@@ -1447,13 +1447,13 @@ void GameLibraryView::DrawSidebar(float width) {
 
         ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
         sectionTitle("BIBLIOTECA");
-        item("   Todos os jogos", Filter::All, (int)m_games.size());
+        item(TR("   Todos os jogos"), Filter::All, (int)m_games.size());
         item("   Favoritos", Filter::Favorites, favorites);
         item("   Jogados recentemente", Filter::Recent, recent);
 
-        sectionTitle("REGIÃO");
-        item("   Japão", Filter::Japan, japan);
-        item("   América do Norte", Filter::USA, usa);
+        sectionTitle(TR("REGIÃO"));
+        item(TR("   Japão"), Filter::Japan, japan);
+        item(TR("   América do Norte"), Filter::USA, usa);
         item("   Europa", Filter::Europe, europe);
         if (other > 0) {
             item("   Outras", Filter::Other, other);
@@ -1476,7 +1476,7 @@ void GameLibraryView::DrawSidebar(float width) {
             if (ImGui::Button(ICON_MS_CLOSE, ImVec2(removeWidth, 0))) {
                 removeIndex = i;
             }
-            ImGui::SetItemTooltip("Remover esta pasta da biblioteca\n(os arquivos não são apagados)");
+            ImGui::SetItemTooltip(TR("Remover esta pasta da biblioteca\n(os arquivos não são apagados)"));
             ImGui::PopID();
         }
         if (removeIndex) {
@@ -1484,16 +1484,17 @@ void GameLibraryView::DrawSidebar(float width) {
         }
 
         ImGui::Spacing();
-        if (ImGui::Button(ICON_MS_CREATE_NEW_FOLDER " Adicionar pasta", ImVec2(-FLT_MIN, 0))) {
+        if (ImGui::Button(fmt::format("{} {}", ICON_MS_CREATE_NEW_FOLDER, TR("Adicionar pasta")).c_str(),
+                          ImVec2(-FLT_MIN, 0))) {
             OpenAddFolderDialog();
         }
 
         ImGui::Spacing();
         ImGui::Spacing();
-        if (ImGui::Checkbox("Abrir ao iniciar", &m_showOnStartup)) {
+        if (ImGui::Checkbox(TR("Abrir ao iniciar"), &m_showOnStartup)) {
             SaveConfig();
         }
-        ImGui::SetItemTooltip("Mostra a biblioteca quando o Visionmir abre sem um jogo carregado.");
+        ImGui::SetItemTooltip(TR("Mostra a biblioteca quando o Visionmir abre sem um jogo carregado."));
     }
     ImGui::EndChild();
     ImGui::PopStyleVar();
@@ -1747,11 +1748,11 @@ void GameLibraryView::DrawEmptyState() {
     const ImVec2 avail = ImGui::GetContentRegionAvail();
 
     const bool noFolders = m_folders.empty();
-    const char *title = noFolders ? "Sua biblioteca está vazia" : "Nenhum jogo encontrado";
-    const char *line1 = noFolders ? "Adicione a pasta onde ficam os seus jogos de Sega Saturn."
-                                  : "As pastas da biblioteca não têm imagens de disco reconhecidas.";
+    const char *title = noFolders ? TR("Sua biblioteca está vazia") : TR("Nenhum jogo encontrado");
+    const char *line1 = noFolders ? TR("Adicione a pasta onde ficam os seus jogos de Sega Saturn.")
+                                  : TR("As pastas da biblioteca não têm imagens de disco reconhecidas.");
     const char *line2 = "Formatos aceitos: CUE, CHD, ISO, CCD e MDS.";
-    const char *line3 = "Para mostrar a capa, coloque uma imagem PNG ou JPG com o mesmo nome do jogo.";
+    const char *line3 = TR("Para mostrar a capa, coloque uma imagem PNG ou JPG com o mesmo nome do jogo.");
 
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + avail.y * 0.28f);
 
@@ -1772,7 +1773,8 @@ void GameLibraryView::DrawEmptyState() {
     centered(line3, kColTextMuted);
     ImGui::Dummy(ImVec2(0, fontSize));
 
-    const char *buttonLabel = ICON_MS_CREATE_NEW_FOLDER " Adicionar pasta de jogos";
+    const std::string buttonLabelStr = fmt::format("{} {}", ICON_MS_CREATE_NEW_FOLDER, TR("Adicionar pasta de jogos"));
+    const char *buttonLabel = buttonLabelStr.c_str();
     const ImVec2 buttonSize(ImGui::CalcTextSize(buttonLabel).x + fontSize * 2.5f, fontSize * 2.6f);
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (avail.x - buttonSize.x) * 0.5f));
     ImGui::PushStyleColor(ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4(kColAccent));
@@ -1824,16 +1826,16 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     }
     ImGui::Separator();
 
-    if (ImGui::MenuItem(label(ICON_MS_PLAY_ARROW, "Iniciar jogo").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_PLAY_ARROW, TR("Iniciar jogo")).c_str())) {
         Launch(game);
     }
-    if (ImGui::MenuItem(label(ICON_MS_FOLDER, "Abrir pasta local do jogo").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_FOLDER, TR("Abrir pasta local do jogo")).c_str())) {
         openFolder(game.path.parent_path());
     }
     ImGui::Separator();
 
     // Saves of the profile in use
-    if (ImGui::MenuItem(label(ICON_MS_SAVE, "Memória interna do Saturn (saves)").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_SAVE, TR("Memória interna do Saturn (saves)")).c_str())) {
         openFolder(settings.system.internalBackupRAMPerGame
                        ? profile.GetPath(ProfilePath::InternalBackups) / "Games"
                        : profile.GetPath(ProfilePath::InternalBackups));
@@ -1856,13 +1858,13 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     }
     ImGui::Separator();
 
-    if (ImGui::MenuItem(label(ICON_MS_PHOTO_CAMERA, "Abrir pasta de screenshots").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_PHOTO_CAMERA, TR("Abrir pasta de screenshots")).c_str())) {
         // The game's own folder if it already has screenshots, otherwise the main folder
         const auto base = profile.GetPath(ProfilePath::Screenshots);
         const auto gameFolder = services::FindSaveStatesFolderByName(base, game.path);
         openFolder(gameFolder.empty() ? base : gameFolder);
     }
-    if (ImGui::MenuItem(label(ICON_MS_PHOTO_LIBRARY, "Abrir pasta de capas de jogos").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_PHOTO_LIBRARY, TR("Abrir pasta de capas de jogos")).c_str())) {
         openFolder(profile.GetPath(ProfilePath::Covers));
     }
     ImGui::Separator();
@@ -1871,7 +1873,7 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     static constexpr const char *kCategoryNames[] = {"Todas as categorias", "EUA / Europa", "Japão"};
     // Shape of each category, shown on the right
     static constexpr const char *kCategoryRatios[] = {"qualquer", "5:8", "1:1"};
-    if (ImGui::BeginMenu(label(ICON_MS_IMAGE, "Escolher capa").c_str())) {
+    if (ImGui::BeginMenu(label(ICON_MS_IMAGE, TR("Escolher capa")).c_str())) {
         for (int c = 0; c < 3; ++c) {
             if (ImGui::MenuItem(TR(kCategoryNames[c]), TR(kCategoryRatios[c]))) {
                 m_coverTarget = game.path;
@@ -1890,7 +1892,7 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
         }
         ImGui::EndMenu();
     }
-    if (ImGui::MenuItem(label(ICON_MS_TRAVEL_EXPLORE, "Baixar capa online...").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_TRAVEL_EXPLORE, TR("Baixar capa online...")).c_str())) {
         OpenCoverPicker(game);
     }
     {
@@ -1898,7 +1900,7 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
         for (int c = 0; c < 3; ++c) {
             any |= !CoverInCategory(game.path, static_cast<CoverCategory>(c)).empty();
         }
-        if (ImGui::BeginMenu(label(ICON_MS_HIDE_IMAGE, "Remover capa").c_str(), any)) {
+        if (ImGui::BeginMenu(label(ICON_MS_HIDE_IMAGE, TR("Remover capa")).c_str(), any)) {
             for (int c = 0; c < 3; ++c) {
                 if (CoverInCategory(game.path, static_cast<CoverCategory>(c)).empty()) {
                     continue;
@@ -1917,13 +1919,13 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
     }
     ImGui::Separator();
 
-    if (ImGui::MenuItem(label(ICON_MS_EDIT, "Renomear jogo...").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_EDIT, TR("Renomear jogo...")).c_str())) {
         m_renameTarget = game.path;
         std::snprintf(m_renameBuffer, sizeof(m_renameBuffer), "%s", game.title.c_str());
         m_openRename = true;
     }
 #ifdef _WIN32
-    if (ImGui::MenuItem(label(ICON_MS_LINK, "Criar atalho do jogo").c_str())) {
+    if (ImGui::MenuItem(label(ICON_MS_LINK, TR("Criar atalho do jogo")).c_str())) {
         std::string error;
         if (CreateGameShortcut(game.path, game.title, error)) {
             m_menuMessage = fmt::format(fmt::runtime(TR("Atalho \"{}\" criado na Área de Trabalho.")), game.title);
@@ -1933,11 +1935,11 @@ void GameLibraryView::DrawGameContextMenu(const Game &game) {
         m_menuMessageTime = ImGui::GetTime();
     }
 #else
-    ImGui::MenuItem(label(ICON_MS_LINK, "Criar atalho do jogo").c_str(), nullptr, false, false);
+    ImGui::MenuItem(label(ICON_MS_LINK, TR("Criar atalho do jogo")).c_str(), nullptr, false, false);
 #endif
     ImGui::Separator();
 
-    ImGui::MenuItem(label(ICON_MS_SETTINGS, "Configurar jogo...").c_str(), TR("em breve"), false, false);
+    ImGui::MenuItem(label(ICON_MS_SETTINGS, TR("Configurar jogo...")).c_str(), TR("em breve"), false, false);
 
     ImGui::EndPopup();
 }
@@ -2470,7 +2472,7 @@ void GameLibraryView::DrawFooter(int count) {
             SaveConfig();
         }
     };
-    stepButton(ICON_MS_APPS, "grid_smaller", -0.1f, "Capas menores");
+    stepButton(ICON_MS_APPS, "grid_smaller", -0.1f, TR("Capas menores"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(sliderW);
     if (ImGui::SliderFloat("##grid_size", &m_gridSize, 0.0f, 1.0f, "", ImGuiSliderFlags_AlwaysClamp)) {
@@ -2482,7 +2484,7 @@ void GameLibraryView::DrawFooter(int count) {
     }
     ImGui::SetItemTooltip("%s", TR("Tamanho das capas (Ctrl + rodinha do mouse na grade)"));
     ImGui::SameLine();
-    stepButton(ICON_MS_GRID_VIEW, "grid_bigger", 0.1f, "Capas maiores");
+    stepButton(ICON_MS_GRID_VIEW, "grid_bigger", 0.1f, TR("Capas maiores"));
     ImGui::EndDisabled();
 
     // The footer row ends below the big icons
@@ -2749,10 +2751,10 @@ void GameLibraryView::DrawList(const std::vector<int> &visible) {
     const float fontSize = ImGui::GetFontSize();
     ImGui::TableSetupScrollFreeze(0, 1);
     ImGui::TableSetupColumn("##fav", ImGuiTableColumnFlags_WidthFixed, fontSize * 1.5f);
-    ImGui::TableSetupColumn("Título", ImGuiTableColumnFlags_WidthStretch, 3.0f);
-    ImGui::TableSetupColumn("Região", ImGuiTableColumnFlags_WidthFixed, fontSize * 9.0f);
+    ImGui::TableSetupColumn(TR("Título"), ImGuiTableColumnFlags_WidthStretch, 3.0f);
+    ImGui::TableSetupColumn(TR("Região"), ImGuiTableColumnFlags_WidthFixed, fontSize * 9.0f);
     ImGui::TableSetupColumn("Formato", ImGuiTableColumnFlags_WidthFixed, fontSize * 4.5f);
-    ImGui::TableSetupColumn("Pasta", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+    ImGui::TableSetupColumn(TR("Pasta"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
     ImGui::TableHeadersRow();
 
     HandleGamepad(visible, 1);
@@ -2797,7 +2799,7 @@ void GameLibraryView::DrawList(const std::vector<int> &visible) {
         }
 
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted(RegionName(game.region));
+        ImGui::TextUnformatted(TR(RegionName(game.region)));
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(game.format.c_str());
         ImGui::TableNextColumn();

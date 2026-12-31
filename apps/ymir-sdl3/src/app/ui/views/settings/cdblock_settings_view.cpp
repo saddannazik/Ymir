@@ -26,7 +26,7 @@ void CDBlockSettingsView::Display() {
     const float itemSpacingWidth = ImGui::GetStyle().ItemSpacing.x;
     const float fileSelectorButtonWidth = ImGui::CalcTextSize("...").x + paddingWidth * 2;
     const float reloadButtonWidth = ImGui::CalcTextSize("Recarregar").x + paddingWidth * 2;
-    const float useButtonWidth = ImGui::CalcTextSize("Usar").x + paddingWidth * 2;
+    const float useButtonWidth = ImGui::CalcTextSize(TR("Usar")).x + paddingWidth * 2;
 
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -68,7 +68,7 @@ void CDBlockSettingsView::Display() {
                               ImGuiTableFlags_SortTristate,
                           ImVec2(0, 150 * imguiData->displayScale))) {
         ImGui::TableSetupColumn("Caminho", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_DefaultSort, 0.0f);
-        ImGui::TableSetupColumn("Versão", ImGuiTableColumnFlags_WidthFixed, 60 * imguiData->displayScale);
+        ImGui::TableSetupColumn(TR("Versão"), ImGuiTableColumnFlags_WidthFixed, 60 * imguiData->displayScale);
         ImGui::TableSetupColumn("##use", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_NoSort,
                                 useButtonWidth);
         ImGui::TableSetupScrollFreeze(0, 1);
@@ -133,7 +133,7 @@ void CDBlockSettingsView::Display() {
                 }
             }
             if (ImGui::TableNextColumn()) {
-                if (ImGui::Button(fmt::format("Usar##{}", index).c_str())) {
+                if (ImGui::Button(fmt::format(fmt::runtime(TR("Usar##{}")), index).c_str())) {
                     settings.overrideROM = true;
                     settings.romPath = cdbROM.path;
                     if (!settings.romPath.empty()) {
@@ -171,7 +171,7 @@ void CDBlockSettingsView::Display() {
     ImGui::SameLine();
     if (ImGui::Button("...##cdb_path")) {
         m_context.EnqueueEvent(events::gui::OpenFile({
-            .dialogTitle = "Carregar ROM do drive de CD",
+            .dialogTitle = TR("Carregar ROM do drive de CD"),
             .filters = {{"Arquivos de ROM (*.bin, *.rom)", "bin;rom"}, {"Todos os arquivos (*.*)", "*"}},
             .userdata = this,
             .callback = util::WrapSingleSelectionCallback<&CDBlockSettingsView::ProcessLoadCDBlockROM,
@@ -228,7 +228,7 @@ void CDBlockSettingsView::LoadCDBlockROM(std::filesystem::path file) {
 }
 
 void CDBlockSettingsView::ShowCDBlockROMLoadError(const char *message) {
-    m_context.EnqueueEvent(events::gui::ShowError(fmt::format("Não foi possível carregar a ROM do drive de CD: {}", message)));
+    m_context.EnqueueEvent(events::gui::ShowError(fmt::format(fmt::runtime(TR("Não foi possível carregar a ROM do drive de CD: {}")), message)));
 }
 
 } // namespace app::ui

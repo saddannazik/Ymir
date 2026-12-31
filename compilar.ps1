@@ -81,6 +81,16 @@ foreach ($dll in 'dxcompiler.dll', 'dxil.dll') {
     }
 }
 
+# 6. Licença e créditos junto do executável (GPLv3: o LICENSE e o aviso de modificação vão com o programa)
+Copy-Item (Join-Path $projeto 'LICENSE') (Join-Path $pastaExe 'LICENSE.txt') -Force
+Copy-Item (Join-Path $projeto 'NOTICE-VISIONMIR.md') (Join-Path $pastaExe 'NOTICE-VISIONMIR.md') -Force
+$licencas = Join-Path $projeto 'apps\ymir-sdl3\res\licenses'
+if (Test-Path $licencas) {
+    $destino = Join-Path $pastaExe 'licenses'
+    New-Item -ItemType Directory -Force -Path $destino | Out-Null
+    Copy-Item (Join-Path $licencas '*') $destino -Recurse -Force
+}
+
 Write-Host ""
 Write-Host "Pronto! Emulador em: $exe" -ForegroundColor Green
 

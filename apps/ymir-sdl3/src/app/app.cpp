@@ -264,7 +264,7 @@ static bool HasGuessedGamepadMapping(SDL_JoystickID id) {
 static void AddGenericGamepadMapping(SDL_Joystick *joystick) {
     char guid[64]{};
     SDL_GUIDToString(SDL_GetJoystickGUID(joystick), guid, sizeof(guid));
-    std::string name = SDL_GetJoystickName(joystick) != nullptr ? SDL_GetJoystickName(joystick) : "Controle generico";
+    std::string name = SDL_GetJoystickName(joystick) != nullptr ? SDL_GetJoystickName(joystick) : TR("Controle generico");
     std::replace(name.begin(), name.end(), ',', ' ');
 
     // Axes: the ones that rest at the very bottom (-1.0) are analog triggers (ZL/ZR on the Retro-Bit Saturn Pro, L2/R2
@@ -2390,12 +2390,12 @@ void App::RunEmulator() {
                     }
 
                     if (header.gameTitle.empty()) {
-                        fmt::format_to(bufWriter, "Jogo sem nome");
+                        fmt::format_to(bufWriter, fmt::runtime(TR("Jogo sem nome")));
                     } else {
                         fmt::format_to(bufWriter, "{}", util::TranslateSaturnString(header.gameTitle));
                     }
                 } else {
-                    fmt::format_to(bufWriter, "Nenhum disco");
+                    fmt::format_to(bufWriter, fmt::runtime(TR("Nenhum disco")));
                 }
             }
 
@@ -2578,7 +2578,7 @@ void App::RunEmulator() {
                     auto drawCommonSaveStatesSection = [&] {
                         if (ImGui::MenuItem(TR("Limpar todos"))) {
                             m_windowManagerService.OpenGenericModal(
-                                "Limpar todos os estados salvos",
+                                TR("Limpar todos os estados salvos"),
                                 [&] {
                                     ImGui::TextUnformatted(
                                         TR("Tem certeza de que deseja apagar todos os estados salvos deste jogo?"));
@@ -2797,7 +2797,7 @@ void App::RunEmulator() {
                                     default: [[fallthrough]];
                                     case media::DriveState::Unknown: stateStr = "Desconhecido"; break;
                                     case media::DriveState::TrayOpen: stateStr = "Bandeja aberta"; break;
-                                    case media::DriveState::NoDisc: stateStr = "Sem disco"; break;
+                                    case media::DriveState::NoDisc: stateStr = TR("Sem disco"); break;
                                     case media::DriveState::MediaPresent: stateStr = "<disc info goes here>"; break;
                                     }
                                     if (ImGui::MenuItem(fmt::format("[{}] {}", drivePath, stateStr).c_str())) {
@@ -3089,7 +3089,7 @@ void App::RunEmulator() {
                             }
                             if (ImGui::BeginMenu(TR("Visualizadores de memória"))) {
                                 for (auto &memView : m_windowManagerService.MemoryViewerWindows()) {
-                                    ImGui::MenuItem(fmt::format("Visualizador de memória #{}", memView.Index() + 1).c_str(), nullptr,
+                                    ImGui::MenuItem(fmt::format(fmt::runtime(TR("Visualizador de memória #{}")), memView.Index() + 1).c_str(), nullptr,
                                                     &memView.Open);
                                 }
                                 ImGui::EndMenu();

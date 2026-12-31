@@ -141,8 +141,9 @@ struct Settings {
     std::filesystem::path path;
 
     struct General {
-        // Visionmir: interface language (i18n::Language): 0 = Português (Brasil), 1 = English, 2 = Español
-        int language = 0;
+        // Visionmir: interface language (i18n::Language): 0 = Português (Brasil), 1 = English, 2 = Español.
+        // English is the default for new installs; existing settings keep the language they have.
+        int language = 1;
 
         // Visionmir: the profile folders were already brought next to the executable (custom folders from an old
         // profile copied and cleared, once)

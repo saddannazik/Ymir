@@ -34,7 +34,7 @@ void AudioSettingsView::Display() {
     static constexpr float kMinVolume = 0.0f;
     static constexpr float kMaxVolume = 100.0f;
     float volumePct = settings.volume * 100.0f;
-    if (MakeDirty(ImGui::SliderScalar("Volume", ImGuiDataType_Float, &volumePct, &kMinVolume, &kMaxVolume, "%.1lf%%",
+    if (MakeDirty(ImGui::SliderScalar(TR("Volume"), ImGuiDataType_Float, &volumePct, &kMinVolume, &kMaxVolume, "%.1lf%%",
                                       ImGuiSliderFlags_AlwaysClamp))) {
         settings.volume = volumePct * 0.01f;
     }
@@ -98,7 +98,7 @@ void AudioSettingsView::Display() {
 
     auto midiOutput = midiService.GetOutput();
     const std::string outputPortName = midiService.GetMidiOutputPortName();
-    const std::string outputLabel = fmt::format("Porta de saída {}", midiOutput->isPortOpen() ? "(aberta)" : "");
+    const std::string outputLabel = fmt::format(fmt::runtime(TR("Porta de saída {}")), midiOutput->isPortOpen() ? "(aberta)" : "");
 
     auto outputPort = settings.midiOutputPort.Get();
 

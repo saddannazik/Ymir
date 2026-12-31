@@ -10,7 +10,7 @@ namespace app::i18n {
 
 namespace {
 
-    Language g_language = Language::Portuguese;
+    Language g_language = Language::English;
 
     std::mutex g_mutex;
 

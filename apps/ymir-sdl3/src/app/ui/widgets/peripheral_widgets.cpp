@@ -1,5 +1,7 @@
 #include "peripheral_widgets.hpp"
 
+#include <app/i18n.hpp>
+
 #include <app/events/gui_event_factory.hpp>
 
 #include <app/settings.hpp>
@@ -35,7 +37,7 @@ bool PeripheralSelector(SharedContext &ctx, uint32 portIndex, bool showConfigure
             if (ImGui::TableNextColumn()) {
                 ImGui::AlignTextToFramePadding();
                 // TODO: multitap -- ImGui::Text("Slot %u:", slotIndex);
-                ImGui::TextUnformatted("Controle:");
+                ImGui::TextUnformatted(TR("Controle:"));
             }
             if (ImGui::TableNextColumn()) {
                 ImGui::SetNextItemWidth(-1);
@@ -54,7 +56,7 @@ bool PeripheralSelector(SharedContext &ctx, uint32 portIndex, bool showConfigure
                 if (isNone) {
                     ImGui::BeginDisabled();
                 }
-                if (ImGui::Button(fmt::format("Configurar##{}_{}", portIndex, slotIndex).c_str())) {
+                if (ImGui::Button(fmt::format(fmt::runtime(TR("Configurar##{}_{}")), portIndex, slotIndex).c_str())) {
                     ctx.EnqueueEvent(events::gui::OpenPeripheralBindsEditor(portIndex - 1, slotIndex));
                 }
                 if (isNone) {

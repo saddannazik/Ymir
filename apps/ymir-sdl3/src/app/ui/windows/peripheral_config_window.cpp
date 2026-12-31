@@ -1,4 +1,6 @@
 #include <app/ui/theme.hpp>
+
+#include <app/i18n.hpp>
 #include "peripheral_config_window.hpp"
 
 #include <app/events/gui_event_factory.hpp>
@@ -274,7 +276,7 @@ void PeripheralConfigWindow::DrawContents() {
     const float buttonWidth = fontSize * 6.5f;
     const float footerY = ImGui::GetCursorPosY();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("Clique num campo e aperte o botão ou a tecla. Botão direito do mouse limpa o campo.");
+    ImGui::TextDisabled(TR("Clique num campo e aperte o botão ou a tecla. Botão direito do mouse limpa o campo."));
 
     const float right = ImGui::GetWindowContentRegionMax().x;
     ImGui::SetCursorPos(ImVec2(right - buttonWidth * 2.0f - style.ItemSpacing.x, footerY));
@@ -297,7 +299,7 @@ void PeripheralConfigWindow::DrawContents() {
         WindowBase::Open = false;
     }
     ImGui::PopStyleColor();
-    ImGui::SetItemTooltip("Desfaz o que foi mudado desde que a janela foi aberta.");
+    ImGui::SetItemTooltip(TR("Desfaz o que foi mudado desde que a janela foi aberta."));
 
     ImGui::PopStyleColor(5);
     ImGui::PopStyleVar(2);
@@ -359,9 +361,9 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
             return std::string{"Teclado"};
         }
         if (!gamepads.contains(static_cast<uint32>(dev))) {
-            return fmt::format("Controle {} (desconectado)", dev + 1);
+            return fmt::format(fmt::runtime(TR("Controle {} (desconectado)")), dev + 1);
         }
-        std::string name = fmt::format("Controle {}", dev + 1);
+        std::string name = fmt::format(fmt::runtime(TR("Controle {}")), dev + 1);
         int numPads = 0;
         if (SDL_JoystickID *pads = SDL_GetGamepads(&numPads)) {
             int sameName = 0;
@@ -414,7 +416,7 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
                                                   connected ? kColConnected : kColDisconnected, 2.0f);
         ImGui::Dummy(ImVec2(squareSize, ImGui::GetFrameHeight()));
         ImGui::EndGroup();
-        ImGui::SetItemTooltip(connected ? "Conectado" : "Controle desconectado");
+        ImGui::SetItemTooltip(connected ? "Conectado" : TR("Controle desconectado"));
     }
 
     ImGui::SameLine(0.0f, gap);
@@ -441,24 +443,24 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
                     for (int i = 0; i < numJoysticks; i++) {
                         const char *name = SDL_GetJoystickNameForID(joysticks[i]);
                         const bool isGamepad = SDL_IsGamepad(joysticks[i]);
-                        ImGui::TextDisabled("  %s%s", name != nullptr ? name : "(sem nome)",
-                                            isGamepad ? "" : " - não reconhecido");
+                        ImGui::TextDisabled("  %s%s", name != nullptr ? name : TR("(sem nome)"),
+                                            isGamepad ? "" : TR(" - não reconhecido"));
                     }
                 }
                 SDL_free(joysticks);
             }
             if (numJoysticks == 0) {
                 ImGui::Separator();
-                ImGui::TextDisabled("Nenhum controle detectado pelo Windows.");
+                ImGui::TextDisabled(TR("Nenhum controle detectado pelo Windows."));
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("Quem joga como este jogador: o teclado ou um controle.\n"
-                              "Só as teclas ou os botões do dispositivo escolhido funcionam no jogo.");
+        ImGui::SetItemTooltip(TR("Quem joga como este jogador: o teclado ou um controle.\n"
+                              "Só as teclas ou os botões do dispositivo escolhido funcionam no jogo."));
     });
 
     ImGui::SameLine(0.0f, gap);
-    labeled("Controle", typeWidth, [&] {
+    labeled(TR("Controle"), typeWidth, [&] {
         // On the multitap only the Saturn Control Pad and the 3D Control Pad fit
         const bool onMultitap = portIndex >= 1 && settings.input.multitap.Get() != 0;
         const auto current = CurrentType(m_context, settings, portIndex);
@@ -483,9 +485,9 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
         // The same for the whole console: changing it on any tab changes it on all of them
         static constexpr const char *kMultitapNames[] = {"Desligado", "Porta 2 (até 7 jogadores)"};
         const int value = std::clamp(settings.input.multitap.Get(), 0, 1);
-        if (ImGui::BeginCombo("##multitap", kMultitapNames[value])) {
+        if (ImGui::BeginCombo("##multitap", TR(kMultitapNames[value]))) {
             for (int n = 0; n < 2; ++n) {
-                if (ImGui::Selectable(kMultitapNames[n], n == value) && n != value) {
+                if (ImGui::Selectable(TR(kMultitapNames[n]), n == value) && n != value) {
                     m_context.inputContext.CancelCapture();
                     {
                         std::unique_lock lock{m_context.locks.peripherals};
@@ -495,12 +497,12 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
                 }
             }
             ImGui::BeginDisabled();
-            ImGui::Selectable("Portas 1 e 2 (até 12) - depois");
+            ImGui::Selectable(TR("Portas 1 e 2 (até 12) - depois"));
             ImGui::EndDisabled();
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("Multitap (6Player): liga até 6 controles na porta 2 do Saturn.\n"
-                              "Vale para o console todo. Só funciona nos jogos que aceitam multitap.");
+        ImGui::SetItemTooltip(TR("Multitap (6Player): liga até 6 controles na porta 2 do Saturn.\n"
+                              "Vale para o console todo. Só funciona nos jogos que aceitam multitap."));
     });
 
     ImGui::SameLine(0.0f, gap);
@@ -517,15 +519,15 @@ void PeripheralConfigWindow::DrawTopRow(uint32 portIndex) {
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("Quanto o analógico precisa sair do centro para contar.\n"
-                              "Aumente se o personagem anda sozinho.");
+        ImGui::SetItemTooltip(TR("Quanto o analógico precisa sair do centro para contar.\n"
+                              "Aumente se o personagem anda sozinho."));
     });
 
     // Raw data of the chosen gamepad, to see what the controller really sends (like the test screen in BlastEm)
     if (device >= 0) {
         if (SDL_Gamepad *pad = SDL_GetGamepadFromPlayerIndex(device)) {
             if (SDL_Joystick *joy = SDL_GetGamepadJoystick(pad)) {
-                std::string raw = "Teste (dados crus):  botões";
+                std::string raw = TR("Teste (dados crus):  botões");
                 bool anyButton = false;
                 for (int i = 0; i < SDL_GetNumJoystickButtons(joy); i++) {
                     if (SDL_GetJoystickButton(joy, i)) {
@@ -593,7 +595,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
     }
     if (type == peripheral::PeripheralType::ControlPad || type == peripheral::PeripheralType::AnalogPad) {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Cor do controle");
+        ImGui::TextUnformatted(TR("Cor do controle"));
         struct ColorChoice {
             const char *name;
             ImU32 swatch;
@@ -630,7 +632,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         }
         ImGui::SameLine(0.0f, fontSize * 0.75f);
         ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("só visual");
+        ImGui::TextDisabled(TR("só visual"));
         ImGui::Dummy(ImVec2(0, fontSize * 0.3f));
     }
 
@@ -668,9 +670,9 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
         auto &shortcuts = portSettings.pro.stickShortcuts;
         // The stick shortcuts no longer have a box in the window, so there is nothing to warn about
         const bool hasShortcuts = false;
-        const bool clicked = !isAnalogPad && ImGui::Checkbox("Usar analógico como direcional", &analogAsDPad);
+        const bool clicked = !isAnalogPad && ImGui::Checkbox(TR("Usar analógico como direcional"), &analogAsDPad);
         if (!isAnalogPad) {
-            ImGui::SetItemTooltip("O analógico esquerdo do Controle %u também mexe o direcional.", padId + 1);
+            ImGui::SetItemTooltip(TR("O analógico esquerdo do Controle %u também mexe o direcional."), padId + 1);
         }
         if (clicked && analogAsDPad && hasShortcuts && portSettings.pro.enabled) {
             // The stick has shortcuts: ask before erasing them
@@ -691,30 +693,30 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
                                                      "Captura de tela", "Trocar disco",  "Home"};
             static constexpr const char *kDirs[] = {"Cima", "Baixo", "Esquerda", "Direita"};
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
-            ImGui::TextUnformatted("Usar o analógico como direcional?");
+            ImGui::TextUnformatted(TR("Usar o analógico como direcional?"));
             ImGui::PopStyleColor();
             ImGui::Spacing();
-            ImGui::TextUnformatted("Isso vai");
+            ImGui::TextUnformatted(TR("Isso vai"));
             ImGui::SameLine(0, fontSize * 0.25f);
-            ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 1.0f), "apagar os atalhos");
+            ImGui::TextColored(ImVec4(0.95f, 0.71f, 0.27f, 1.0f), TR("apagar os atalhos"));
             ImGui::SameLine(0, fontSize * 0.25f);
-            ImGui::TextUnformatted("do analógico esquerdo:");
+            ImGui::TextUnformatted(TR("do analógico esquerdo:"));
             ImGui::PushStyleColor(ImGuiCol_ChildBg, kColField);
             if (ImGui::BeginChild("##lista_atalhos", ImVec2(0, 0),
                                   ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY |
                                       ImGuiChildFlags_AlwaysUseWindowPadding)) {
                 for (int d = 0; d < 4; ++d) {
                     if (shortcuts[d] > 0 && shortcuts[d] <= 8) {
-                        ImGui::Text("%s: %s", kDirs[d], kNames[shortcuts[d]]);
+                        ImGui::Text("%s: %s", TR(kDirs[d]), TR(kNames[shortcuts[d]]));
                     }
                 }
             }
             ImGui::EndChild();
             ImGui::PopStyleColor();
-            ImGui::TextDisabled("Eles não voltam, nem com o Cancelar da janela Controles.");
+            ImGui::TextDisabled(TR("Eles não voltam, nem com o Cancelar da janela Controles."));
             ImGui::Spacing();
 
-            const float bw = ImGui::CalcTextSize("Apagar e usar como direcional").x + style.FramePadding.x * 4.0f;
+            const float bw = ImGui::CalcTextSize(TR("Apagar e usar como direcional")).x + style.FramePadding.x * 4.0f;
             const float cw = fontSize * 6.5f;
             ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - bw - cw - style.ItemSpacing.x);
             ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
@@ -726,7 +728,7 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.76f, 0.25f, 0.05f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.33f, 0.09f, 1.0f));
             ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.76f, 0.25f, 0.05f, 1.0f));
-            if (ImGui::Button("Apagar e usar como direcional", ImVec2(bw, 0))) {
+            if (ImGui::Button(TR("Apagar e usar como direcional"), ImVec2(bw, 0))) {
                 shortcuts = {0, 0, 0, 0};
                 applyStickAsDPad(true);
                 // Erased for good: the window's Cancelar must not bring them back nor undo this choice
@@ -754,30 +756,30 @@ void PeripheralConfigWindow::DrawPlayer(uint32 portIndex) {
             const float total = buttonWidth * 2.0f + style.ItemSpacing.x;
             ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, std::floor((columnWidth - total) * 0.5f)));
             ImGui::PushStyleColor(ImGuiCol_Button, kColButton);
-            if (ImGui::Button("Padrão", ImVec2(buttonWidth, 0))) {
+            if (ImGui::Button(TR("Padrão"), ImVec2(buttonWidth, 0))) {
                 if (isAnalogPad) {
                     m_controlPadView.RestoreDefaults(portSettings.analogPad.binds);
                 } else {
                     m_controlPadView.RestoreDefaults(portSettings.controlPad.binds);
                 }
             }
-            ImGui::SetItemTooltip("Volta as teclas e os botões de fábrica deste jogador.");
+            ImGui::SetItemTooltip(TR("Volta as teclas e os botões de fábrica deste jogador."));
             ImGui::SameLine();
-            if (ImGui::Button("Limpar", ImVec2(buttonWidth, 0))) {
+            if (ImGui::Button(TR("Limpar"), ImVec2(buttonWidth, 0))) {
                 if (isAnalogPad) {
                     m_controlPadView.ClearAll(portSettings.analogPad.binds);
                 } else {
                     m_controlPadView.ClearAll(portSettings.controlPad.binds);
                 }
             }
-            ImGui::SetItemTooltip("Apaga todas as teclas e botões deste jogador.");
+            ImGui::SetItemTooltip(TR("Apaga todas as teclas e botões deste jogador."));
             ImGui::PopStyleColor();
         });
     }
 
     switch (type) {
         using enum peripheral::PeripheralType;
-    case None: ImGui::TextDisabled("Nenhum controle conectado nesta porta. Escolha um em \"Controle\"."); break;
+    case None: ImGui::TextDisabled(TR("Nenhum controle conectado nesta porta. Escolha um em \"Controle\".")); break;
     case ControlPad: {
         // "Usar analógico como direcional": the left stick is in the D-pad bind, so show its box on the page
         const uint32 stickPad = device >= 0 ? static_cast<uint32>(device) : portIndex;

@@ -1025,7 +1025,7 @@ void Settings::ResetToDefaults() {
     general.useAltSpeed = false;
 
     general.pauseWhenUnfocused = false;
-    general.language = 0;
+    general.language = 1; // English
     general.portableFolders = false;
     general.folderLayout = 0;
     general.profile.clear();
@@ -1261,7 +1261,7 @@ SettingsLoadResult Settings::Load(const std::filesystem::path &path) {
         Parse(tblGeneral, "AltSpeedFactor", general.altSpeedFactor);
         Parse(tblGeneral, "UseAltSpeed", general.useAltSpeed);
         Parse(tblGeneral, "PauseWhenUnfocused", general.pauseWhenUnfocused);
-        Parse(tblGeneral, "Language", general.language, 0, 0, i18n::kNumLanguages - 1);
+        Parse(tblGeneral, "Language", general.language, 1, 0, i18n::kNumLanguages - 1);
         Parse(tblGeneral, "PortableFolders", general.portableFolders);
         Parse(tblGeneral, "FolderLayout", general.folderLayout);
         Parse(tblGeneral, "Profile", general.profile);
