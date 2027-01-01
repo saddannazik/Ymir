@@ -6,6 +6,7 @@
 #include <app/i18n.hpp>
 #include <app/services/save_state_service.hpp>
 #include <app/settings.hpp>
+#include <app/ui/fonts/IconsMaterialSymbols.h>
 #include <app/ui/theme.hpp>
 
 #include <ymir/sys/saturn.hpp>
@@ -94,6 +95,8 @@ void GameConfigWindow::OpenFor(const std::filesystem::path &discPath) {
     }
     m_target = discPath;
     m_edit = LoadGameConfig(FileFor(discPath));
+    m_saved = m_edit;
+    m_appliedNotice = false;
     Open = true;
     RequestFocus();
 }
@@ -475,20 +478,55 @@ void GameConfigWindow::DrawContents() {
         ImGui::PopStyleColor();
     }
 
-    // ---- Footer ----
+    // ---- Footer: Voltar tudo ao padrão | (Aplicado) ... Cancelar, Aplicar, Salvar ----
     ImGui::Spacing();
     if (ImGui::Button(TR("Voltar tudo ao padrão"))) {
         m_edit = GameConfig{};
     }
+    const bool changed = !(m_edit == m_saved);
+    if (changed) {
+        m_appliedNotice = false;
+    }
+    if (m_appliedNotice) {
+        ImGui::SameLine(0.0f, fontSize);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(ImVec4(0.18f, 0.60f, 0.29f, 1.0f), "%s %s", ICON_MS_CHECK,
+                           isRunning ? TR("Aplicado no jogo e salvo") : TR("Salvo"));
+    }
+
+    // Saves and, with the game being played, undoes the old settings and applies the new ones now (without a reset)
+    auto applyNow = [&] {
+        if (!SaveGameConfig(FileFor(m_target), m_edit)) {
+            m_context.DisplayMessage(TR("Não foi possível salvar a configuração do jogo."));
+            return false;
+        }
+        m_saved = m_edit;
+        if (isRunning) {
+            Restore();
+            if (m_edit.Any()) {
+                Apply(m_edit, false);
+            }
+        }
+        return true;
+    };
+
     const char *cancelLabel = TR("Cancelar");
+    const char *applyLabel = TR("Aplicar");
     const char *saveLabel = TR("Salvar");
-    const float buttonsW = ImGui::CalcTextSize(cancelLabel).x + ImGui::CalcTextSize(saveLabel).x +
-                           style.FramePadding.x * 4.0f + style.ItemSpacing.x;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX(),
+    const float buttonsW = ImGui::CalcTextSize(cancelLabel).x + ImGui::CalcTextSize(applyLabel).x +
+                           ImGui::CalcTextSize(saveLabel).x + style.FramePadding.x * 6.0f + style.ItemSpacing.x * 2.0f;
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + style.ItemSpacing.x,
                              ImGui::GetWindowContentRegionMax().x - buttonsW));
     if (ImGui::Button(cancelLabel)) {
         Open = false;
     }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!changed);
+    if (ImGui::Button(applyLabel)) {
+        m_appliedNotice = applyNow();
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", TR("Salva e aplica no jogo sem fechar a janela."));
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Button, palette.accent);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, palette.accentBright);
@@ -497,17 +535,9 @@ void GameConfigWindow::DrawContents() {
     const bool save = ImGui::Button(saveLabel);
     ImGui::PopStyleColor(4);
     if (save) {
-        if (!SaveGameConfig(FileFor(m_target), m_edit)) {
-            m_context.DisplayMessage(TR("Não foi possível salvar a configuração do jogo."));
+        if (!changed || applyNow()) {
+            Open = false;
         }
-        // The game being played: undo the old settings and apply the new ones now (without a reset)
-        if (isRunning) {
-            Restore();
-            if (m_edit.Any()) {
-                Apply(m_edit, false);
-            }
-        }
-        Open = false;
     }
 }
 

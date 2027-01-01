@@ -39,6 +39,8 @@ private:
 
     std::filesystem::path m_target;
     GameConfig m_edit;
+    GameConfig m_saved;        // what the file holds (Visionmir: "Aplicar" is on only when they differ)
+    bool m_appliedNotice = false; // "Aplicado no jogo e salvo"
 
     std::filesystem::path m_running;
     bool m_runningSynced = false;

@@ -22,6 +22,7 @@ struct GameConfig {
     int cdSpeed = -1;                    // CD read speed factor (2 = 2x)
 
     bool Any() const;
+    bool operator==(const GameConfig &) const = default;
     /// @brief True if it changes something that only takes effect after a reset (cartridge, region, SH-2 cache).
     bool NeedsReset() const;
 };
