@@ -28,6 +28,7 @@
 
 #include <app/game_shortcut.hpp>
 
+#include <imgui_internal.h>
 #include <stb_image.h>
 
 #include <fmt/format.h>
@@ -2609,7 +2610,12 @@ void GameLibraryView::DrawGrid(const std::vector<int> &visible) {
         SaveConfig();
     }
 
-    const float availWidth = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
+    // Visionmir: always leave room for the scrollbar, whether it's showing or not. ContentRegionAvail already leaves
+    // it out while it shows, so it's added back first; otherwise the columns change when the scrollbar comes and goes,
+    // which makes it come and go again (the grid shook at some cover sizes)
+    const bool scrollbarShown = ImGui::GetCurrentWindow()->ScrollbarY;
+    const float availWidth = ImGui::GetContentRegionAvail().x + (scrollbarShown ? ImGui::GetStyle().ScrollbarSize : 0.0f) -
+                             ImGui::GetStyle().ScrollbarSize;
     const int columns = std::max(1, (int)((availWidth + gap) / (minCardWidth + gap)));
     const float cardWidth = std::floor((availWidth - gap * (columns - 1)) / columns);
     const float lineHeight = ImGui::GetTextLineHeight();
