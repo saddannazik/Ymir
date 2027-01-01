@@ -1,4 +1,4 @@
-﻿VISIONMIR 1.0
+﻿VISIONMIR
 Emulador de Sega Saturn com a cara do console
 Interface por Saddan_Nazik, baseada no emulador Ymir (StrikerX3 e colaboradores)
 https://github.com/saddannazik/Ymir

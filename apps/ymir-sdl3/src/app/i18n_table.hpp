@@ -12,7 +12,7 @@ struct Entry {
     const char *es;
 };
 
-inline constexpr std::array<Entry, 875> kTable{{
+inline constexpr std::array<Entry, 879> kTable{{
     {"Arquivo", "File", "Archivo"},
     {"Biblioteca de jogos", "Game library", "Biblioteca de juegos"},
     {"Carregar imagem de disco", "Load disc image", "Cargar imagen de disco"},
@@ -888,6 +888,10 @@ inline constexpr std::array<Entry, 875> kTable{{
     {"{} fps, {} draws", "{} fps, {} draws", "{} fps, {} dibujos"},
     {"Ainda não há nenhuma versão do Visionmir publicada no GitHub.", "There's no Visionmir version published on GitHub yet.", "Todavía no hay ninguna versión de Visionmir publicada en GitHub."},
     {"Não foi possível procurar atualizações. Confira a internet e tente de novo mais tarde.", "Couldn't check for updates. Check your Internet connection and try again later.", "No se pudo buscar actualizaciones. Revisa tu conexión a internet e inténtalo más tarde."},
+    {"Procurar de novo", "Search again", "Buscar de nuevo"},
+    {"Procurando... {} de {}", "Searching... {} of {}", "Buscando... {} de {}"},
+    {"Busca interrompida.", "Search stopped.", "Búsqueda interrumpida."},
+    {"Pronto! Capas atualizadas.", "Done! Covers updated.", "¡Listo! Portadas actualizadas."},
 }};
 
 // Texts written in English in the code (names of actions): English, Portuguese, Spanish

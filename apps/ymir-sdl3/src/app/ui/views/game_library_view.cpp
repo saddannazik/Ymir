@@ -3045,26 +3045,66 @@ void GameLibraryView::DrawCoverUpdater() {
         std::lock_guard lock{m_coverJobsMutex};
         jobs = m_coverJobs;
     }
-    int finished = 0, bySerial = 0, byName = 0, notFound = 0, failed = 0;
+    int finished = 0, bySerial = 0, byName = 0, notFound = 0, failed = 0, skipped = 0;
     for (const auto &job : jobs) {
         switch (job.status) {
         case CoverJobStatus::BySerial: ++bySerial, ++finished; break;
         case CoverJobStatus::ByName: ++byName, ++finished; break;
         case CoverJobStatus::NotFound: ++notFound, ++finished; break;
         case CoverJobStatus::Failed: ++failed, ++finished; break;
-        case CoverJobStatus::Skipped: ++finished; break;
+        case CoverJobStatus::Skipped: ++finished, ++skipped; break;
         default: break;
         }
     }
+    std::string currentTitle;
+    for (const auto &job : jobs) {
+        if (job.status == CoverJobStatus::Working) {
+            currentTitle = job.title;
+            break;
+        }
+    }
+    const std::string summary =
+        fmt::format(fmt::runtime(TR("{} capas novas · {} pelo nome · {} sem capa · {} com erro · {} já tinham capa")),
+                    bySerial, byName, notFound, failed, m_coverAlreadyHad);
 
     if (!jobs.empty() || m_coverAlreadyHad > 0) {
         ImGui::Spacing();
         const float fraction = jobs.empty() ? 1.0f : static_cast<float>(finished) / static_cast<float>(jobs.size());
-        ImGui::TextDisabled("%s", running ? fmt::format(fmt::runtime(TR("Baixando {} de {}...")),
-                                                        std::min(finished + 1, (int)jobs.size()), jobs.size())
-                                                .c_str()
-                                          : TR("Pronto."));
-        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, kColAccent);
+        constexpr ImU32 kColDone = IM_COL32(0x3F, 0xCF, 0x8E, 255);
+        if (running) {
+            std::string line = fmt::format(fmt::runtime(TR("Procurando... {} de {}")),
+                                           std::min(finished + 1, (int)jobs.size()), jobs.size());
+            if (!currentTitle.empty()) {
+                line += " · " + currentTitle;
+            }
+            ImGui::TextUnformatted(Ellipsize(line, width).c_str());
+        } else {
+            // Visionmir: a clear "done" banner
+            const bool stopped = skipped > 0;
+            const ImU32 bg = stopped ? IM_COL32(0x4A, 0x3A, 0x12, 255) : IM_COL32(0x1F, 0x3A, 0x2E, 255);
+            const ImU32 border = stopped ? IM_COL32(0x8A, 0x6A, 0x1E, 255) : IM_COL32(0x2E, 0x6B, 0x4F, 255);
+            const ImU32 mark = stopped ? IM_COL32(0xFF, 0xC8, 0x4A, 255) : kColDone;
+            const char *title = stopped ? TR("Busca interrompida.") : TR("Pronto! Capas atualizadas.");
+            const float pad = fontSize * 0.6f;
+            const float circle = fontSize * 1.7f;
+            const float boxH = std::max(circle, fontSize * 2.5f) + pad * 2.0f;
+            const ImVec2 p0 = ImGui::GetCursorScreenPos();
+            const ImVec2 p1(p0.x + width, p0.y + boxH);
+            ImDrawList *dl = ImGui::GetWindowDrawList();
+            dl->AddRectFilled(p0, p1, bg, fontSize * 0.3f);
+            dl->AddRect(p0, p1, border, fontSize * 0.3f);
+            const ImVec2 c(p0.x + pad + circle * 0.5f, p0.y + boxH * 0.5f);
+            dl->AddCircleFilled(c, circle * 0.5f, mark, 32);
+            const char *glyph = stopped ? "!" : ICON_MS_CHECK;
+            const ImVec2 gs = ImGui::CalcTextSize(glyph);
+            dl->AddText(ImVec2(c.x - gs.x * 0.5f, c.y - gs.y * 0.5f), IM_COL32(0x0B, 0x21, 0x18, 255), glyph);
+            const float tx = p0.x + pad * 2.0f + circle;
+            dl->AddText(ImVec2(tx, p0.y + boxH * 0.5f - fontSize * 1.15f), mark, title);
+            dl->AddText(ImVec2(tx, p0.y + boxH * 0.5f + fontSize * 0.1f), IM_COL32(0xC9, 0xD1, 0xDD, 255),
+                        Ellipsize(summary, width - (tx - p0.x) - pad).c_str());
+            ImGui::Dummy(ImVec2(width, boxH));
+        }
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, running ? kColAccent : kColDone);
         ImGui::ProgressBar(fraction, ImVec2(width, fontSize * 0.5f), "");
         ImGui::PopStyleColor();
 
@@ -3099,35 +3139,14 @@ void GameLibraryView::DrawCoverUpdater() {
             }
         }
         ImGui::EndChild();
-        ImGui::TextDisabled("%s", fmt::format(fmt::runtime(TR("{} capas novas · {} pelo nome · {} sem capa · {} com "
-                                                               "erro · {} já tinham capa")),
-                                              bySerial, byName, notFound, failed, m_coverAlreadyHad)
-                                      .c_str());
-    }
-
-    // Footer
-    ImGui::Spacing();
-    const char *closeLabel = running ? TR("Parar") : TR("Fechar");
-    const char *startLabel = TR("Começar");
-    const float buttonsW = ImGui::CalcTextSize(closeLabel).x + ImGui::CalcTextSize(startLabel).x +
-                           style.FramePadding.x * 4.0f + style.ItemSpacing.x;
-    const float footerY = ImGui::GetCursorPosY();
-    ImGui::SetCursorPosY(footerY + style.FramePadding.y);
-    ImGui::PushFont(nullptr, style.FontSizeBase * 0.85f);
-    ImGui::TextDisabled("%s %s", TR("Capas:"), covers::kCredits);
-    ImGui::PopFont();
-    ImGui::SameLine();
-    ImGui::SetCursorPos(ImVec2(style.WindowPadding.x + width - buttonsW, footerY));
-    if (ImGui::Button(closeLabel)) {
         if (running) {
-            m_coverWorker.request_stop();
-        } else {
-            ImGui::CloseCurrentPopup();
+            ImGui::TextDisabled("%s", summary.c_str());
         }
     }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(running);
-    if (AccentButtonLib(startLabel)) {
+
+    // Footer (Visionmir: a line, the credits on the left and buttons of the same size on the right; while searching
+    // only "Parar"; when done, "Fechar" is the main button and "Começar" becomes "Procurar de novo")
+    auto startSearch = [&] {
         if (m_coverWorker.joinable()) {
             m_coverWorker.request_stop();
             m_coverWorker.join();
@@ -3210,8 +3229,49 @@ void GameLibraryView::DrawCoverUpdater() {
             }
             m_coverJobsRunning = false;
         });
+    };
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    const bool done = !running && (!jobs.empty() || m_coverAlreadyHad > 0);
+    const float buttonH = ImGui::GetFrameHeight();
+    const float buttonW = std::max({fontSize * 7.0f, ImGui::CalcTextSize(TR("Procurar de novo")).x + style.FramePadding.x * 2.0f,
+                                    ImGui::CalcTextSize(TR("Começar")).x + style.FramePadding.x * 2.0f});
+    const float mainW = done ? buttonW * 1.25f : buttonW;
+    const int buttonCount = running ? 1 : 2;
+    const float buttonsW = running ? buttonW : buttonW + mainW + style.ItemSpacing.x;
+    const float footerY = ImGui::GetCursorPosY();
+    ImGui::SetCursorPosY(footerY + (buttonH - fontSize * 0.85f) * 0.5f);
+    ImGui::PushFont(nullptr, style.FontSizeBase * 0.85f);
+    ImGui::TextDisabled("%s %s", TR("Capas:"), covers::kCredits);
+    ImGui::PopFont();
+    ImGui::SameLine();
+    ImGui::SetCursorPos(ImVec2(style.WindowPadding.x + width - buttonsW, footerY));
+    (void)buttonCount;
+    if (running) {
+        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(0xF8, 0x71, 0x71, 255));
+        if (ImGui::Button(TR("Parar"), ImVec2(buttonW, buttonH))) {
+            m_coverWorker.request_stop();
+        }
+        ImGui::PopStyleColor();
+    } else if (done) {
+        if (ImGui::Button(TR("Procurar de novo"), ImVec2(buttonW, buttonH))) {
+            startSearch();
+        }
+        ImGui::SameLine();
+        if (AccentButtonLib(TR("Fechar"), ImVec2(mainW, buttonH))) {
+            ImGui::CloseCurrentPopup();
+        }
+    } else {
+        if (ImGui::Button(TR("Fechar"), ImVec2(buttonW, buttonH))) {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (AccentButtonLib(TR("Começar"), ImVec2(buttonW, buttonH))) {
+            startSearch();
+        }
     }
-    ImGui::EndDisabled();
 
     ImGui::EndPopup();
 }
